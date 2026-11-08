@@ -1,0 +1,37 @@
+{
+  "reference": "R2 SOS 8.5.3, compared with recovered R1 SOS 7.2.0.3 smartisanos DEX",
+  "inputs": [
+    {
+      "path": "sources/references/roms/darwin-8.5.3/filesystem/system/system/framework/smartisanos.jar",
+      "sha256": "73f75f1391d581ec0457562047bea99a61b75387b7782b6aba44f442987deaa7"
+    },
+    {
+      "path": "sources/references/roms/darwin-8.5.3/filesystem/system/system/framework/framework.jar",
+      "sha256": "4f330a8f8383ae174d17df9a4ec1d78b8131aaa01e39bb6a6ac4d36f2162eb27"
+    },
+    {
+      "path": "sources/references/roms/darwin-8.5.3/filesystem/system/system/framework/services.jar",
+      "sha256": "45945c1d1f9f25be8b1db31df5d417504634305d4033e9421f7d3cd416057da6"
+    },
+    {
+      "path": "sources/references/roms/darwin-8.5.3/filesystem/system_ext/priv-app/SmartisanSystemUI/SmartisanSystemUI.apk",
+      "sha256": "3920c9ecce431f45633ac7b732550e4e9adc61cc05bcd54083e0b0437fa4f128"
+    }
+  ],
+  "original_behavior": [
+    "SmartisanGlobalActions.onClick power-off uses KeyguardManager.isKeyguardSecure and opens ShutDownEncryptionService",
+    "SecurityModel selects PIN, Pattern or Password from LockPatternUtils",
+    "Reboot follows its direct action branch",
+    "Original DEX packed-switch poweroff 0x02080188 maps to instruction 0x1e, reboot 0x02080189 to 0x0b"
+  ],
+  "android15_adaptation": [
+    "Keep existing GlobalActions manager shutdown callback and its monkey guard",
+    "LockPatternUtils.isSecure for the selected foreground user",
+    "BiometricPrompt.authenticateUser with DEVICE_CREDENTIAL only; accept the matching request and selected-user result once",
+    "Cancel on screen off, public dismiss, new menu, user switch and destruction; stale or failed confirmation does not invoke shutdown"
+  ],
+  "r1_recovery": "sources/references/analysis/trident-7.2.0.3/power-menu-20261108/recovery-provenance.json",
+  "independent_evidence": "sources/references/analysis/darwin-8.5.3/power-menu-20261108/independent/onclick-switch.json",
+  "evidence_root": "sources/references/analysis/darwin-8.5.3/power-menu-20261108/",
+  "scope": "GlobalActions menu power-off credential ownership; full power-menu rendering and Android credential UI fidelity have separate migration tasks"
+}

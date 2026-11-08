@@ -209,6 +209,13 @@ public class GlobalActionsDialogLite implements DialogInterface.OnDismissListene
     private final GlobalActionsManager mWindowManagerFuncs;
     private final AudioManager mAudioManager;
     private final LockPatternUtils mLockPatternUtils;
+    private final SmartisanShutdownAuthentication mShutdownAuthentication;
+    private final UserTracker.Callback mShutdownUserCallback = new UserTracker.Callback() {
+        @Override
+        public void onUserChanged(int newUser, Context userContext) {
+            mShutdownAuthentication.cancel();
+        }
+    };
     private final SelectedUserInteractor mSelectedUserInteractor;
     private final KeyguardStateController mKeyguardStateController;
     private final BroadcastDispatcher mBroadcastDispatcher;
@@ -433,6 +440,13 @@ public class GlobalActionsDialogLite implements DialogInterface.OnDismissListene
         mKeyguardUpdateMonitor = keyguardUpdateMonitor;
         mDialogTransitionAnimator = dialogTransitionAnimator;
         mSelectedUserInteractor = selectedUserInteractor;
+        mShutdownAuthentication = new SmartisanShutdownAuthentication(mContext, mLockPatternUtils,
+                mSelectedUserInteractor::getSelectedUserId, () -> {
+                    if (!ActivityManager.isUserAMonkey()) {
+                        mWindowManagerFuncs.shutdown();
+                    }
+                });
+        mUserTracker.addCallback(mShutdownUserCallback, mContext.getMainExecutor());
         mLogoutInteractor = logoutInteractor;
         mInteractor = interactor;
 
@@ -480,6 +494,8 @@ public class GlobalActionsDialogLite implements DialogInterface.OnDismissListene
      * Clean up callbacks
      */
     public void destroy() {
+        mShutdownAuthentication.cancel();
+        mUserTracker.removeCallback(mShutdownUserCallback);
         mBroadcastDispatcher.unregisterReceiver(mBroadcastReceiver);
         mGlobalSettings.unregisterContentObserverSync(mAirplaneModeObserver);
         mConfigurationController.removeCallback(this);
@@ -507,6 +523,7 @@ public class GlobalActionsDialogLite implements DialogInterface.OnDismissListene
      */
     public void showOrHideDialog(boolean keyguardShowing, boolean isDeviceProvisioned,
             @Nullable Expandable expandable) {
+        mShutdownAuthentication.cancel();
         mKeyguardShowing = keyguardShowing;
         mDeviceProvisioned = isDeviceProvisioned;
         if (mDialog != null && mDialog.isShowing()) {
@@ -534,6 +551,7 @@ public class GlobalActionsDialogLite implements DialogInterface.OnDismissListene
      * Dismiss the global actions dialog, if it's currently shown
      */
     public void dismissDialog() {
+        mShutdownAuthentication.cancel();
         mHandler.removeMessages(MESSAGE_DISMISS);
         mHandler.sendEmptyMessage(MESSAGE_DISMISS);
     }
@@ -919,8 +937,13 @@ public class GlobalActionsDialogLite implements DialogInterface.OnDismissListene
                 return;
             }
             mUiEventLogger.log(GlobalActionsEvent.GA_SHUTDOWN_PRESS);
-            // shutdown by making sure radio and power are handled accordingly.
-            mWindowManagerFuncs.shutdown();
+            // The SOS power-off action confirms an enrolled device credential.
+            if (mResources.getBoolean(
+                    com.android.systemui.res.R.bool.config_smartisanShutdownAuthentication)) {
+                mShutdownAuthentication.requestShutdown();
+            } else {
+                mWindowManagerFuncs.shutdown();
+            }
         }
     }
 
@@ -2487,6 +2510,9 @@ public class GlobalActionsDialogLite implements DialogInterface.OnDismissListene
     private BroadcastReceiver mBroadcastReceiver = new BroadcastReceiver() {
         public void onReceive(Context context, Intent intent) {
             String action = intent.getAction();
+            if (Intent.ACTION_SCREEN_OFF.equals(action)) {
+                mMainHandler.post(mShutdownAuthentication::cancel);
+            }
             if (Intent.ACTION_CLOSE_SYSTEM_DIALOGS.equals(action)
                     || Intent.ACTION_SCREEN_OFF.equals(action)) {
                 String reason = intent.getStringExtra(SYSTEM_DIALOG_REASON_KEY);

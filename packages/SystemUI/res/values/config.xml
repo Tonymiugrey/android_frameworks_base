@@ -1103,4 +1103,6 @@
     Whether the user switching can only happen by logging out and going through the system user (login screen).
     -->
     <bool name="config_userSwitchingMustGoThroughLoginScreen">false</bool>
+    <!-- Confirm the current user's device credential before the SOS power-off action. -->
+    <bool name="config_smartisanShutdownAuthentication">false</bool>
 </resources>
