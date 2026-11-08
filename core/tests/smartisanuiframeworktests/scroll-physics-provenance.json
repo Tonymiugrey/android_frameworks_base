@@ -1,0 +1,36 @@
+{
+  "reference": "R2 SOS 8.5.3, ordinary phone mode",
+  "framework_jar_sha256": "4f330a8f8383ae174d17df9a4ec1d78b8131aaa01e39bb6a6ac4d36f2162eb27",
+  "decoded_class": "sources/references/analysis/darwin-8.5.3/ui-framework-20261108/android.widget.OverScroller.java",
+  "decoded_class_sha256": "e5216e794b3f63d7d72783174cfae614350ea2501fd05422f1d3e1fc80ce584c",
+  "original_parameters": {
+    "p1": 0.0935,
+    "p2": 0.32330006,
+    "start_tension": 0.55,
+    "gravity": 8000,
+    "distance_speed_offset": 841,
+    "distance_factor": 1.2,
+    "distance_exponent": 1.5813953876495361,
+    "duration_scale": 0.02,
+    "duration_divisor": 2.1600000858306885,
+    "spring_return_power": 4,
+    "ballistic_return_extra_duration_ms": 500
+  },
+  "preserved_platform_contracts": [
+    "Caller interpolator for startScroll",
+    "Flywheel direction check and accumulation",
+    "Abort/final-position APIs",
+    "Native profile when device flag is disabled"
+  ],
+  "adaptations": [
+    "Explicit finite zero distance at |velocity| <= 841 instead of the original NaN-to-int conversion",
+    "Clamp negative low-speed duration to zero",
+    "Use long absolute velocity to cover Integer.MIN_VALUE",
+    "Clamp final coordinates using long intermediate arithmetic",
+    "Keep maximum velocity per scroller/context instead of original process-global static",
+    "Finish a clamped spline directly when allowed edge excursion rounds to zero",
+    "Use current LOS physical density coefficient and lifecycle",
+    "PC external-display factor/service integration remains outside this phone-mode implementation"
+  ],
+  "coverage_limit": "OverScroller only. View resistance, container excursion/edge policy, status-bar routing and independent scroll engines remain pending."
+}

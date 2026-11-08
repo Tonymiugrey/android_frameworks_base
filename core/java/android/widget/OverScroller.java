@@ -25,6 +25,8 @@ import android.view.ViewConfiguration;
 import android.view.animation.AnimationUtils;
 import android.view.animation.Interpolator;
 
+import com.android.internal.R;
+
 /**
  * This class encapsulates scrolling with the ability to overshoot the bounds
  * of a scrolling operation. This class is a drop-in replacement for
@@ -577,6 +579,11 @@ public class OverScroller {
         // Current state of the animation.
         private int mState = SPLINE;
 
+        private final boolean mUseSmartisanPhysics;
+        private final int mMaximumVelocity;
+        private final float[] mSplinePosition;
+        private final float[] mSplineTime;
+
         // Constant gravity value, used in the deceleration phase.
         private static final float GRAVITY = 2000.0f;
 
@@ -637,6 +644,13 @@ public class OverScroller {
 
         SplineOverScroller(Context context) {
             mFinished = true;
+            mUseSmartisanPhysics = context.getResources().getBoolean(
+                    R.bool.config_smartisanScrollPhysicsEnabled);
+            mMaximumVelocity = mUseSmartisanPhysics ? Math.max(1,
+                    ViewConfiguration.get(context).getScaledMaximumFlingVelocity()) : 1;
+            mSplinePosition = mUseSmartisanPhysics
+                    ? SmartisanScrollPhysics.POSITION : SPLINE_POSITION;
+            mSplineTime = mUseSmartisanPhysics ? SmartisanScrollPhysics.TIME : SPLINE_TIME;
             final float ppi = context.getResources().getDisplayMetrics().density * 160.0f;
             mPhysicalCoeff = SensorManager.GRAVITY_EARTH // g (m/s^2)
                     * 39.37f // inch/meter
@@ -654,8 +668,9 @@ public class OverScroller {
         /*
          * Get a signed deceleration that will reduce the velocity.
          */
-        static private float getDeceleration(int velocity) {
-            return velocity > 0 ? -GRAVITY : GRAVITY;
+        private float getDeceleration(int velocity) {
+            final float gravity = mUseSmartisanPhysics ? SmartisanScrollPhysics.GRAVITY : GRAVITY;
+            return velocity > 0 ? -gravity : gravity;
         }
 
         /*
@@ -665,13 +680,16 @@ public class OverScroller {
         private void adjustDuration(int start, int oldFinal, int newFinal) {
             final int oldDistance = oldFinal - start;
             final int newDistance = newFinal - start;
-            final float x = Math.abs((float) newDistance / oldDistance);
+            adjustDuration(Math.abs((float) newDistance / oldDistance));
+        }
+
+        private void adjustDuration(float x) {
             final int index = (int) (NB_SAMPLES * x);
             if (index < NB_SAMPLES) {
                 final float x_inf = (float) index / NB_SAMPLES;
                 final float x_sup = (float) (index + 1) / NB_SAMPLES;
-                final float t_inf = SPLINE_TIME[index];
-                final float t_sup = SPLINE_TIME[index + 1];
+                final float t_inf = mSplineTime[index];
+                final float t_sup = mSplineTime[index + 1];
                 final float timeCoef = t_inf + (x - x_inf) / (x_sup - x_inf) * (t_sup - t_inf);
                 mDuration *= timeCoef;
             }
@@ -742,6 +760,9 @@ public class OverScroller {
             mVelocity = -delta; // only sign is used
             mOver = Math.abs(delta);
             mDuration = (int) (1000.0 * Math.sqrt(-2.0 * delta / mDeceleration));
+            if (mUseSmartisanPhysics) {
+                mDuration += (int) (Math.abs((long) velocity) / 10);
+            }
         }
 
         void fling(int start, int velocity, int min, int max, int over) {
@@ -766,6 +787,16 @@ public class OverScroller {
             }
 
             mSplineDistance = (int) (totalDistance * Math.signum(velocity));
+            if (mUseSmartisanPhysics) {
+                final long finalPosition = (long) start + mSplineDistance;
+                mFinal = (int) Math.max(min, Math.min(max, finalPosition));
+                if (mFinal != finalPosition && mSplineDistance != 0) {
+                    final float fraction = Math.abs((float) ((long) mFinal - start)
+                            / mSplineDistance);
+                    adjustDuration(fraction);
+                }
+                return;
+            }
             mFinal = start + mSplineDistance;
 
             // Clamp to a valid final position
@@ -785,6 +816,10 @@ public class OverScroller {
         }
 
         private double getSplineFlingDistance(int velocity) {
+            if (mUseSmartisanPhysics) {
+                return SmartisanScrollPhysics.flingDistance(
+                        velocity, mFlingFriction, mPhysicalCoeff);
+            }
             final double l = getSplineDeceleration(velocity);
             final double decelMinusOne = DECELERATION_RATE - 1.0;
             return mFlingFriction * mPhysicalCoeff * Math.exp(DECELERATION_RATE / decelMinusOne * l);
@@ -792,6 +827,9 @@ public class OverScroller {
 
         /* Returns the duration, expressed in milliseconds */
         private int getSplineFlingDuration(int velocity) {
+            if (mUseSmartisanPhysics) {
+                return SmartisanScrollPhysics.flingDuration(velocity);
+            }
             final double l = getSplineDeceleration(velocity);
             final double decelMinusOne = DECELERATION_RATE - 1.0;
             return (int) (1000.0 * Math.exp(l / decelMinusOne));
@@ -881,6 +919,13 @@ public class OverScroller {
                         mVelocity = (int) mCurrVelocity;
                         mDeceleration = getDeceleration(mVelocity);
                         mStartTime += mDuration;
+                        if (mUseSmartisanPhysics) {
+                            mOver = Math.round((float) mOver * Math.abs((float) mVelocity)
+                                    / mMaximumVelocity);
+                            if (mOver == 0) {
+                                return false;
+                            }
+                        }
                         onEdgeReached();
                     } else {
                         // Normal stop, no need to continue
@@ -889,7 +934,8 @@ public class OverScroller {
                     break;
                 case BALLISTIC:
                     mStartTime += mDuration;
-                    startSpringback(mFinal, mStart, 0);
+                    // SOS adds abs(velocity) / 10 to the return duration.
+                    startSpringback(mFinal, mStart, mUseSmartisanPhysics ? 5000 : 0);
                     break;
                 case CUBIC:
                     return false;
@@ -926,8 +972,8 @@ public class OverScroller {
                     if (index < NB_SAMPLES) {
                         final float t_inf = (float) index / NB_SAMPLES;
                         final float t_sup = (float) (index + 1) / NB_SAMPLES;
-                        final float d_inf = SPLINE_POSITION[index];
-                        final float d_sup = SPLINE_POSITION[index + 1];
+                        final float d_inf = mSplinePosition[index];
+                        final float d_sup = mSplinePosition[index + 1];
                         velocityCoef = (d_sup - d_inf) / (t_sup - t_inf);
                         distanceCoef = d_inf + (t - t_inf) * velocityCoef;
                     }
@@ -948,7 +994,9 @@ public class OverScroller {
                     final float t = (float) (currentTime) / mDuration;
                     final float t2 = t * t;
                     final float sign = Math.signum(mVelocity);
-                    distance = sign * mOver * (3.0f * t2 - 2.0f * t * t2); 
+                    distance = mUseSmartisanPhysics
+                            ? sign * mOver * (1.0 - Math.pow(1.0f - t, 4.0))
+                            : sign * mOver * (3.0f * t2 - 2.0f * t * t2);
                     mCurrVelocity = sign * mOver * 6.0f * (- t + t2); 
                     break;
                 }
