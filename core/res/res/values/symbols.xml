@@ -5886,4 +5886,25 @@
   <java-symbol type="dimen" name="config_shapeCornerRadiusXlarge"/>
 
 
+  <!-- SOS standard platform dialog presentation. -->
+  <java-symbol type="bool" name="config_smartisanAlertDialogsEnabled" />
+  <java-symbol type="color" name="smartisan_rom_dialog_highlight_btn_text" />
+  <java-symbol type="color" name="smartisan_rom_dialog_normal_btn_text" />
+  <java-symbol type="dimen" name="smartisan_rom_alert_dialog_min_width_major" />
+  <java-symbol type="dimen" name="smartisan_rom_alert_dialog_min_width_minor" />
+  <java-symbol type="drawable" name="smartisan_rom_dialog_bottom" />
+  <java-symbol type="drawable" name="smartisan_rom_dialog_button_left" />
+  <java-symbol type="drawable" name="smartisan_rom_dialog_button_middle" />
+  <java-symbol type="drawable" name="smartisan_rom_dialog_button_right" />
+  <java-symbol type="drawable" name="smartisan_rom_dialog_button_single" />
+  <java-symbol type="drawable" name="smartisan_rom_dialog_full" />
+  <java-symbol type="drawable" name="smartisan_rom_dialog_middle" />
+  <java-symbol type="drawable" name="smartisan_rom_dialog_top" />
+  <java-symbol type="drawable" name="smartisan_rom_dialog_top_no_divider" />
+  <java-symbol type="layout" name="smartisan_alert_dialog" />
+  <java-symbol type="layout" name="smartisan_select_dialog" />
+  <java-symbol type="layout" name="smartisan_select_dialog_item" />
+  <java-symbol type="layout" name="smartisan_select_dialog_multichoice" />
+  <java-symbol type="layout" name="smartisan_select_dialog_singlechoice" />
+  <java-symbol type="style" name="Animation.SmartisanUi.Dialog" />
 </resources>

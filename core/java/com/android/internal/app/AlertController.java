@@ -130,6 +130,7 @@ public class AlertController {
     private int mCheckedItem = -1;
 
     private int mAlertDialogLayout;
+    private boolean mUseSmartisanLayout;
     private int mButtonPanelSideLayout;
     private int mListLayout;
     private int mMultiChoiceItemLayout;
@@ -244,6 +245,19 @@ public class AlertController {
 
         a.recycle();
 
+        if (getClass() == AlertController.class
+                && SmartisanAlertStyle.isEnabled(context, mAlertDialogLayout)) {
+            mAlertDialogLayout = R.layout.smartisan_alert_dialog;
+            mListLayout = SmartisanAlertStyle.resolveLayout(context, mListLayout,
+                    R.layout.smartisan_select_dialog);
+            mMultiChoiceItemLayout = SmartisanAlertStyle.resolveLayout(context,
+                    mMultiChoiceItemLayout, R.layout.smartisan_select_dialog_multichoice);
+            mSingleChoiceItemLayout = SmartisanAlertStyle.resolveLayout(context,
+                    mSingleChoiceItemLayout, R.layout.smartisan_select_dialog_singlechoice);
+            mListItemLayout = SmartisanAlertStyle.resolveLayout(context, mListItemLayout,
+                    R.layout.smartisan_select_dialog_item);
+        }
+
         /* We use a custom title so never request a window title */
         window.requestFeature(Window.FEATURE_NO_TITLE);
     }
@@ -302,6 +316,7 @@ public class AlertController {
     @UnsupportedAppUsage
     public void installContent() {
         int contentView = selectContentView();
+        mUseSmartisanLayout = contentView == R.layout.smartisan_alert_dialog;
         mWindow.setContentView(contentView);
         setupView();
     }
@@ -664,6 +679,9 @@ public class AlertController {
         setBackground(a, topPanel, contentPanel, customPanel, buttonPanel,
                 hasTopPanel, hasCustomPanel, hasButtonPanel);
         a.recycle();
+        if (mUseSmartisanLayout) {
+            SmartisanAlertStyle.apply(mContext, mWindow);
+        }
     }
 
     private boolean requestFocusForContent(View content) {

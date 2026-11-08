@@ -1,0 +1,7 @@
+<?xml version="1.0" encoding="utf-8"?>
+<manifest xmlns:android="http://schemas.android.com/apk/res/android"
+    package="com.android.frameworks.smartisanuiframeworktests">
+    <application android:label="SOS framework UI tests" android:debuggable="true" />
+    <instrumentation android:name="androidx.test.runner.AndroidJUnitRunner"
+        android:targetPackage="com.android.frameworks.smartisanuiframeworktests" />
+</manifest>

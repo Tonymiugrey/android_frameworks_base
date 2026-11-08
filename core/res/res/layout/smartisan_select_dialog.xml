@@ -1,0 +1,3 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Original SOS layout/resources, adapted to the Android 15 framework IDs. -->
+<view xmlns:android="http://schemas.android.com/apk/res/android" android:id="@id/select_dialog_listview" android:layout_width="match_parent" android:layout_height="match_parent" android:cacheColorHint="@null" android:divider="@drawable/smartisan_rom_alert_list_divider" android:listSelector="@drawable/smartisan_rom_alert_list_selector" android:overScrollMode="ifContentScrolls" android:scrollbars="vertical" class="com.android.internal.app.AlertController$RecycleListView" android:paddingTopNoTitle="0dp" android:paddingBottomNoButtons="0dp" />

@@ -1,0 +1,350 @@
+{
+  "reference": "R2 SOS 8.5.3; OpenSmartisanOS smartisanui 05101642b5a5d66171e5184f7fda6e924b666f60",
+  "transforms": [
+    "framework IDs and layout classes",
+    "13.5dp button text becomes 13.5sp for font scaling",
+    "default and density variants; night design belongs to module 02",
+    "native AlertController title icon visibility contract",
+    "RecycleListView paddingTopNoTitle and paddingBottomNoButtons set to zero"
+  ],
+  "resources": [
+    {
+      "source": "sources/lineage-22.2/frameworks/libs/smartisanui/core/src/main/res/layout/smartisan_rom_alert_dialog.xml",
+      "destination": "sources/lineage-22.2/frameworks/base/core/res/res/layout/smartisan_alert_dialog.xml",
+      "source_sha256": "643239fb2e712a917cf5c40a4285ee5baa7071a3763ff2fa283c998dbfda4e0b",
+      "destination_sha256": "812da4de6b1c3d3f0dda79c35c523810283a14fccc8a47877a9e1ba5d868a0ee"
+    },
+    {
+      "source": "sources/lineage-22.2/frameworks/libs/smartisanui/core/src/main/res/layout/smartisan_rom_select_dialog.xml",
+      "destination": "sources/lineage-22.2/frameworks/base/core/res/res/layout/smartisan_select_dialog.xml",
+      "source_sha256": "fc63b4f2cbc15d61607d18a82d516b167989775b4eddbbaf93fdaff3fdc9a9b4",
+      "destination_sha256": "52b6282812a6cc4bc50cbf4a25b84ea3d80fc9b5c2dccd847dde8077419ffa35"
+    },
+    {
+      "source": "sources/lineage-22.2/frameworks/libs/smartisanui/core/src/main/res/layout/smartisan_rom_select_dialog_item.xml",
+      "destination": "sources/lineage-22.2/frameworks/base/core/res/res/layout/smartisan_select_dialog_item.xml",
+      "source_sha256": "ac319ef705e560841f7a125fe913631fac5cb8213f593478005859044f19cbc6",
+      "destination_sha256": "1aef4318b3214b5c911743d2bee1b83b8b52f63a3ccedf1374168a43e6b6a98a"
+    },
+    {
+      "source": "sources/lineage-22.2/frameworks/libs/smartisanui/core/src/main/res/layout-xlarge/smartisan_rom_select_dialog_item.xml",
+      "destination": "sources/lineage-22.2/frameworks/base/core/res/res/layout-xlarge/smartisan_select_dialog_item.xml",
+      "source_sha256": "675a633c5808f44fc5651b9edaf9a70cced4e0dd9ddfc674370da35709e8824d",
+      "destination_sha256": "d9083dc9a40afbfb34a40aca1c5d038d0c7adc42cb1322be67d605442c010902"
+    },
+    {
+      "source": "sources/lineage-22.2/frameworks/libs/smartisanui/core/src/main/res/layout/smartisan_rom_select_dialog_singlechoice.xml",
+      "destination": "sources/lineage-22.2/frameworks/base/core/res/res/layout/smartisan_select_dialog_singlechoice.xml",
+      "source_sha256": "db7501affd065db807911932d877187153ec57b618a0876d7c45033b200a5475",
+      "destination_sha256": "7014ba03d7f0693ebbc14dd60b698b4df3bcb2104fabea4b8ed9416392577ca9"
+    },
+    {
+      "source": "sources/lineage-22.2/frameworks/libs/smartisanui/core/src/main/res/layout-xlarge/smartisan_rom_select_dialog_singlechoice.xml",
+      "destination": "sources/lineage-22.2/frameworks/base/core/res/res/layout-xlarge/smartisan_select_dialog_singlechoice.xml",
+      "source_sha256": "bb1ede1c55ebcd8c653d1c0ed7e4e3e0bf45b59f9a0203316b79001a5a06134b",
+      "destination_sha256": "30ed81a2311f39394f71e973aa1cb17782f1eb2c91625d704998b6f08f318af6"
+    },
+    {
+      "source": "sources/lineage-22.2/frameworks/libs/smartisanui/core/src/main/res/layout/smartisan_rom_select_dialog_multichoice.xml",
+      "destination": "sources/lineage-22.2/frameworks/base/core/res/res/layout/smartisan_select_dialog_multichoice.xml",
+      "source_sha256": "284a2fd90732dcca35e68658eb15f0c08efe40b58d2b83c7b05e91e7492a7187",
+      "destination_sha256": "c216bf15ba4c427815c17fe7a8165c9302b02ea405e3d61e619f8d29857d304c"
+    },
+    {
+      "source": "sources/lineage-22.2/frameworks/libs/smartisanui/core/src/main/res/layout-xlarge/smartisan_rom_select_dialog_multichoice.xml",
+      "destination": "sources/lineage-22.2/frameworks/base/core/res/res/layout-xlarge/smartisan_select_dialog_multichoice.xml",
+      "source_sha256": "77f2059c1b99b9c26cdc69d06019dc168478807c2211ba9ff3355aaaa15aa479",
+      "destination_sha256": "d68375db8e835e09e838b65fe4ae27599780e03b9b3bab7fef7fd777983db977"
+    },
+    {
+      "source": "sources/lineage-22.2/frameworks/libs/smartisanui/core/src/main/res/drawable-xxhdpi/smartisan_rom_dialog_full.9.png",
+      "destination": "sources/lineage-22.2/frameworks/base/core/res/res/drawable-xxhdpi/smartisan_rom_dialog_full.9.png",
+      "source_sha256": "e7ef8a58900e70db4d00491e69fb536ac0064afb74704ed2c679b992dc63d2ea",
+      "destination_sha256": "e7ef8a58900e70db4d00491e69fb536ac0064afb74704ed2c679b992dc63d2ea"
+    },
+    {
+      "source": "sources/lineage-22.2/frameworks/libs/smartisanui/core/src/main/res/drawable-xxhdpi/smartisan_rom_dialog_top.9.png",
+      "destination": "sources/lineage-22.2/frameworks/base/core/res/res/drawable-xxhdpi/smartisan_rom_dialog_top.9.png",
+      "source_sha256": "e89593160cdb8d35994da691e1128805d0ed685bcd05a39c36a20fd2f399f0df",
+      "destination_sha256": "e89593160cdb8d35994da691e1128805d0ed685bcd05a39c36a20fd2f399f0df"
+    },
+    {
+      "source": "sources/lineage-22.2/frameworks/libs/smartisanui/core/src/main/res/drawable-xxhdpi/smartisan_rom_dialog_top_no_divider.9.png",
+      "destination": "sources/lineage-22.2/frameworks/base/core/res/res/drawable-xxhdpi/smartisan_rom_dialog_top_no_divider.9.png",
+      "source_sha256": "eaecbba750c52ce26dff479c338723cc9c313fbc5fbbfb4e2f7a339627b29bdf",
+      "destination_sha256": "eaecbba750c52ce26dff479c338723cc9c313fbc5fbbfb4e2f7a339627b29bdf"
+    },
+    {
+      "source": "sources/lineage-22.2/frameworks/libs/smartisanui/core/src/main/res/drawable-xxhdpi/smartisan_rom_dialog_middle.9.png",
+      "destination": "sources/lineage-22.2/frameworks/base/core/res/res/drawable-xxhdpi/smartisan_rom_dialog_middle.9.png",
+      "source_sha256": "4eff2b41da727420761d3c3375dfefda57eec8714002b7ac1abca4ba372ef516",
+      "destination_sha256": "4eff2b41da727420761d3c3375dfefda57eec8714002b7ac1abca4ba372ef516"
+    },
+    {
+      "source": "sources/lineage-22.2/frameworks/libs/smartisanui/core/src/main/res/drawable-xxhdpi/smartisan_rom_dialog_bottom.9.png",
+      "destination": "sources/lineage-22.2/frameworks/base/core/res/res/drawable-xxhdpi/smartisan_rom_dialog_bottom.9.png",
+      "source_sha256": "f61c5197fd020eb026ffd867ed13082d528c53d877460ca68f212610d468f82d",
+      "destination_sha256": "f61c5197fd020eb026ffd867ed13082d528c53d877460ca68f212610d468f82d"
+    },
+    {
+      "source": "sources/lineage-22.2/frameworks/libs/smartisanui/core/src/main/res/drawable/smartisan_rom_dialog_button_single.xml",
+      "destination": "sources/lineage-22.2/frameworks/base/core/res/res/drawable/smartisan_rom_dialog_button_single.xml",
+      "source_sha256": "f7e5ff0e301eb47000128f46a4a9b5c27f51aaad471ddb71cbf8a4302209bdac",
+      "destination_sha256": "a3518cafd99013129b49cfd99ba64c2776f598022d58d497df4a6f053e5a45c3"
+    },
+    {
+      "source": "sources/lineage-22.2/frameworks/libs/smartisanui/core/src/main/res/drawable/smartisan_rom_dialog_button_left.xml",
+      "destination": "sources/lineage-22.2/frameworks/base/core/res/res/drawable/smartisan_rom_dialog_button_left.xml",
+      "source_sha256": "e95f477b491c3e98e4815d49ddbab581356cf4b83d7a2752a693c59358a30992",
+      "destination_sha256": "8cb01448050e57ad61f07cedc548e74f6efcc5280bdb80965f8339193671091f"
+    },
+    {
+      "source": "sources/lineage-22.2/frameworks/libs/smartisanui/core/src/main/res/drawable/smartisan_rom_dialog_button_middle.xml",
+      "destination": "sources/lineage-22.2/frameworks/base/core/res/res/drawable/smartisan_rom_dialog_button_middle.xml",
+      "source_sha256": "627a7c67a0c6c712420e65d9af3968e166fd62959ce832915bf1b5aa7ea19800",
+      "destination_sha256": "edb05e329de6b73af814635eca7b1a3dd3573680f3fb562e859b46e189100b3a"
+    },
+    {
+      "source": "sources/lineage-22.2/frameworks/libs/smartisanui/core/src/main/res/drawable/smartisan_rom_dialog_button_right.xml",
+      "destination": "sources/lineage-22.2/frameworks/base/core/res/res/drawable/smartisan_rom_dialog_button_right.xml",
+      "source_sha256": "ca0f0fa9fb97b8452d759028e29c6ed3ac3fb4ec2eab3597b97e565e41b3b1d6",
+      "destination_sha256": "45e9199e2fc36c539c8a195cca7129db6ca389a38cef03dfc659f96b18de8c47"
+    },
+    {
+      "source": "sources/lineage-22.2/frameworks/libs/smartisanui/core/src/main/res/color/smartisan_rom_dialog_normal_btn_text.xml",
+      "destination": "sources/lineage-22.2/frameworks/base/core/res/res/color/smartisan_rom_dialog_normal_btn_text.xml",
+      "source_sha256": "3fa38e40440b199fa02d23bc0f68a0deaf09031914d4afc8b4fb886b6c54a807",
+      "destination_sha256": "029a57fdfde2ce4bcecfa51f0a91ba4ebb08a41ed00b6d9e2f96453b977537e0"
+    },
+    {
+      "source": "sources/lineage-22.2/frameworks/libs/smartisanui/core/src/main/res/color/smartisan_rom_dialog_highlight_btn_text.xml",
+      "destination": "sources/lineage-22.2/frameworks/base/core/res/res/color/smartisan_rom_dialog_highlight_btn_text.xml",
+      "source_sha256": "a797c36fdd683a35ddfaa40375a0fceb3e80621bbc4c4a0a7b34c9a32829ff4d",
+      "destination_sha256": "95eac641f9d48cad151d49eed4daaa921818ea8149ee73c7cd44744fc102a752"
+    },
+    {
+      "source": "sources/lineage-22.2/frameworks/libs/smartisanui/core/src/main/res/drawable-xxhdpi/smartisan_rom_dialog_button_divider.9.png",
+      "destination": "sources/lineage-22.2/frameworks/base/core/res/res/drawable-xxhdpi/smartisan_rom_dialog_button_divider.9.png",
+      "source_sha256": "339048d5f9f4b990d10b9d057190e64b1dd1c80f500ff99739214b4c0f627542",
+      "destination_sha256": "339048d5f9f4b990d10b9d057190e64b1dd1c80f500ff99739214b4c0f627542"
+    },
+    {
+      "source": "sources/lineage-22.2/frameworks/libs/smartisanui/core/src/main/res/drawable-xxhdpi/smartisan_rom_alert_list_divider.9.png",
+      "destination": "sources/lineage-22.2/frameworks/base/core/res/res/drawable-xxhdpi/smartisan_rom_alert_list_divider.9.png",
+      "source_sha256": "fe889080f56d6e35f9d7fb80ca07182bf4123582598a1f98779342fdbeebabb2",
+      "destination_sha256": "fe889080f56d6e35f9d7fb80ca07182bf4123582598a1f98779342fdbeebabb2"
+    },
+    {
+      "source": "sources/lineage-22.2/frameworks/libs/smartisanui/core/src/main/res/drawable/smartisan_rom_alert_list_selector.xml",
+      "destination": "sources/lineage-22.2/frameworks/base/core/res/res/drawable/smartisan_rom_alert_list_selector.xml",
+      "source_sha256": "35234031d988835bcb9dfb1a84e6d36cdba284c06751587d66a1b82018d90028",
+      "destination_sha256": "a1127ffb91f0decd4f9eae1635f2f2600bff9dea92b515cf56dba756a3b49d9b"
+    },
+    {
+      "source": "sources/lineage-22.2/frameworks/libs/smartisanui/core/src/main/res/color/smartisan_rom_alert_list_text.xml",
+      "destination": "sources/lineage-22.2/frameworks/base/core/res/res/color/smartisan_rom_alert_list_text.xml",
+      "source_sha256": "2187420bb3ec2cd9475ff722b6ee5f1125aa5343f34f28d1ca9449de3a5391c2",
+      "destination_sha256": "6fc108a149a55be7ac818821f6b12228d46ee5eca719e5926a7a72b8db0d50a5"
+    },
+    {
+      "source": "sources/lineage-22.2/frameworks/libs/smartisanui/core/src/main/res/drawable/smartisan_rom_alert_single_choice_selector.xml",
+      "destination": "sources/lineage-22.2/frameworks/base/core/res/res/drawable/smartisan_rom_alert_single_choice_selector.xml",
+      "source_sha256": "05e7b95abc69f2d34769ab8ec39271df541bddbd1642d73d618f564ec9ea8f48",
+      "destination_sha256": "3fd84287ec7e0c7c653b52347c2cde781e3a16e1b43f9cefc41f4e118aa4ef03"
+    },
+    {
+      "source": "sources/lineage-22.2/frameworks/libs/smartisanui/core/src/main/res/drawable/smartisan_rom_alert_multi_choice_selector.xml",
+      "destination": "sources/lineage-22.2/frameworks/base/core/res/res/drawable/smartisan_rom_alert_multi_choice_selector.xml",
+      "source_sha256": "f24557b9be58fc933d9da3a602473b42b442162feed79693fab48e51fc60ab54",
+      "destination_sha256": "b6adeb7c5080c49a681f64824e2c464d566f4bf5f124d8555c45ec33944381cd"
+    },
+    {
+      "source": "sources/lineage-22.2/frameworks/libs/smartisanui/core/src/main/res/anim/smartisan_rom_dialog_enter.xml",
+      "destination": "sources/lineage-22.2/frameworks/base/core/res/res/anim/smartisan_rom_dialog_enter.xml",
+      "source_sha256": "f144edba686683e3ceee02fb1518546faa318ce7cb6dd974f199ca14f10e5675",
+      "destination_sha256": "f689af0576943e135de3489f757a5bbd91476119efd1755559f00eedd6f6d226"
+    },
+    {
+      "source": "sources/lineage-22.2/frameworks/libs/smartisanui/core/src/main/res/anim/smartisan_rom_dialog_exit.xml",
+      "destination": "sources/lineage-22.2/frameworks/base/core/res/res/anim/smartisan_rom_dialog_exit.xml",
+      "source_sha256": "29fc5a63a76963bfd820a17cc0d734810e42019038c525ba118c0b4f35053ff3",
+      "destination_sha256": "607fb5595851d99c527e50c5475ed6657eece2ff6bb9d19d6023a7d50384c594"
+    },
+    {
+      "source": "sources/lineage-22.2/frameworks/libs/smartisanui/core/src/main/res/drawable-xxhdpi/smartisan_rom_dialog_button_single_pressed.9.png",
+      "destination": "sources/lineage-22.2/frameworks/base/core/res/res/drawable-xxhdpi/smartisan_rom_dialog_button_single_pressed.9.png",
+      "source_sha256": "e5a1b26dc8eb7135bea308bf89f1e69943157c4d2842e4d23cfdacd040a6bed0",
+      "destination_sha256": "e5a1b26dc8eb7135bea308bf89f1e69943157c4d2842e4d23cfdacd040a6bed0"
+    },
+    {
+      "source": "sources/lineage-22.2/frameworks/libs/smartisanui/core/src/main/res/drawable-xxhdpi/smartisan_rom_dialog_button_left_pressed.9.png",
+      "destination": "sources/lineage-22.2/frameworks/base/core/res/res/drawable-xxhdpi/smartisan_rom_dialog_button_left_pressed.9.png",
+      "source_sha256": "e606a2efea452b4a3af9f4a68dfd5afdc1920d71b8eed8aebda23189e34c114d",
+      "destination_sha256": "e606a2efea452b4a3af9f4a68dfd5afdc1920d71b8eed8aebda23189e34c114d"
+    },
+    {
+      "source": "sources/lineage-22.2/frameworks/libs/smartisanui/core/src/main/res/drawable-xxhdpi/smartisan_rom_dialog_button_middle_pressed.9.png",
+      "destination": "sources/lineage-22.2/frameworks/base/core/res/res/drawable-xxhdpi/smartisan_rom_dialog_button_middle_pressed.9.png",
+      "source_sha256": "822863bbaa91fe5a843c4fa128448fb8a2e0eb934694aac6ba7d9390a6d3efb1",
+      "destination_sha256": "822863bbaa91fe5a843c4fa128448fb8a2e0eb934694aac6ba7d9390a6d3efb1"
+    },
+    {
+      "source": "sources/lineage-22.2/frameworks/libs/smartisanui/core/src/main/res/drawable-xxhdpi/smartisan_rom_dialog_button_right_pressed.9.png",
+      "destination": "sources/lineage-22.2/frameworks/base/core/res/res/drawable-xxhdpi/smartisan_rom_dialog_button_right_pressed.9.png",
+      "source_sha256": "8e9ee7f11a63bcea7764361574e2ad6da3c89eaae6708131c83128b8ca3e4f0c",
+      "destination_sha256": "8e9ee7f11a63bcea7764361574e2ad6da3c89eaae6708131c83128b8ca3e4f0c"
+    },
+    {
+      "source": "sources/lineage-22.2/frameworks/libs/smartisanui/core/src/main/res/drawable-hdpi/smartisan_rom_alert_list_disabled.9.png",
+      "destination": "sources/lineage-22.2/frameworks/base/core/res/res/drawable-hdpi/smartisan_rom_alert_list_disabled.9.png",
+      "source_sha256": "97300796b20ac7fa4eeb901f39144a2f658758bc3244b4aa0b8587d58dee8528",
+      "destination_sha256": "97300796b20ac7fa4eeb901f39144a2f658758bc3244b4aa0b8587d58dee8528"
+    },
+    {
+      "source": "sources/lineage-22.2/frameworks/libs/smartisanui/core/src/main/res/drawable-mdpi/smartisan_rom_alert_list_disabled.9.png",
+      "destination": "sources/lineage-22.2/frameworks/base/core/res/res/drawable-mdpi/smartisan_rom_alert_list_disabled.9.png",
+      "source_sha256": "dcd21ec5ef3c59efd8dd80874f616299fc93c6166047cf6e456a2c2fd0baf083",
+      "destination_sha256": "dcd21ec5ef3c59efd8dd80874f616299fc93c6166047cf6e456a2c2fd0baf083"
+    },
+    {
+      "source": "sources/lineage-22.2/frameworks/libs/smartisanui/core/src/main/res/drawable-xhdpi/smartisan_rom_alert_list_disabled.9.png",
+      "destination": "sources/lineage-22.2/frameworks/base/core/res/res/drawable-xhdpi/smartisan_rom_alert_list_disabled.9.png",
+      "source_sha256": "7a3d7c6bf56bf5a0d4e217ee5081d85e24ba7e6ef67af1845aec56cb1c161be8",
+      "destination_sha256": "7a3d7c6bf56bf5a0d4e217ee5081d85e24ba7e6ef67af1845aec56cb1c161be8"
+    },
+    {
+      "source": "sources/lineage-22.2/frameworks/libs/smartisanui/core/src/main/res/drawable/smartisan_rom_alert_list_selector_transition.xml",
+      "destination": "sources/lineage-22.2/frameworks/base/core/res/res/drawable/smartisan_rom_alert_list_selector_transition.xml",
+      "source_sha256": "943fc23a98a58888a409777b4d2be35df6bd50c000715e20fdb120f19f29113c",
+      "destination_sha256": "c43b801eddff4112f2419347f48ffcec3e18355579939545023381b5fcfc5405"
+    },
+    {
+      "source": "sources/lineage-22.2/frameworks/libs/smartisanui/core/src/main/res/drawable-xxhdpi/smartisan_rom_alert_choice_selected_on.png",
+      "destination": "sources/lineage-22.2/frameworks/base/core/res/res/drawable-xxhdpi/smartisan_rom_alert_choice_selected_on.png",
+      "source_sha256": "1cf125657025c295bef3db3637063dd90f981cafecf77bd442385a8a3ba306cd",
+      "destination_sha256": "1cf125657025c295bef3db3637063dd90f981cafecf77bd442385a8a3ba306cd"
+    },
+    {
+      "source": "sources/lineage-22.2/frameworks/libs/smartisanui/core/src/main/res/drawable-xxhdpi/smartisan_rom_alert_choice_selected_on_pressed.png",
+      "destination": "sources/lineage-22.2/frameworks/base/core/res/res/drawable-xxhdpi/smartisan_rom_alert_choice_selected_on_pressed.png",
+      "source_sha256": "5dfe23a23fcde7344a234b628e4406ba7ca6bb3ff26f9a9ea933f1ce8bb7e30d",
+      "destination_sha256": "5dfe23a23fcde7344a234b628e4406ba7ca6bb3ff26f9a9ea933f1ce8bb7e30d"
+    },
+    {
+      "source": "sources/lineage-22.2/frameworks/libs/smartisanui/core/src/main/res/drawable-xxhdpi/smartisan_rom_alert_choice_selected_on_disabled.png",
+      "destination": "sources/lineage-22.2/frameworks/base/core/res/res/drawable-xxhdpi/smartisan_rom_alert_choice_selected_on_disabled.png",
+      "source_sha256": "88623e9cfdcdbc7b74e04039dbef2da8684af08929b4c0dedbed824780735ffb",
+      "destination_sha256": "88623e9cfdcdbc7b74e04039dbef2da8684af08929b4c0dedbed824780735ffb"
+    },
+    {
+      "source": "sources/lineage-22.2/frameworks/libs/smartisanui/core/src/main/res/drawable-xxhdpi/smartisan_rom_alert_check_box_on.png",
+      "destination": "sources/lineage-22.2/frameworks/base/core/res/res/drawable-xxhdpi/smartisan_rom_alert_check_box_on.png",
+      "source_sha256": "da1fa9abac38a6eec17e7bfe72351d2f2906815c121528ade9984daff75b1680",
+      "destination_sha256": "da1fa9abac38a6eec17e7bfe72351d2f2906815c121528ade9984daff75b1680"
+    },
+    {
+      "source": "sources/lineage-22.2/frameworks/libs/smartisanui/core/src/main/res/drawable-xxhdpi/smartisan_rom_alert_check_box_off.png",
+      "destination": "sources/lineage-22.2/frameworks/base/core/res/res/drawable-xxhdpi/smartisan_rom_alert_check_box_off.png",
+      "source_sha256": "e7915f7ff38f6101d5a6307ec14f0c9e49e19b7f7b192cfdc999b0ed2cfc06d4",
+      "destination_sha256": "e7915f7ff38f6101d5a6307ec14f0c9e49e19b7f7b192cfdc999b0ed2cfc06d4"
+    },
+    {
+      "source": "sources/lineage-22.2/frameworks/libs/smartisanui/core/src/main/res/drawable-xxhdpi/smartisan_rom_alert_check_box_on_pressed.png",
+      "destination": "sources/lineage-22.2/frameworks/base/core/res/res/drawable-xxhdpi/smartisan_rom_alert_check_box_on_pressed.png",
+      "source_sha256": "f8029256c339b07643f57bd6af7eaceadd1bb8ec21cd215d7c8aa8f4a3ad285c",
+      "destination_sha256": "f8029256c339b07643f57bd6af7eaceadd1bb8ec21cd215d7c8aa8f4a3ad285c"
+    },
+    {
+      "source": "sources/lineage-22.2/frameworks/libs/smartisanui/core/src/main/res/drawable-xxhdpi/smartisan_rom_alert_check_box_on_disabled.png",
+      "destination": "sources/lineage-22.2/frameworks/base/core/res/res/drawable-xxhdpi/smartisan_rom_alert_check_box_on_disabled.png",
+      "source_sha256": "567dcc92838a173dfaa85b55579d966fe0e3fc522b64f3c4bcc24bdb3f344d97",
+      "destination_sha256": "567dcc92838a173dfaa85b55579d966fe0e3fc522b64f3c4bcc24bdb3f344d97"
+    },
+    {
+      "source": "sources/lineage-22.2/frameworks/libs/smartisanui/core/src/main/res/drawable-xxhdpi/smartisan_rom_alert_check_box_off_disabled.png",
+      "destination": "sources/lineage-22.2/frameworks/base/core/res/res/drawable-xxhdpi/smartisan_rom_alert_check_box_off_disabled.png",
+      "source_sha256": "2affa104f23a17f542b1b03203b7db8bd1112b5912c84866e593d89f15da3a42",
+      "destination_sha256": "2affa104f23a17f542b1b03203b7db8bd1112b5912c84866e593d89f15da3a42"
+    },
+    {
+      "source": "sources/lineage-22.2/frameworks/libs/smartisanui/core/src/main/res/drawable-xxhdpi/smartisan_rom_alert_list_pressed.9.png",
+      "destination": "sources/lineage-22.2/frameworks/base/core/res/res/drawable-xxhdpi/smartisan_rom_alert_list_pressed.9.png",
+      "source_sha256": "43ad99640ee4f2ec12a2a8809fb9e9604d7675430c23331140a2357b46b207dd",
+      "destination_sha256": "43ad99640ee4f2ec12a2a8809fb9e9604d7675430c23331140a2357b46b207dd"
+    },
+    {
+      "source": "sources/lineage-22.2/frameworks/libs/smartisanui/core/src/main/res/drawable-hdpi/smartisan_rom_alert_list_longpressed.9.png",
+      "destination": "sources/lineage-22.2/frameworks/base/core/res/res/drawable-hdpi/smartisan_rom_alert_list_longpressed.9.png",
+      "source_sha256": "f4f9960575f322021adba8a991a0386ab2aee8897b41cabf7d6f9735f15d1b43",
+      "destination_sha256": "f4f9960575f322021adba8a991a0386ab2aee8897b41cabf7d6f9735f15d1b43"
+    },
+    {
+      "source": "sources/lineage-22.2/frameworks/libs/smartisanui/core/src/main/res/drawable-mdpi/smartisan_rom_alert_list_longpressed.9.png",
+      "destination": "sources/lineage-22.2/frameworks/base/core/res/res/drawable-mdpi/smartisan_rom_alert_list_longpressed.9.png",
+      "source_sha256": "ebbedd7744b427b3ec0513ab8c54ecff7f1e735b2461d53f5726dfcac1b5ae4a",
+      "destination_sha256": "ebbedd7744b427b3ec0513ab8c54ecff7f1e735b2461d53f5726dfcac1b5ae4a"
+    },
+    {
+      "source": "sources/lineage-22.2/frameworks/libs/smartisanui/core/src/main/res/drawable-xhdpi/smartisan_rom_alert_list_longpressed.9.png",
+      "destination": "sources/lineage-22.2/frameworks/base/core/res/res/drawable-xhdpi/smartisan_rom_alert_list_longpressed.9.png",
+      "source_sha256": "784a987968a16528a7b616e734d4bc388b8b9386449711dfe51cffe6a2317047",
+      "destination_sha256": "784a987968a16528a7b616e734d4bc388b8b9386449711dfe51cffe6a2317047"
+    },
+    {
+      "destination": "sources/lineage-22.2/frameworks/base/core/res/res/values/smartisan_alert_dialog.xml",
+      "values": [
+        {
+          "type": "style",
+          "name": "Animation.SmartisanUi.Dialog",
+          "source": "sources/lineage-22.2/frameworks/libs/smartisanui/core/src/main/res/values/styles.xml"
+        },
+        {
+          "type": "dimen",
+          "name": "smartisan_rom_alert_dialog_min_width_major",
+          "source": "sources/lineage-22.2/frameworks/libs/smartisanui/core/src/main/res/values/dimens.xml"
+        },
+        {
+          "type": "dimen",
+          "name": "smartisan_rom_alert_dialog_min_width_minor",
+          "source": "sources/lineage-22.2/frameworks/libs/smartisanui/core/src/main/res/values/dimens.xml"
+        },
+        {
+          "type": "dimen",
+          "name": "smartisan_rom_alert_dialog_title_height",
+          "source": "sources/lineage-22.2/frameworks/libs/smartisanui/core/src/main/res/values/dimens.xml"
+        },
+        {
+          "type": "color",
+          "name": "smartisan_rom_dialog_title_text",
+          "source": "sources/lineage-22.2/frameworks/libs/smartisanui/core/src/main/res/values/colors.xml"
+        },
+        {
+          "type": "color",
+          "name": "smartisan_rom_dialog_secondary_text",
+          "source": "sources/lineage-22.2/frameworks/libs/smartisanui/core/src/main/res/values/colors.xml"
+        },
+        {
+          "type": "dimen",
+          "name": "smartisan_rom_alert_dialog_button_bar_height",
+          "source": "sources/lineage-22.2/frameworks/libs/smartisanui/core/src/main/res/values/dimens.xml"
+        },
+        {
+          "type": "style",
+          "name": "Widget.SmartisanUi.AlertDialog.Button",
+          "source": "sources/lineage-22.2/frameworks/libs/smartisanui/core/src/main/res/values/styles.xml"
+        },
+        {
+          "type": "dimen",
+          "name": "smartisan_rom_alert_dialog_list_item_height",
+          "source": "sources/lineage-22.2/frameworks/libs/smartisanui/core/src/main/res/values/dimens.xml"
+        },
+        {
+          "type": "drawable",
+          "name": "smartisan_rom_alert_choice_selected_off",
+          "source": "sources/lineage-22.2/frameworks/libs/smartisanui/core/src/main/res/values/smartisan_rom_alert_drawables.xml"
+        }
+      ],
+      "destination_sha256": "72a4498f567339300d7c2ebf9a9e52d6fa715a725667081eff3dfcc919f0fa04"
+    }
+  ]
+}

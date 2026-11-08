@@ -7281,4 +7281,6 @@
          features. Examples include the search functionality or the app
          predictor. -->
     <string name="config_systemVendorIntelligence" translatable="false"></string>
+    <!-- Use the original SOS presentation for standard platform alert dialogs. -->
+    <bool name="config_smartisanAlertDialogsEnabled">false</bool>
 </resources>

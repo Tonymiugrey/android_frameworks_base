@@ -1,0 +1,30 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Values selected from the source-tracked SOS UI resource port. -->
+<resources>
+  <style name="Animation.SmartisanUi.Dialog" parent="@android:style/Animation.Dialog">
+    <item name="android:windowEnterAnimation">@anim/smartisan_rom_dialog_enter</item>
+    <item name="android:windowExitAnimation">@anim/smartisan_rom_dialog_exit</item>
+  </style>
+  <dimen name="smartisan_rom_alert_dialog_min_width_major">65%</dimen>
+  <dimen name="smartisan_rom_alert_dialog_min_width_minor">100%</dimen>
+  <dimen name="smartisan_rom_alert_dialog_title_height">48dp</dimen>
+  <color name="smartisan_rom_dialog_title_text">#9a000000</color>
+  <color name="smartisan_rom_dialog_secondary_text">#9a000000</color>
+  <dimen name="smartisan_rom_alert_dialog_button_bar_height">48dp</dimen>
+  <style name="Widget.SmartisanUi.AlertDialog.Button" parent="@android:style/Widget.Button">
+    <item name="android:background">@android:color/transparent</item>
+    <item name="android:backgroundTint">@null</item>
+    <item name="android:stateListAnimator">@null</item>
+    <item name="android:elevation">0dp</item>
+    <item name="android:translationZ">0dp</item>
+    <item name="android:minWidth">64dp</item>
+    <item name="android:minHeight">@dimen/smartisan_rom_alert_dialog_button_bar_height</item>
+    <item name="android:maxLines">2</item>
+    <item name="android:paddingStart">4dp</item>
+    <item name="android:paddingEnd">4dp</item>
+    <item name="android:gravity">center</item>
+    <item name="android:textAllCaps">false</item>
+  </style>
+  <dimen name="smartisan_rom_alert_dialog_list_item_height">48dp</dimen>
+  <drawable name="smartisan_rom_alert_choice_selected_off">#00000000</drawable>
+</resources>

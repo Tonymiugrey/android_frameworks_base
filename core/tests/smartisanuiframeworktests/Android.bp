@@ -1,0 +1,12 @@
+// Copyright (C) 2026 Smartisan OS Modern. Licensed under the Apache License, Version 2.0.
+android_test {
+    name: "SmartisanUiFrameworkTests",
+    srcs: ["src/**/*.java"],
+    platform_apis: true,
+    static_libs: [
+        "androidx.test.ext.junit",
+        "androidx.test.runner",
+        "androidx.test.rules",
+    ],
+    test_suites: ["device-tests"],
+}
