@@ -10,9 +10,26 @@
     "menu_duration_ms": 450,
     "first_button_top_dp": 24,
     "row_gap_dp": 18,
-    "cancel_bottom_dp": 24
+    "cancel_bottom_dp": 24,
+    "background_scale": 0.93,
+    "background_saturation": 0.5,
+    "background_mask_start": 0.6,
+    "background_mask_end": 0.85,
+    "enter_acceleration_factor": 0.15,
+    "restore_deceleration_factor": 1.5,
+    "action_duration_ms": 550,
+    "background_restore_mask_ms": 550
   },
   "shared_controls": "SmartisanUiRuntime MenuDialogTitleBar and Shrink ShadowButton",
   "evidence": "sources/references/analysis/darwin-8.5.3/power-menu-20261108/",
-  "scope": "Main power menu, existing action submenus and panel motion. Screenshot background and credential visual migration remain separate work."
+  "scope": "Power panel and separate screenshot window with capture cancellation, action fade, credential retention and fixed window orientation. Legacy special trigger mapping, long-press transition and credential UI visual fidelity remain separate work.",
+  "background_evidence": "sources/references/analysis/darwin-8.5.3/power-menu-20261109/independent/facts.json",
+  "android15_capture": {
+    "timeout_ms": 750,
+    "capture_secure_layers": false,
+    "allow_protected": false,
+    "timeout_fallback": "black background",
+    "image_persistence": "memory only",
+    "window_orientation": "SCREEN_ORIENTATION_LOCKED"
+  }
 }

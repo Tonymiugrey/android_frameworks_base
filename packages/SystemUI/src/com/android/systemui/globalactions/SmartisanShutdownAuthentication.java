@@ -20,10 +20,17 @@ class SmartisanShutdownAuthentication {
     private final LockPatternUtils mLockPatternUtils;
     private final IntSupplier mCurrentUser;
     private final Runnable mShutdown;
+    private final Runnable mOnCancelled;
     private CancellationSignal mPending;
 
     SmartisanShutdownAuthentication(Context context, LockPatternUtils lockPatternUtils,
             IntSupplier currentUser, Runnable shutdown) {
+        this(context, lockPatternUtils, currentUser, shutdown, () -> { });
+    }
+
+    SmartisanShutdownAuthentication(Context context, LockPatternUtils lockPatternUtils,
+            IntSupplier currentUser, Runnable shutdown, Runnable onCancelled) {
+        mOnCancelled = onCancelled;
         mContext = context;
         mLockPatternUtils = lockPatternUtils;
         mCurrentUser = currentUser;
@@ -53,6 +60,8 @@ class SmartisanShutdownAuthentication {
                             && result.getAuthenticationType()
                             == BiometricPrompt.AUTHENTICATION_RESULT_TYPE_DEVICE_CREDENTIAL) {
                         mShutdown.run();
+                    } else {
+                        mOnCancelled.run();
                     }
                 }
 
@@ -60,6 +69,7 @@ class SmartisanShutdownAuthentication {
                 public void onAuthenticationError(int errorCode, CharSequence message) {
                     if (mPending == request) {
                         mPending = null;
+                        mOnCancelled.run();
                     }
                 }
             });
@@ -74,6 +84,7 @@ class SmartisanShutdownAuthentication {
         mPending = null;
         if (request != null) {
             request.cancel();
+            mOnCancelled.run();
         }
     }
 

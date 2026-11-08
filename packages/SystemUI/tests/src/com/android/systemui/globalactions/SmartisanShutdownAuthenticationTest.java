@@ -25,6 +25,7 @@ import java.util.concurrent.atomic.AtomicInteger;
 public class SmartisanShutdownAuthenticationTest {
     private final AtomicInteger mUser = new AtomicInteger(10);
     private final AtomicInteger mShutdowns = new AtomicInteger();
+    private final AtomicInteger mCancelled = new AtomicInteger();
     private final LockPatternUtils mLocks = mock(LockPatternUtils.class);
     private final Probe mAuth = new Probe();
 
@@ -124,6 +125,31 @@ public class SmartisanShutdownAuthenticationTest {
         assertEquals(1, mShutdowns.get());
     }
 
+    @Test
+    public void cancellationAndLateErrorNotifyOwnerOnce() {
+        secureRequest();
+        mAuth.cancel();
+        mAuth.callback.onAuthenticationError(5, "cancelled");
+        assertEquals(1, mCancelled.get());
+        assertEquals(0, mShutdowns.get());
+    }
+
+    @Test
+    public void wrongResultReleasesBackgroundOwner() {
+        secureRequest();
+        mAuth.callback.onAuthenticationSucceeded(null);
+        assertEquals(1, mCancelled.get());
+        assertEquals(0, mShutdowns.get());
+    }
+
+    @Test
+    public void failedLaunchReleasesBackgroundOwner() {
+        when(mLocks.isSecure(10)).thenReturn(true);
+        mAuth.fail = true;
+        mAuth.requestShutdown();
+        assertEquals(1, mCancelled.get());
+    }
+
     private final class Probe extends SmartisanShutdownAuthentication {
         int requests;
         int userId;
@@ -132,7 +158,8 @@ public class SmartisanShutdownAuthenticationTest {
         BiometricPrompt.AuthenticationCallback callback;
 
         Probe() {
-            super(mock(Context.class), mLocks, mUser::get, mShutdowns::incrementAndGet);
+            super(mock(Context.class), mLocks, mUser::get, mShutdowns::incrementAndGet,
+                    mCancelled::incrementAndGet);
         }
 
         @Override
