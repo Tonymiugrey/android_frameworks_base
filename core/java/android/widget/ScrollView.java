@@ -2241,4 +2241,14 @@ public class ScrollView extends FrameLayout {
             return -mVerticalScrollFactor;
         }
     }
+
+    /** @hide */
+    @Override
+    public void dispatchOnStatusBarClick() {
+        if (usesSmartisanStatusBarScrollToTop() && getScrollToTopEnable()
+                && getWindowVisibility() == VISIBLE && isShown()) {
+            smoothScrollTo(mScrollX, 0);
+        }
+    }
+
 }

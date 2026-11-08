@@ -5908,4 +5908,5 @@
   <java-symbol type="layout" name="smartisan_select_dialog_singlechoice" />
   <java-symbol type="style" name="Animation.SmartisanUi.Dialog" />
   <java-symbol type="bool" name="config_smartisanScrollPhysicsEnabled" />
+  <java-symbol type="bool" name="config_smartisanStatusBarScrollToTopEnabled" />
 </resources>

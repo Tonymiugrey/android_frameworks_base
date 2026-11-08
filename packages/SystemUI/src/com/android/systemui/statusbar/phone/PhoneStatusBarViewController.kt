@@ -17,6 +17,11 @@ package com.android.systemui.statusbar.phone
 
 import android.app.StatusBarManager.WINDOW_STATUS_BAR
 import android.graphics.Point
+import android.media.AudioManager
+import android.os.RemoteException
+import android.telephony.TelephonyManager
+import android.view.ViewConfiguration
+import android.view.WindowManagerGlobal
 import android.util.Log
 import android.view.InputDevice
 import android.view.MotionEvent
@@ -24,6 +29,8 @@ import android.view.View
 import android.view.ViewGroup
 import android.view.ViewTreeObserver
 import androidx.annotation.VisibleForTesting
+import com.android.systemui.Dependency
+import com.android.systemui.UiOffloadThread
 import com.android.systemui.Flags
 import com.android.systemui.Gefingerpoken
 import com.android.systemui.battery.BatteryMeterView
@@ -244,7 +251,31 @@ private constructor(
         clockController.removeDarkReceiver()
     }
 
+    private fun dispatchStatusBarClick() {
+        val displayId = context.displayId
+        Dependency.get(UiOffloadThread::class.java).execute {
+            try {
+                val audio = context.getSystemService(AudioManager::class.java)
+                val phone = context.getSystemService(TelephonyManager::class.java)
+                // Preserve the original SOS idle-telephony / in-call-audio guard.
+                if (audio?.mode == AudioManager.MODE_IN_CALL &&
+                    phone?.callState == TelephonyManager.CALL_STATE_IDLE) {
+                    return@execute
+                }
+                WindowManagerGlobal.getWindowManagerService()?.dispatchOnStatusBarClick(displayId)
+            } catch (e: RemoteException) {
+                Log.w(TAG, "Unable to dispatch status-bar tap", e)
+            } catch (e: SecurityException) {
+                Log.w(TAG, "Status-bar tap access denied", e)
+            }
+        }
+    }
+
     inner class PhoneStatusBarViewTouchHandler : Gefingerpoken {
+        private val tapDetector = SmartisanStatusBarTapDetector(
+            ViewConfiguration.get(context).scaledTouchSlop,
+            ViewConfiguration.getLongPressTimeout().toLong(),
+        )
         override fun onInterceptTouchEvent(event: MotionEvent): Boolean {
             return if (Flags.statusBarSwipeOverChip()) {
                 shadeViewController.handleExternalInterceptTouch(event)
@@ -256,6 +287,14 @@ private constructor(
 
         override fun onTouchEvent(event: MotionEvent): Boolean {
             onTouch(event)
+            if (context.resources.getBoolean(
+                    com.android.internal.R.bool.config_smartisanStatusBarScrollToTopEnabled) &&
+                tapDetector.onTouchEvent(event,
+                    centralSurfaces.commandQueuePanelsEnabled &&
+                        shadeViewController.isViewEnabled &&
+                        panelExpansionInteractor.isFullyCollapsed && event.y >= 1f)) {
+                dispatchStatusBarClick()
+            }
 
             // If panels aren't enabled, ignore the gesture and don't pass it down to the
             // panel view.

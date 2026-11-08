@@ -9582,4 +9582,17 @@ public abstract class ViewGroup extends View implements ViewParent, ViewManager 
             }
         }
     }
+
+    /** @hide */
+    @Override
+    public void dispatchOnStatusBarClick() {
+        if (!usesSmartisanStatusBarScrollToTop() || !isShown()) {
+            return;
+        }
+        // Scroll containers override this entry and consume it before nested children.
+        for (int i = 0; i < mChildrenCount; i++) {
+            mChildren[i].dispatchOnStatusBarClick();
+        }
+    }
+
 }

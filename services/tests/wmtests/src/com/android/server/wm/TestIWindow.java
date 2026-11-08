@@ -40,6 +40,9 @@ public class TestIWindow extends IWindow.Stub {
     private ArrayList<DragEvent> mDragEvents;
 
     @Override
+    public void dispatchOnStatusBarClick() {}
+
+    @Override
     public void executeCommand(String command, String parameters,
             ParcelFileDescriptor descriptor) throws RemoteException {
     }

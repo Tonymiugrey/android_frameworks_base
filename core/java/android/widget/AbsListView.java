@@ -8296,4 +8296,27 @@ public abstract class AbsListView extends AdapterView<ListAdapter> implements Te
             return -mVerticalScrollFactor;
         }
     }
+
+    /** @hide */
+    @Override
+    public void dispatchOnStatusBarClick() {
+        if (!usesSmartisanStatusBarScrollToTop() || !getScrollToTopEnable()
+                || getWindowVisibility() != VISIBLE || !isShown()) {
+            return;
+        }
+        final Rect visible = new Rect();
+        if (!getGlobalVisibleRect(visible) || visible.width() != getWidth()
+                || visible.height() != getHeight()) {
+            return;
+        }
+        // SOS bounds the animated tail in physical pixels, with a 20-row fallback.
+        final View first = getChildAt(0);
+        final int nearTop = first != null && first.getHeight() > 0
+                ? 1600 / first.getHeight() : 20;
+        if (mFirstPosition > nearTop) {
+            setSelection(nearTop);
+        }
+        smoothScrollToPosition(0);
+    }
+
 }

@@ -11792,6 +11792,19 @@ public final class ViewRootImpl implements ViewParent,
         }
 
         @Override
+        public void dispatchOnStatusBarClick() {
+            final ViewRootImpl root = mViewAncestor.get();
+            if (root != null) {
+                root.mHandler.post(() -> {
+                    if (root.mAdded && root.mView != null && root.mView.hasWindowFocus()
+                            && root.mView.getWindowVisibility() == View.VISIBLE) {
+                        root.mView.dispatchOnStatusBarClick();
+                    }
+                });
+            }
+        }
+
+        @Override
         public void requestScrollCapture(IScrollCaptureResponseListener listener) {
             final ViewRootImpl viewAncestor = mViewAncestor.get();
             if (viewAncestor != null) {

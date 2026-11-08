@@ -7285,4 +7285,6 @@
     <bool name="config_smartisanAlertDialogsEnabled">false</bool>
     <!-- Original SOS phone-mode spline and edge-return physics. -->
     <bool name="config_smartisanScrollPhysicsEnabled">false</bool>
+    <!-- Route status-bar taps to the focused app and original SOS scroll containers. -->
+    <bool name="config_smartisanStatusBarScrollToTopEnabled">false</bool>
 </resources>

@@ -10535,4 +10535,32 @@ public class WindowManagerService extends IWindowManager.Stub
             }
         });
     }
+
+    @Override
+    @EnforcePermission(android.Manifest.permission.STATUS_BAR)
+    public void dispatchOnStatusBarClick(int displayId) {
+        dispatchOnStatusBarClick_enforcePermission();
+        if (!mContext.getResources().getBoolean(
+                com.android.internal.R.bool.config_smartisanStatusBarScrollToTopEnabled)) {
+            return;
+        }
+        mH.post(() -> {
+            final IWindow client;
+            synchronized (mGlobalLock) {
+                final DisplayContent display = mRoot.getDisplayContent(displayId);
+                final WindowState focused = display != null ? display.mCurrentFocus : null;
+                if (mPolicy.isKeyguardLocked() || focused == null
+                        || focused.mActivityRecord == null || !focused.isVisible()) {
+                    return;
+                }
+                client = focused.mClient;
+            }
+            try {
+                client.dispatchOnStatusBarClick();
+            } catch (RemoteException e) {
+                Slog.w(TAG, "Focused window disappeared during status-bar tap", e);
+            }
+        });
+    }
+
 }

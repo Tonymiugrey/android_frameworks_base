@@ -45,6 +45,9 @@ public class BaseIWindow extends IWindow.Stub {
 
     private IWindowSession mSession;
 
+    @Override
+    public void dispatchOnStatusBarClick() {}
+
     public void setSession(IWindowSession session) {
         mSession = session;
     }

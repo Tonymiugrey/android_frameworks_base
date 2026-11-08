@@ -129,4 +129,8 @@ oneway interface IWindow {
      * Dump the details of a window.
      */
     void dumpWindow(in ParcelFileDescriptor pfd);
+
+    /** Notify the application view hierarchy of a status-bar tap. */
+    void dispatchOnStatusBarClick();
+
 }

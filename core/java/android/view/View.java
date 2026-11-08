@@ -4525,6 +4525,7 @@ public class View implements Drawable.Callback, KeyEvent.Callback,
      */
     private int mOverScrollMode;
     private final boolean mUseSmartisanScrollPhysics;
+    private boolean mScrollToTopEnable = true;
 
     /**
      * The parent this view is attached to.
@@ -34477,4 +34478,36 @@ public class View implements Drawable.Callback, KeyEvent.Callback,
     public @Nullable JankTracker getJankTracker() {
         return getRootView().getJankTracker();
     }
+
+    /**
+     * Whether this container participates in status-bar scroll-to-top.
+     * @hide
+     */
+    public boolean getScrollToTopEnable() {
+        return mScrollToTopEnable;
+    }
+
+    /**
+     * Opt a container out of status-bar scroll-to-top.
+     * @hide
+     */
+    public void setScrollToTopEnable(boolean enabled) {
+        mScrollToTopEnable = enabled;
+    }
+
+    /**
+     * Dispatch a status-bar tap on the view's UI thread.
+     * @hide
+     */
+    public void dispatchOnStatusBarClick() {}
+
+    /**
+     * Whether the device enables the original SOS status-bar action.
+     * @hide
+     */
+    protected final boolean usesSmartisanStatusBarScrollToTop() {
+        return mResources != null && mResources.getBoolean(
+                R.bool.config_smartisanStatusBarScrollToTopEnabled);
+    }
+
 }

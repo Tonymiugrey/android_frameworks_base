@@ -1126,4 +1126,9 @@ interface IWindowManager
      * @param deviceId The id of the {@link InputDevice} that will handle the shortcut.
      */
     KeyboardShortcutGroup getApplicationLaunchKeyboardShortcuts(int deviceId);
+
+    /** Dispatch a status-bar tap to the focused application on this display. */
+    @EnforcePermission("STATUS_BAR")
+    void dispatchOnStatusBarClick(int displayId);
+
 }

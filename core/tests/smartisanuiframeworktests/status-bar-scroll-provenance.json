@@ -1,0 +1,63 @@
+{
+  "reference": "R2 SOS 8.5.3",
+  "artifacts": {
+    "framework": {
+      "path": "sources/references/roms/darwin-8.5.3/filesystem/system/system/framework/framework.jar",
+      "sha256": "4f330a8f8383ae174d17df9a4ec1d78b8131aaa01e39bb6a6ac4d36f2162eb27"
+    },
+    "services": {
+      "path": "sources/references/roms/darwin-8.5.3/filesystem/system/system/framework/services.jar",
+      "sha256": "45945c1d1f9f25be8b1db31df5d417504634305d4033e9421f7d3cd416057da6"
+    },
+    "SystemUI": {
+      "path": "sources/references/roms/darwin-8.5.3/filesystem/system_ext/priv-app/SmartisanSystemUI/SmartisanSystemUI.apk",
+      "sha256": "3920c9ecce431f45633ac7b732550e4e9adc61cc05bcd54083e0b0437fa4f128"
+    }
+  },
+  "original_chain": [
+    "PanelView.onTouchEvent -> PhoneStatusBar.scrollScreenToTop",
+    "PhoneStatusBar -> IWindowManager.dispatchOnStatusBarClick",
+    "WindowManagerServiceSmtEx handler -> default display current focus IWindow",
+    "ViewRootImplSmtEx message 79 -> root View",
+    "ViewGroupSmtEx visits children",
+    "ScrollViewSmtEx smoothScrollTo(existing X, 0)",
+    "AbsListViewSmtEx full visible rect; near-top tail 1600 / first row height or 20 rows; smoothScrollToPosition(0)"
+  ],
+  "retained": [
+    "per-container enable flag defaults true",
+    "scroll containers stop traversal into nested children",
+    "idle telephony plus MODE_IN_CALL audio suppresses action"
+  ],
+  "android15_adaptations": [
+    "STATUS_BAR permission enforced before request is posted",
+    "display-specific focused visible application window, with keyguard guard",
+    "remote callback outside WM global lock",
+    "ViewRoot posts to UI thread and rechecks attachment, focus and visibility",
+    "tap observer rejects cancellation, multiple pointers, excessive motion and long press; existing shade stream remains routed"
+  ],
+  "limits": [
+    "original status-bar-click broadcast consumers not yet migrated",
+    "RecyclerView, NestedScrollView, Compose Lazy, WebView have separate implementations",
+    "multiple visible sibling containers retain original traversal; no invented focus ranking",
+    "no on-device validation yet"
+  ],
+  "evidence": "sources/references/analysis/darwin-8.5.3/statusbar-scroll-20261108/",
+  "independent": "Original classes3.dex / classes2.dex / classes10.dex disassembled with LOS dexdump; targeted classes retained in independent/",
+  "opensos_reference": {
+    "commit": "c482886dd",
+    "ViewRootImplSmtEx.dispatchOnStatusBarClick": "ABI-safe empty hook",
+    "ViewSmtEx.dispatchOnStatusBarClick": "empty hook"
+  },
+  "sos7_comparison": {
+    "firmware": "R1 SOS 7.2.0.3",
+    "recovered_framework": "sources/references/analysis/trident-haptics/20261108/framework-dequickened.jar",
+    "sha256": "82c94fd6007ad8a2ecf59e5f52c762f54a51a79f3333d5beb762c76a160884ee",
+    "recovery_provenance": "sources/references/analysis/trident-haptics/20261108/dequickened-provenance.json",
+    "findings": [
+      "Direct ViewRoot/ViewGroup/ScrollView/AbsListView methods rather than SOS8 SmtEx separation",
+      "Same 1600-pixel/row-height tail and 20-row fallback",
+      "AbsListView additionally has mReceiverScrolling guard and scroll-lifecycle resets; not present in the selected SOS8 path"
+    ],
+    "evidence": "sources/references/analysis/trident-7.2.0.3/statusbar-scroll-20261108/"
+  }
+}
