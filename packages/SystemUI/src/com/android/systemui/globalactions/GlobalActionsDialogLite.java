@@ -1025,7 +1025,7 @@ public class GlobalActionsDialogLite implements DialogInterface.OnDismissListene
     }
 
     @VisibleForTesting
-    final class ShutDownAction extends SinglePressAction implements LongPressAction {
+    final class ShutDownAction extends SinglePressAction implements LongPressAction, PowerOperation {
         ShutDownAction() {
             super(R.drawable.ic_lock_power_off,
                     R.string.global_action_power_off);
@@ -1177,7 +1177,7 @@ public class GlobalActionsDialogLite implements DialogInterface.OnDismissListene
     }
 
     @VisibleForTesting
-    final class RestartAction extends SinglePressAction implements LongPressAction {
+    final class RestartAction extends SinglePressAction implements LongPressAction, PowerOperation {
         RestartAction() {
             super(R.drawable.ic_restart, shouldShowRestartSubmenu()
                     ? com.android.systemui.res.R.string.global_action_restart_more
@@ -1225,7 +1225,7 @@ public class GlobalActionsDialogLite implements DialogInterface.OnDismissListene
         }
     }
 
-    private final class RestartSystemAction extends SinglePressAction implements LongPressAction {
+    private final class RestartSystemAction extends SinglePressAction implements LongPressAction, PowerOperation {
         public RestartSystemAction() {
             super(R.drawable.ic_restart,
                     com.android.systemui.res.R.string.global_action_restart_system);
@@ -1256,7 +1256,7 @@ public class GlobalActionsDialogLite implements DialogInterface.OnDismissListene
         }
     }
 
-    private final class RestartRecoveryAction extends SinglePressAction {
+    private final class RestartRecoveryAction extends SinglePressAction implements PowerOperation {
         private RestartRecoveryAction() {
             super(com.android.systemui.res.R.drawable.ic_lock_restart_recovery,
                     com.android.systemui.res.R.string.global_action_restart_recovery);
@@ -1278,7 +1278,7 @@ public class GlobalActionsDialogLite implements DialogInterface.OnDismissListene
         }
     }
 
-    private final class RestartBootloaderAction extends SinglePressAction {
+    private final class RestartBootloaderAction extends SinglePressAction implements PowerOperation {
         private RestartBootloaderAction() {
             super(com.android.systemui.res.R.drawable.ic_lock_restart_bootloader,
                     com.android.systemui.res.R.string.global_action_restart_bootloader);
@@ -1300,7 +1300,7 @@ public class GlobalActionsDialogLite implements DialogInterface.OnDismissListene
         }
     }
 
-    private final class RestartFastbootAction extends SinglePressAction {
+    private final class RestartFastbootAction extends SinglePressAction implements PowerOperation {
         private RestartFastbootAction() {
             super(com.android.systemui.res.R.drawable.ic_lock_restart_fastboot,
                     com.android.systemui.res.R.string.global_action_restart_fastboot);
@@ -1322,7 +1322,7 @@ public class GlobalActionsDialogLite implements DialogInterface.OnDismissListene
         }
     }
 
-    private final class RestartDownloadAction extends SinglePressAction {
+    private final class RestartDownloadAction extends SinglePressAction implements PowerOperation {
         private RestartDownloadAction() {
             super(com.android.systemui.res.R.drawable.ic_lock_restart_bootloader,
                     com.android.systemui.res.R.string.global_action_restart_download);
@@ -1817,7 +1817,7 @@ public class GlobalActionsDialogLite implements DialogInterface.OnDismissListene
             if (authentication) {
                 background.holdForAuthentication();
             } else {
-                background.startAction();
+                background.startAction(action instanceof PowerOperation);
             }
         }
         Runnable press = () -> {
@@ -2304,6 +2304,9 @@ public class GlobalActionsDialogLite implements DialogInterface.OnDismissListene
     /**
      * An action that also supports long press.
      */
+    /** Actions that transfer control to the system shutdown/reboot service. */
+    private interface PowerOperation extends Action { }
+
     private interface LongPressAction extends Action {
         boolean onLongPress();
     }

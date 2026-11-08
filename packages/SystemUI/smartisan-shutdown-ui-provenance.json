@@ -1,0 +1,31 @@
+{
+  "reference": "R2 SOS 8.5.3 ShutdownThreadSmtEx and framework smartisanos.app.SmtProgressDialog",
+  "source_apk": "sources/references/roms/darwin-8.5.3/filesystem/system/system/framework/framework-res.apk",
+  "source_apk_sha256": "9dd895fdcba12cf1983a014bab794a93200e7846c1bf6c9233c0c6d6830d0c31",
+  "entry": "res/drawable-xxhdpi-v4/smartisan_progress_dialog_bg_black.9.png",
+  "compiled_source_sha256": "1cb19b820239de50d79a8065ba3694218cae0954ad104ac3f8cc2631ebc53335",
+  "source_dimensions": [
+    157,
+    475
+  ],
+  "x_divs": [
+    75,
+    80
+  ],
+  "y_divs": [
+    209,
+    211
+  ],
+  "padding_lrtb": [
+    32,
+    32,
+    55,
+    55
+  ],
+  "destination": "sources/lineage-22.2/frameworks/base/packages/SystemUI/res/drawable-xxhdpi/smartisan_shutdown_progress_bg.9.png",
+  "destination_sha256": "dd155be0e4dd2363bb9d569d0b6d878337f24c52a27c5bf4bb6ac0effde8fcd4",
+  "conversion": "Reconstruct source nine-patch guide border from compiled npTc; retain interior RGBA pixels. Compiled output must preserve divisions, padding and premultiplied pixels.",
+  "evidence": "sources/references/analysis/darwin-8.5.3/shutdown-ui-20261109/",
+  "adaptation": "SystemUI hosts the original progress presentation through the shared SmartisanProgressDialog. Android 15 reason messages and powered-off finding information remain supported.",
+  "npTc_integer_byte_order": "big"
+}

@@ -22,6 +22,7 @@ import android.annotation.Nullable;
 import android.annotation.StringRes;
 import android.app.Dialog;
 import android.content.Context;
+import android.graphics.Color;
 import android.nearby.NearbyManager;
 import android.net.platform.flags.Flags;
 import android.os.PowerManager;
@@ -31,12 +32,16 @@ import android.view.ViewGroup;
 import android.view.Window;
 import android.view.WindowManager;
 import android.widget.ProgressBar;
+import android.widget.LinearLayout;
 import android.widget.TextView;
 
 import androidx.annotation.VisibleForTesting;
 
 import com.android.internal.R;
 import com.android.systemui.scrim.ScrimDrawable;
+
+import org.opensmartisanos.ui.app.SmartisanProgressDialog;
+import org.opensmartisanos.ui.runtime.SmartisanUiRuntime;
 
 import javax.inject.Inject;
 
@@ -61,6 +66,69 @@ public class ShutdownUi {
      * @return Shutdown dialog.
      */
     public Dialog showShutdownUi(boolean isReboot, String reason, boolean rebootCustom) {
+        if (SmartisanGlobalActionsLayout.isEnabled(mContext)) {
+            return showSmartisanShutdownUi(isReboot, reason, rebootCustom);
+        }
+        return showPlatformShutdownUi(isReboot, reason, rebootCustom);
+    }
+
+    @VisibleForTesting
+    Dialog showSmartisanShutdownUi(boolean isReboot, String reason, boolean rebootCustom) {
+        boolean finderActive = getShutdownDialogContent(isReboot)
+                == com.android.systemui.res.R.layout.shutdown_dialog_finder_active;
+        Context controls = SmartisanUiRuntime.wrapContext(mContext);
+        SmartisanProgressDialog dialog = new SmartisanProgressDialog(controls);
+        dialog.setMessage(mContext.getText(getRebootMessage(isReboot, reason, rebootCustom)));
+        dialog.setTitle(getReasonMessage(reason, rebootCustom));
+        dialog.setTitleColor(Color.WHITE);
+        dialog.setMessageColor(Color.WHITE);
+        dialog.setIndeterminateDrawable(controls.getDrawable(
+                org.opensmartisanos.ui.R.drawable.smartisan_rom_progress_medium_smartisanos_dark));
+        dialog.setBackground(mContext.getDrawable(
+                com.android.systemui.res.R.drawable.smartisan_shutdown_progress_bg));
+        dialog.setSystemUiVisibility(View.SYSTEM_UI_FLAG_LAYOUT_FULLSCREEN
+                | View.SYSTEM_UI_FLAG_LAYOUT_STABLE | View.SYSTEM_UI_FLAG_LAYOUT_HIDE_NAVIGATION);
+        dialog.setCancelable(false);
+        dialog.setCanceledOnTouchOutside(false);
+        Window window = dialog.getWindow();
+        window.setType(WindowManager.LayoutParams.TYPE_VOLUME_OVERLAY);
+        window.addFlags(WindowManager.LayoutParams.FLAG_SHOW_WHEN_LOCKED
+                | WindowManager.LayoutParams.FLAG_LAYOUT_IN_SCREEN
+                | WindowManager.LayoutParams.FLAG_HARDWARE_ACCELERATED
+                | WindowManager.LayoutParams.FLAG_DIM_BEHIND);
+        window.getAttributes().layoutInDisplayCutoutMode = LAYOUT_IN_DISPLAY_CUTOUT_MODE_ALWAYS;
+        window.setDimAmount(1f);
+        window.setWindowAnimations(com.android.systemui.res.R.style.Animation_ShutdownUi);
+        window.setTitle(mContext.getText(getRebootMessage(isReboot, reason, rebootCustom)));
+        dialog.show();
+        TextView message = dialog.findViewById(
+                org.opensmartisanos.ui.R.id.smartisan_progress_dialog_message);
+        message.setSingleLine(false);
+        message.setMaxLines(3);
+        TextView title = dialog.findViewById(
+                org.opensmartisanos.ui.R.id.smartisan_progress_dialog_title);
+        title.setSingleLine(false);
+        title.setMaxLines(3);
+        if (finderActive) {
+            LinearLayout content = dialog.findViewById(
+                    org.opensmartisanos.ui.R.id.smartisan_progress_dialog_content);
+            TextView hint = new TextView(controls);
+            hint.setText(mContext.getText(com.android.systemui.res.R.string.finder_active));
+            hint.setTextColor(0xb3ffffff);
+            hint.setTextSize(13f);
+            hint.setGravity(android.view.Gravity.CENTER);
+            float density = mContext.getResources().getDisplayMetrics().density;
+            int edge = Math.round(24 * density);
+            int vertical = Math.round(18 * density);
+            hint.setPadding(edge, vertical, edge, vertical);
+            content.addView(hint, new LinearLayout.LayoutParams(
+                    ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT));
+        }
+        return dialog;
+    }
+
+    @VisibleForTesting
+    Dialog showPlatformShutdownUi(boolean isReboot, String reason, boolean rebootCustom) {
         ScrimDrawable background = new ScrimDrawable();
 
         final Dialog d = new Dialog(mContext,

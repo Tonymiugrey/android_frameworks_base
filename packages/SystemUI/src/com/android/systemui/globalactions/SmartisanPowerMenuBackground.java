@@ -40,17 +40,28 @@ class SmartisanPowerMenuBackground {
     private boolean mClosed;
     private boolean mRestoring;
     private boolean mAction;
+    private boolean mKeepForShutdown;
     private boolean mAuthentication;
     private long mActionDeadline;
     private Runnable mPendingAction;
-    private final Runnable mFinishAction = () -> {
+    private final Runnable mFinishAction = this::finishAction;
+
+    private void finishAction() {
         Runnable action = mPendingAction;
         mPendingAction = null;
         if (!mClosed && action != null) {
-            closeImmediately();
+            if (mKeepForShutdown) {
+                // The shutdown service presents its process UI asynchronously. Keep the black
+                // window beneath it until shutdown or an explicit session cancellation.
+                cancelAnimation();
+                mScreenshot.setImageDrawable(null);
+                mHolder.setAlpha(0f);
+            } else {
+                closeImmediately();
+            }
             action.run();
         }
-    };
+    }
 
     SmartisanPowerMenuBackground(Context context, Bitmap bitmap, Handler main, Consumer<SmartisanPowerMenuBackground> onClosed) {
         mMain = main;
@@ -116,8 +127,9 @@ class SmartisanPowerMenuBackground {
 
     boolean isRetained() { return mAuthentication || mAction; }
 
-    void startAction() {
+    void startAction(boolean keepForShutdown) {
         if (mClosed) return;
+        mKeepForShutdown = keepForShutdown;
         mAuthentication = false;
         mAction = true;
         mActionDeadline = SystemClock.uptimeMillis() + ACTION_DURATION_MS;
@@ -138,6 +150,7 @@ class SmartisanPowerMenuBackground {
 
     void afterAuthentication(Runnable action) {
         if (mClosed) return;
+        mKeepForShutdown = true;
         mAction = true;
         mAuthentication = false;
         mActionDeadline = SystemClock.uptimeMillis() + ACTION_DURATION_MS;
@@ -149,6 +162,7 @@ class SmartisanPowerMenuBackground {
         mPendingAction = null;
         mMain.removeCallbacks(mFinishAction);
         mAction = false;
+        mKeepForShutdown = false;
         mAuthentication = false;
         if (retained) restore();
     }
