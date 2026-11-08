@@ -255,6 +255,12 @@ public class EdgeEffect {
         mPaint.setBlendMode(DEFAULT_BLEND_MODE);
     }
 
+    /** Configure the original feedback for a container that displaces its content. */
+    void useSmartisanPhysicalOverscroll(boolean drawGlow) {
+        finish();
+        mEdgeEffectType = drawGlow ? TYPE_GLOW : TYPE_NONE;
+    }
+
     @EdgeEffectType
     private int getCurrentEdgeEffectBehavior() {
         if (!ValueAnimator.areAnimatorsEnabled()) {

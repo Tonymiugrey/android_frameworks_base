@@ -3,6 +3,7 @@ android_test {
     name: "SmartisanUiFrameworkTests",
     srcs: ["src/**/*.java"],
     platform_apis: true,
+    certificate: "platform",
     static_libs: [
         "androidx.test.ext.junit",
         "androidx.test.runner",

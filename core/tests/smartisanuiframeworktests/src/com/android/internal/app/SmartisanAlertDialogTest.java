@@ -10,8 +10,6 @@ import static org.junit.Assert.assertTrue;
 
 import android.app.AlertDialog;
 import android.content.Context;
-import android.content.res.Resources;
-import android.view.ContextThemeWrapper;
 import android.view.View;
 import android.view.WindowManager;
 import android.widget.EditText;
@@ -32,24 +30,9 @@ import java.util.concurrent.atomic.AtomicInteger;
 @SmallTest
 @RunWith(AndroidJUnit4.class)
 public class SmartisanAlertDialogTest {
-    @SuppressWarnings("deprecation")
     private Context context(boolean enabled) {
-        Context base = InstrumentationRegistry.getTargetContext();
-        Resources original = base.getResources();
-        Resources resources = new Resources(original.getAssets(), original.getDisplayMetrics(),
-                original.getConfiguration()) {
-            @Override
-            public boolean getBoolean(int id) {
-                return id == R.bool.config_smartisanAlertDialogsEnabled
-                        ? enabled : super.getBoolean(id);
-            }
-        };
-        return new ContextThemeWrapper(base, android.R.style.Theme_DeviceDefault_Light_Dialog_Alert) {
-            @Override
-            public Resources getResources() {
-                return resources;
-            }
-        };
+        return SmartisanTestContexts.withFlag(R.bool.config_smartisanAlertDialogsEnabled, enabled,
+                android.R.style.Theme_DeviceDefault_Light_Dialog_Alert);
     }
 
     private AlertDialog inflate(AlertDialog.Builder builder) {

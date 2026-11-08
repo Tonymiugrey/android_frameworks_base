@@ -203,6 +203,10 @@ public class HorizontalScrollView extends FrameLayout {
         super(context, attrs, defStyleAttr, defStyleRes);
         mEdgeGlowLeft = new EdgeEffect(context, attrs);
         mEdgeGlowRight = new EdgeEffect(context, attrs);
+        if (usesSmartisanScrollPhysics()) {
+            mEdgeGlowLeft.useSmartisanPhysicalOverscroll(true);
+            mEdgeGlowRight.useSmartisanPhysicalOverscroll(true);
+        }
         initScrollView();
 
         final TypedArray a = context.obtainStyledAttributes(
@@ -648,13 +652,14 @@ public class HorizontalScrollView extends FrameLayout {
                 * otherwise don't.  mScroller.isFinished should be false when
                 * being flinged.
                 */
-                mIsBeingDragged = !mScroller.isFinished() || !mEdgeGlowLeft.isFinished()
-                        || !mEdgeGlowRight.isFinished();
+                mIsBeingDragged = !mScroller.isFinished()
+                        || (!usesSmartisanScrollPhysics()
+                        && (!mEdgeGlowLeft.isFinished() || !mEdgeGlowRight.isFinished()));
                 // Catch the edge effect if it is active.
-                if (!mEdgeGlowLeft.isFinished()) {
+                if (!usesSmartisanScrollPhysics() && !mEdgeGlowLeft.isFinished()) {
                     mEdgeGlowLeft.onPullDistance(0f, 1f - ev.getY() / getHeight());
                 }
-                if (!mEdgeGlowRight.isFinished()) {
+                if (!usesSmartisanScrollPhysics() && !mEdgeGlowRight.isFinished()) {
                     mEdgeGlowRight.onPullDistance(0f, ev.getY() / getHeight());
                 }
                 break;
@@ -752,7 +757,7 @@ public class HorizontalScrollView extends FrameLayout {
                             (overscrollMode == OVER_SCROLL_IF_CONTENT_SCROLLS && range > 0);
 
                     final float displacement = ev.getY(activePointerIndex) / getHeight();
-                    if (canOverscroll) {
+                    if (canOverscroll && !usesSmartisanScrollPhysics()) {
                         int consumed = 0;
                         if (deltaX < 0 && mEdgeGlowRight.getDistance() != 0f) {
                             consumed = Math.round(getWidth()
@@ -798,9 +803,13 @@ public class HorizontalScrollView extends FrameLayout {
                     final VelocityTracker velocityTracker = mVelocityTracker;
                     velocityTracker.computeCurrentVelocity(1000, mMaximumVelocity);
                     int initialVelocity = (int) velocityTracker.getXVelocity(mActivePointerId);
+                    final boolean outwardSmartisanFling = usesSmartisanScrollPhysics()
+                            && (mScrollX < 0 || mScrollX > getScrollRange())
+                            && (mScrollX ^ initialVelocity) < 0;
 
                     if (getChildCount() > 0) {
-                        if ((Math.abs(initialVelocity) > mMinimumVelocity)) {
+                        if (Math.abs(initialVelocity) > mMinimumVelocity
+                                && !outwardSmartisanFling) {
                             fling(-initialVelocity);
                         } else {
                             if (mScroller.springBack(mScrollX, mScrollY, 0,
@@ -1505,6 +1514,9 @@ public class HorizontalScrollView extends FrameLayout {
      * @return The unconsumed delta after the EdgeEffects have had an opportunity to consume.
      */
     private int consumeFlingInStretch(int unconsumed) {
+        if (usesSmartisanScrollPhysics()) {
+            return unconsumed;
+        }
         int scrollX = getScrollX();
         if (scrollX < 0 || scrollX > getScrollRange()) {
             // We've overscrolled, so don't stretch
@@ -1751,6 +1763,10 @@ public class HorizontalScrollView extends FrameLayout {
 
         // Calling this with the present values causes it to re-claim them
         scrollTo(mScrollX, mScrollY);
+        if (usesSmartisanScrollPhysics()) {
+            mOverscrollDistance = r - l;
+            mOverflingDistance = mOverscrollDistance / 2;
+        }
     }
 
     @Override

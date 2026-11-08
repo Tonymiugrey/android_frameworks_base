@@ -237,6 +237,10 @@ public class ScrollView extends FrameLayout {
         super(context, attrs, defStyleAttr, defStyleRes);
         mEdgeGlowTop = new EdgeEffect(context, attrs);
         mEdgeGlowBottom = new EdgeEffect(context, attrs);
+        if (usesSmartisanScrollPhysics()) {
+            mEdgeGlowTop.useSmartisanPhysicalOverscroll(false);
+            mEdgeGlowBottom.useSmartisanPhysicalOverscroll(false);
+        }
         initScrollView();
 
         final TypedArray a = context.obtainStyledAttributes(
@@ -775,7 +779,7 @@ public class ScrollView extends FrameLayout {
     }
 
     private boolean shouldDisplayEdgeEffects() {
-        return getOverScrollMode() != OVER_SCROLL_NEVER;
+        return !usesSmartisanScrollPhysics() && getOverScrollMode() != OVER_SCROLL_NEVER;
     }
 
     @Override
@@ -927,8 +931,12 @@ public class ScrollView extends FrameLayout {
                     final VelocityTracker velocityTracker = mVelocityTracker;
                     velocityTracker.computeCurrentVelocity(1000, mMaximumVelocity);
                     int initialVelocity = (int) velocityTracker.getYVelocity(mActivePointerId);
+                    final boolean outwardSmartisanFling = usesSmartisanScrollPhysics()
+                            && (mScrollY < 0 || mScrollY > getScrollRange())
+                            && (mScrollY ^ initialVelocity) < 0;
 
-                    if ((Math.abs(initialVelocity) > mMinimumVelocity)) {
+                    if (Math.abs(initialVelocity) > mMinimumVelocity
+                            && !outwardSmartisanFling) {
                         flingWithNestedDispatch(-initialVelocity);
                     } else if (mScroller.springBack(mScrollX, mScrollY, 0, 0, 0,
                             getScrollRange())) {
@@ -1868,6 +1876,10 @@ public class ScrollView extends FrameLayout {
 
         // Calling this with the present values causes it to re-claim them
         scrollTo(mScrollX, mScrollY);
+        if (usesSmartisanScrollPhysics()) {
+            mOverscrollDistance = b - t;
+            mOverflingDistance = mOverscrollDistance / 2;
+        }
     }
 
     @Override

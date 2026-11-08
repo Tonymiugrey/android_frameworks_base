@@ -6,14 +6,11 @@ import static org.junit.Assert.assertFalse;
 import static org.junit.Assert.assertTrue;
 
 import android.content.Context;
-import android.content.res.Resources;
 import android.hardware.SensorManager;
-import android.view.ContextThemeWrapper;
 import android.view.ViewConfiguration;
 import android.view.animation.AnimationUtils;
 import android.widget.OverScroller;
 
-import androidx.test.InstrumentationRegistry;
 import androidx.test.ext.junit.runners.AndroidJUnit4;
 import androidx.test.filters.SmallTest;
 
@@ -44,24 +41,9 @@ public class SmartisanOverScrollerTest {
         AnimationUtils.lockAnimationClock(startTime + elapsed);
     }
 
-    @SuppressWarnings("deprecation")
     private Context context(boolean enabled) {
-        Context base = InstrumentationRegistry.getTargetContext();
-        Resources original = base.getResources();
-        Resources resources = new Resources(original.getAssets(), original.getDisplayMetrics(),
-                original.getConfiguration()) {
-            @Override
-            public boolean getBoolean(int id) {
-                return id == R.bool.config_smartisanScrollPhysicsEnabled
-                        ? enabled : super.getBoolean(id);
-            }
-        };
-        return new ContextThemeWrapper(base, android.R.style.Theme_DeviceDefault_Light) {
-            @Override
-            public Resources getResources() {
-                return resources;
-            }
-        };
+        return SmartisanTestContexts.withFlag(R.bool.config_smartisanScrollPhysicsEnabled, enabled,
+                android.R.style.Theme_DeviceDefault_Light);
     }
 
     private double expectedDistance(Context context, int velocity, boolean smartisan) {

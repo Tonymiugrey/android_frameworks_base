@@ -30,7 +30,66 @@
     "Keep maximum velocity per scroller/context instead of original process-global static",
     "Finish a clamped spline directly when allowed edge excursion rounds to zero",
     "Use current LOS physical density coefficient and lifecycle",
-    "PC external-display factor/service integration remains outside this phone-mode implementation"
+    "PC external-display factor/service integration remains outside this phone-mode implementation",
+    "When a ListView drag first clamps at its outer limit, synchronize touch mode with the nonzero physical displacement so UP/CANCEL can recover.",
+    "The non-public no-Context View test constructor retains the native profile."
   ],
-  "coverage_limit": "OverScroller only. View resistance, container excursion/edge policy, status-bar routing and independent scroll engines remain pending."
+  "coverage_limit": "Native View resistance plus ScrollView, HorizontalScrollView and AbsListView paths. Runtime/device verification, status-bar routing and independent scroll engines remain pending.",
+  "view_and_container_sources": [
+    {
+      "path": "sources/references/analysis/darwin-8.5.3/ui-framework-20261108/android.view.ViewSmtEx.java",
+      "sha256": "9015e7774a7d5bee5e6b2b2c554a68d2cb972be4d4e5b44d0b29e6e91d44f682"
+    },
+    {
+      "path": "sources/references/analysis/darwin-8.5.3/ui-framework-20261108/android.widget.ScrollView.java",
+      "sha256": "4afaac6247bce870de3f42a320cd38c020aba65693779c1f8608c3b03960cfe6"
+    },
+    {
+      "path": "sources/references/analysis/darwin-8.5.3/ui-framework-20261108/android.widget.HorizontalScrollView.java",
+      "sha256": "e231420952c82476478853de03df45704260cc279a240e1b2bcbdc285b5ed6d6"
+    },
+    {
+      "path": "sources/references/analysis/darwin-8.5.3/ui-framework-20261108/android.widget.AbsListView.java",
+      "sha256": "3813ef539ef53632cceb36a48b80cbfee02b075b1eb810d17f2753cd5e3cff48"
+    },
+    {
+      "path": "sources/references/analysis/darwin-8.5.3/ui-framework-20261108/android.widget.AbsListViewSmtEx.java",
+      "sha256": "ce13427963fccfe4c535ae872fdfed51140f402ead766efec5fcadd78d5e5214"
+    }
+  ],
+  "view_resistance": {
+    "outward_touch_only": true,
+    "distance_fractions": [
+      0.5,
+      0.67
+    ],
+    "denominator_multipliers": [
+      12,
+      20
+    ],
+    "deep_drag_threshold_pixels": 20,
+    "deep_drag_step_pixels": 1,
+    "integer_arithmetic": "long intermediates retain finite coordinates at input extremes"
+  },
+  "containers": {
+    "ScrollView": {
+      "touch_excursion": "height",
+      "fling_excursion": "height / 2",
+      "edge_feedback": "none",
+      "outward_release": "springback"
+    },
+    "HorizontalScrollView": {
+      "touch_excursion": "width",
+      "fling_excursion": "width / 2",
+      "edge_feedback": "glow; distance excluded from stretch consumption",
+      "outward_release": "springback"
+    },
+    "AbsListView": {
+      "touch_excursion": "height",
+      "fling_excursion": "height / 2",
+      "edge_feedback": "none",
+      "overscrolled_release_or_cancel": "springback",
+      "fling_edge_excursion": "abs(int(currentVelocity / maximumVelocity * overflingDistance))"
+    }
+  }
 }

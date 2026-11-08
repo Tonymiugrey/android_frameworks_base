@@ -999,6 +999,10 @@ public abstract class AbsListView extends AdapterView<ListAdapter> implements Te
     }
 
     private void initAbsListView() {
+        if (usesSmartisanScrollPhysics()) {
+            mEdgeGlowTop.useSmartisanPhysicalOverscroll(false);
+            mEdgeGlowBottom.useSmartisanPhysicalOverscroll(false);
+        }
         // Setting focusable in touch mode will set the focusable property to true
         setClickable(true);
         setFocusableInTouchMode(true);
@@ -2270,6 +2274,11 @@ public abstract class AbsListView extends AdapterView<ListAdapter> implements Te
         }
 
         layoutChildren();
+
+        if (usesSmartisanScrollPhysics()) {
+            mOverscrollDistance = b - t;
+            mOverflingDistance = mOverscrollDistance / 2;
+        }
 
         mOverscrollMax = (b - t) / OVERSCROLL_LIMIT_DIVISOR;
 
@@ -3774,7 +3783,8 @@ public abstract class AbsListView extends AdapterView<ListAdapter> implements Te
                             if (overscrollMode == OVER_SCROLL_ALWAYS ||
                                     (overscrollMode == OVER_SCROLL_IF_CONTENT_SCROLLS &&
                                             !contentFits())) {
-                                if (!atOverscrollEdge) {
+                                if (!atOverscrollEdge
+                                        || (usesSmartisanScrollPhysics() && mScrollY != 0)) {
                                     mDirection = 0; // Reset when entering overscroll.
                                     mTouchMode = TOUCH_MODE_OVERSCROLL;
                                 }
@@ -4369,7 +4379,8 @@ public abstract class AbsListView extends AdapterView<ListAdapter> implements Te
                 final int initialVelocity = (int) velocityTracker.getYVelocity(mActivePointerId);
 
                 reportScrollStateChange(OnScrollListener.SCROLL_STATE_FLING);
-                if (Math.abs(initialVelocity) > mMinimumVelocity) {
+                if (!usesSmartisanScrollPhysics()
+                        && Math.abs(initialVelocity) > mMinimumVelocity) {
                     mFlingRunnable.startOverfling(-initialVelocity);
                 } else {
                     mFlingRunnable.startSpringback();
@@ -4460,7 +4471,7 @@ public abstract class AbsListView extends AdapterView<ListAdapter> implements Te
     }
 
     private boolean shouldDisplayEdgeEffects() {
-        return getOverScrollMode() != OVER_SCROLL_NEVER;
+        return !usesSmartisanScrollPhysics() && getOverScrollMode() != OVER_SCROLL_NEVER;
     }
 
     private void onTouchCancel() {
@@ -5030,7 +5041,13 @@ public abstract class AbsListView extends AdapterView<ListAdapter> implements Te
         }
 
         void edgeReached(int delta) {
-            mScroller.notifyVerticalEdgeReached(mScrollY, 0, mOverflingDistance);
+            int edgeDistance = mOverflingDistance;
+            if (usesSmartisanScrollPhysics()) {
+                final int velocity = (int) mScroller.getCurrVelocity();
+                edgeDistance = Math.abs((int) ((float) velocity / Math.max(1, mMaximumVelocity)
+                        * mOverflingDistance));
+            }
+            mScroller.notifyVerticalEdgeReached(mScrollY, 0, edgeDistance);
             final int overscrollMode = getOverScrollMode();
             if (overscrollMode == OVER_SCROLL_ALWAYS ||
                     (overscrollMode == OVER_SCROLL_IF_CONTENT_SCROLLS && !contentFits())) {

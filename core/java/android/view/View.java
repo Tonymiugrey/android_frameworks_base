@@ -4524,6 +4524,7 @@ public class View implements Drawable.Callback, KeyEvent.Callback,
      * and {@link #OVER_SCROLL_NEVER}.
      */
     private int mOverScrollMode;
+    private final boolean mUseSmartisanScrollPhysics;
 
     /**
      * The parent this view is attached to.
@@ -5853,6 +5854,8 @@ public class View implements Drawable.Callback, KeyEvent.Callback,
     public View(Context context) {
         mContext = context;
         mResources = context != null ? context.getResources() : null;
+        mUseSmartisanScrollPhysics = mResources != null
+                && mResources.getBoolean(R.bool.config_smartisanScrollPhysicsEnabled);
         mViewFlags = SOUND_EFFECTS_ENABLED | HAPTIC_FEEDBACK_ENABLED | FOCUSABLE_AUTO;
         // Set some flags defaults
         mPrivateFlags2 =
@@ -6868,6 +6871,7 @@ public class View implements Drawable.Callback, KeyEvent.Callback,
     @UnsupportedAppUsage
     View() {
         mResources = null;
+        mUseSmartisanScrollPhysics = false;
         mRenderNode = RenderNode.create(getClass().getName(), new ViewAnimationHostBridge(this));
     }
 
@@ -29896,21 +29900,29 @@ public class View implements Drawable.Callback, KeyEvent.Callback,
         final boolean overScrollVertical = overScrollMode == OVER_SCROLL_ALWAYS ||
                 (overScrollMode == OVER_SCROLL_IF_CONTENT_SCROLLS && canScrollVertical);
 
-        int newScrollX = scrollX + deltaX;
+        long newScrollX = mUseSmartisanScrollPhysics
+                ? SmartisanOverScroll.position(deltaX, scrollX, scrollRangeX,
+                        maxOverScrollX, isTouchEvent) : scrollX + deltaX;
         if (!overScrollHorizontal) {
             maxOverScrollX = 0;
         }
 
-        int newScrollY = scrollY + deltaY;
+        long newScrollY = mUseSmartisanScrollPhysics
+                ? SmartisanOverScroll.position(deltaY, scrollY, scrollRangeY,
+                        maxOverScrollY, isTouchEvent) : scrollY + deltaY;
         if (!overScrollVertical) {
             maxOverScrollY = 0;
         }
 
         // Clamp values if at the limits and record
         final int left = -maxOverScrollX;
-        final int right = maxOverScrollX + scrollRangeX;
+        final long right = mUseSmartisanScrollPhysics
+                ? Math.min(Integer.MAX_VALUE, (long) maxOverScrollX + scrollRangeX)
+                : maxOverScrollX + scrollRangeX;
         final int top = -maxOverScrollY;
-        final int bottom = maxOverScrollY + scrollRangeY;
+        final long bottom = mUseSmartisanScrollPhysics
+                ? Math.min(Integer.MAX_VALUE, (long) maxOverScrollY + scrollRangeY)
+                : maxOverScrollY + scrollRangeY;
 
         boolean clampedX = false;
         if (newScrollX > right) {
@@ -29930,9 +29942,17 @@ public class View implements Drawable.Callback, KeyEvent.Callback,
             clampedY = true;
         }
 
-        onOverScrolled(newScrollX, newScrollY, clampedX, clampedY);
+        onOverScrolled((int) newScrollX, (int) newScrollY, clampedX, clampedY);
 
         return clampedX || clampedY;
+    }
+
+    /**
+     * Returns whether this view uses the device's SOS scroll behavior.
+     * @hide
+     */
+    protected final boolean usesSmartisanScrollPhysics() {
+        return mUseSmartisanScrollPhysics;
     }
 
     /**
