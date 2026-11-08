@@ -1105,4 +1105,6 @@
     <bool name="config_userSwitchingMustGoThroughLoginScreen">false</bool>
     <!-- Confirm the current user's device credential before the SOS power-off action. -->
     <bool name="config_smartisanShutdownAuthentication">false</bool>
+    <!-- Original SOS power panel rendered with system shared UI controls. -->
+    <bool name="config_smartisanGlobalActions">false</bool>
 </resources>

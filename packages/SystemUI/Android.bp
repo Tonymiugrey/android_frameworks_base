@@ -515,6 +515,7 @@ android_library {
         "vendor.lineage.powershare-V1-java",
     ],
     libs: [
+        "SmartisanUiRuntime",
         "keepanno-annotations",
     ],
     manifest: "AndroidManifest.xml",
@@ -740,6 +741,7 @@ android_library {
         "androidx.test.rules",
     ],
     libs: [
+        "SmartisanUiRuntime",
         "android.test.runner.stubs.system",
         "android.test.base.stubs.system",
         "android.test.mock.stubs.system",
@@ -965,6 +967,7 @@ android_app {
         "SystemUI-core",
     ],
     resource_dirs: [],
+    uses_libs: ["SmartisanUiRuntime"],
 
     use_resource_processor: true,
     platform_apis: true,
@@ -979,6 +982,7 @@ android_app {
         proguard_flags_files: ["proguard.flags"],
     },
     required: [
+        "SmartisanUiRuntime",
         "privapp_whitelist_com.android.systemui",
     ],
 }

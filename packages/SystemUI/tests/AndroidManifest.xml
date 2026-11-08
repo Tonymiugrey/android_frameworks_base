@@ -53,6 +53,10 @@
     <uses-permission android:name="android.permission.WRITE_EXTERNAL_STORAGE" />
     <uses-permission android:name="android.permission.REGISTER_WINDOW_MANAGER_LISTENERS" />
 
+    <queries>
+        <package android:name="org.opensmartisanos.ui" />
+    </queries>
+
     <application android:debuggable="true" android:largeHeap="true" android:testOnly="true"
             android:enableOnBackInvokedCallback="true" >
         <uses-library android:name="android.test.runner" />
@@ -220,6 +224,7 @@
                 android:name="android.accessibilityshortcut.target"
                 android:resource="@xml/accessibility_shortcut_test_activity" />
         </activity>
+        <uses-library android:name="org.opensmartisanos.ui" android:required="true" />
     </application>
 
     <instrumentation android:name="android.testing.TestableInstrumentation"

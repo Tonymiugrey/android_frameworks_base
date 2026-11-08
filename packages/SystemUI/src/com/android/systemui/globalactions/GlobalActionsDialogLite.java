@@ -93,7 +93,10 @@ import android.view.Window;
 import android.view.WindowManager;
 import android.view.accessibility.AccessibilityEvent;
 import android.view.accessibility.AccessibilityManager;
+import android.view.WindowInsets;
+import android.view.animation.AccelerateDecelerateInterpolator;
 import android.widget.BaseAdapter;
+import android.widget.FrameLayout;
 import android.widget.ImageView;
 import android.widget.ImageView.ScaleType;
 import android.widget.LinearLayout;
@@ -214,6 +217,9 @@ public class GlobalActionsDialogLite implements DialogInterface.OnDismissListene
         @Override
         public void onUserChanged(int newUser, Context userContext) {
             mShutdownAuthentication.cancel();
+            if (mDialog != null && SmartisanGlobalActionsLayout.isEnabled(mContext)) {
+                dismissDialog();
+            }
         }
     };
     private final SelectedUserInteractor mSelectedUserInteractor;
@@ -495,6 +501,13 @@ public class GlobalActionsDialogLite implements DialogInterface.OnDismissListene
      */
     public void destroy() {
         mShutdownAuthentication.cancel();
+        if (mDialog != null) {
+            mDialog.cancelPendingAction();
+            if (SmartisanGlobalActionsLayout.isEnabled(mContext)) {
+                mDialog.dismissImmediately();
+                mDialog = null;
+            }
+        }
         mUserTracker.removeCallback(mShutdownUserCallback);
         mBroadcastDispatcher.unregisterReceiver(mBroadcastReceiver);
         mGlobalSettings.unregisterContentObserverSync(mAirplaneModeObserver);
@@ -532,8 +545,11 @@ public class GlobalActionsDialogLite implements DialogInterface.OnDismissListene
             // menu from showing. This will be followed by a subsequent call to
             // onGlobalActionsHidden() on dismiss()
             mWindowManagerFuncs.onGlobalActionsShown();
+            mDialog.cancelPendingAction();
             mDialog.dismiss();
-            mDialog = null;
+            if (!SmartisanGlobalActionsLayout.isEnabled(mContext)) {
+                mDialog = null;
+            }
         } else {
             handleShow(expandable);
         }
@@ -552,6 +568,9 @@ public class GlobalActionsDialogLite implements DialogInterface.OnDismissListene
      */
     public void dismissDialog() {
         mShutdownAuthentication.cancel();
+        if (mDialog != null) {
+            mDialog.cancelPendingAction();
+        }
         mHandler.removeMessages(MESSAGE_DISMISS);
         mHandler.sendEmptyMessage(MESSAGE_DISMISS);
     }
@@ -568,7 +587,8 @@ public class GlobalActionsDialogLite implements DialogInterface.OnDismissListene
         mDialog.getWindow().addFlags(FLAG_ALT_FOCUSABLE_IM);
 
         DialogTransitionAnimator.Controller controller =
-                expandable != null ? expandable.dialogTransitionController(
+                expandable != null && !SmartisanGlobalActionsLayout.isEnabled(mContext)
+                        ? expandable.dialogTransitionController(
                         new DialogCuj(InteractionJankMonitor.CUJ_SHADE_DIALOG_OPEN,
                                 INTERACTION_JANK_TAG)) : null;
         if (controller != null) {
@@ -600,6 +620,9 @@ public class GlobalActionsDialogLite implements DialogInterface.OnDismissListene
      */
     @VisibleForTesting
     protected int getMaxShownPowerItems() {
+        if (SmartisanGlobalActionsLayout.isEnabled(mContext)) {
+            return Integer.MAX_VALUE;
+        }
         return mResources.getInteger(com.android.systemui.res.R.integer.power_menu_lite_max_columns)
                 * mResources.getInteger(com.android.systemui.res.R.integer.power_menu_lite_max_rows);
     }
@@ -1627,6 +1650,10 @@ public class GlobalActionsDialogLite implements DialogInterface.OnDismissListene
      */
     @Override
     public void onDismiss(DialogInterface dialog) {
+        if (SmartisanGlobalActionsLayout.isEnabled(mContext)
+                && mDialog != null && mDialog != dialog) {
+            return;
+        }
         if (mDialog == dialog) {
             mDialog = null;
         }
@@ -1644,6 +1671,41 @@ public class GlobalActionsDialogLite implements DialogInterface.OnDismissListene
         mMetricsLogger.visible(MetricsEvent.POWER_MENU);
         mUiEventLogger.log(GlobalActionsEvent.GA_POWER_MENU_OPEN);
         mInteractor.onShown();
+    }
+
+    private View createSmartisanActionView(Action action) {
+        CharSequence label = action.getLabelForAccessibility(mContext);
+        CharSequence status = action.getMessage();
+        if (status == null && action.getMessageResId() != 0) {
+            status = mContext.getText(action.getMessageResId());
+        }
+        if (action instanceof ToggleAction && !android.text.TextUtils.isEmpty(status)) {
+            label = label + "\n" + status;
+        } else if (action instanceof SinglePressAction) {
+            CharSequence detail = ((SinglePressAction) action).getStatus();
+            if (!android.text.TextUtils.isEmpty(detail)) {
+                label = label + "\n" + detail;
+            }
+        }
+        View view = SmartisanGlobalActionsLayout.button(mContext, label,
+                action instanceof ShutDownAction);
+        view.setEnabled(action.isEnabled());
+        return view;
+    }
+
+    /** Defer real actions until the SOS panel has left the screen. */
+    private boolean dismissSmartisanForAction(Action action) {
+        if (!SmartisanGlobalActionsLayout.isEnabled(mContext) || mDialog == null) {
+            return false;
+        }
+        final int userId = mSelectedUserInteractor.getSelectedUserId();
+        mDialog.dismissForAction(() -> {
+            if (mSelectedUserInteractor.getSelectedUserId() == userId
+                    && shouldShowAction(action) && action.isEnabled()) {
+                action.onPress();
+            }
+        });
+        return true;
     }
 
     /**
@@ -1720,7 +1782,10 @@ public class GlobalActionsDialogLite implements DialogInterface.OnDismissListene
         @Override
         public View getView(int position, View convertView, ViewGroup parent) {
             Action action = getItem(position);
-            View view = action.create(mContext, convertView, parent, LayoutInflater.from(mContext));
+            View view = SmartisanGlobalActionsLayout.isEnabled(mContext)
+                    && !(action instanceof SilentModeTriStateAction)
+                    ? createSmartisanActionView(action)
+                    : action.create(mContext, convertView, parent, LayoutInflater.from(mContext));
             view.setOnClickListener(v -> onClickItem(position));
             if (action instanceof LongPressAction) {
                 view.setOnLongClickListener(v -> onLongClickItem(position));
@@ -1749,6 +1814,11 @@ public class GlobalActionsDialogLite implements DialogInterface.OnDismissListene
         @Override
         public void onClickItem(int position) {
             Action item = mAdapter.getItem(position);
+            if (!(item instanceof SilentModeTriStateAction || item instanceof PowerOptionsAction
+                    || (item instanceof RestartAction && shouldShowRestartSubmenu())
+                    || item instanceof UsersAction) && dismissSmartisanForAction(item)) {
+                return;
+            }
             if (!(item instanceof SilentModeTriStateAction)) {
                 if (mDialog != null) {
                     // don't dismiss the dialog if we're opening the power/restart options menu
@@ -1800,6 +1870,14 @@ public class GlobalActionsDialogLite implements DialogInterface.OnDismissListene
                 Log.w(TAG, "No power options action found at position: " + position);
                 return null;
             }
+            if (SmartisanGlobalActionsLayout.isEnabled(mContext)) {
+                View view = createSmartisanActionView(action);
+                view.setOnClickListener(v -> onClickItem(position));
+                if (action instanceof LongPressAction) {
+                    view.setOnLongClickListener(v -> onLongClickItem(position));
+                }
+                return view;
+            }
             int viewLayoutResource = com.android.systemui.res.R.layout.global_actions_grid_item_lite;
             View view = convertView != null ? convertView
                     : LayoutInflater.from(mContext).inflate(viewLayoutResource, parent, false);
@@ -1841,6 +1919,11 @@ public class GlobalActionsDialogLite implements DialogInterface.OnDismissListene
 
         private void onClickItem(int position) {
             Action item = getItem(position);
+            if (!(item instanceof SilentModeTriStateAction
+                    || (item instanceof RestartAction && shouldShowRestartSubmenu())
+                    || item instanceof UsersAction) && dismissSmartisanForAction(item)) {
+                return;
+            }
             if (!(item instanceof SilentModeTriStateAction)) {
                 if (mDialog != null &&
                         !(item instanceof RestartAction && shouldShowRestartSubmenu())) {
@@ -1883,6 +1966,11 @@ public class GlobalActionsDialogLite implements DialogInterface.OnDismissListene
                 Log.w(TAG, "No users action found at position: " + position);
                 return null;
             }
+            if (SmartisanGlobalActionsLayout.isEnabled(mContext)) {
+                View view = createSmartisanActionView(action);
+                view.setOnClickListener(v -> onClickItem(position));
+                return view;
+            }
             int viewLayoutResource = com.android.systemui.res.R.layout.global_actions_grid_item_lite;
             View view = convertView != null ? convertView
                     : LayoutInflater.from(mContext).inflate(viewLayoutResource, parent, false);
@@ -1905,6 +1993,11 @@ public class GlobalActionsDialogLite implements DialogInterface.OnDismissListene
 
         private void onClickItem(int position) {
             Action item = getItem(position);
+            if (!(item instanceof SilentModeTriStateAction
+                    || (item instanceof RestartAction && shouldShowRestartSubmenu())
+                    || item instanceof UsersAction) && dismissSmartisanForAction(item)) {
+                return;
+            }
             if (!(item instanceof SilentModeTriStateAction)) {
                 if (mDialog != null && !(item instanceof UsersAction)) {
                     mDialog.dismiss();
@@ -2437,11 +2530,28 @@ public class GlobalActionsDialogLite implements DialogInterface.OnDismissListene
         public View create(Context context, View convertView, ViewGroup parent,
                 LayoutInflater inflater) {
             View v = inflater.inflate(R.layout.global_actions_silent_mode, parent, false);
+            if (SmartisanGlobalActionsLayout.isEnabled(context)) {
+                LinearLayout modes = new LinearLayout(context);
+                modes.setOrientation(LinearLayout.VERTICAL);
+                for (int i = 0; i < ITEM_IDS.length; i++) {
+                    CharSequence label = v.findViewById(ITEM_IDS[i]).getContentDescription();
+                    View button = SmartisanGlobalActionsLayout.button(context, label, false);
+                    button.setId(ITEM_IDS[i]);
+                    modes.addView(button, new LinearLayout.LayoutParams(MATCH_PARENT, WRAP_CONTENT));
+                }
+                v = modes;
+            }
 
             int selectedIndex = ringerModeToIndex(mAudioManager.getRingerMode());
             for (int i = 0; i < 3; i++) {
                 View itemView = v.findViewById(ITEM_IDS[i]);
                 itemView.setSelected(selectedIndex == i);
+                if (itemView instanceof org.opensmartisanos.ui.widget.SmartisanShadowButton) {
+                    ((org.opensmartisanos.ui.widget.SmartisanShadowButton) itemView)
+                            .updateBackgroundStyle(selectedIndex == i
+                                    ? org.opensmartisanos.ui.widget.SmartisanShadowButton.LongButtonStyle.HIGH_LIGHT
+                                    : org.opensmartisanos.ui.widget.SmartisanShadowButton.LongButtonStyle.GRAY);
+                }
                 // Set up click handler
                 itemView.setTag(i);
                 itemView.setOnClickListener(this);
@@ -2556,14 +2666,23 @@ public class GlobalActionsDialogLite implements DialogInterface.OnDismissListene
             switch (msg.what) {
                 case MESSAGE_DISMISS:
                     if (mDialog != null) {
+                        mDialog.cancelPendingAction();
                         if (SYSTEM_DIALOG_REASON_DREAM.equals(msg.obj)) {
                             // Hide instantly.
-                            mDialog.hide();
-                            mDialog.dismiss();
+                            if (SmartisanGlobalActionsLayout.isEnabled(mContext)) {
+                                mDialog.dismissImmediately();
+                            } else {
+                                mDialog.hide();
+                                mDialog.dismiss();
+                            }
                         } else {
                             mDialog.dismiss();
                         }
-                        mDialog = null;
+                        // SOS owns the window until its exit completes. A rapid power-key press
+                        // must not create another window while this one's callbacks are pending.
+                        if (!SmartisanGlobalActionsLayout.isEnabled(mContext)) {
+                            mDialog = null;
+                        }
                     }
                     break;
                 case MESSAGE_REFRESH:
@@ -2665,12 +2784,21 @@ public class GlobalActionsDialogLite implements DialogInterface.OnDismissListene
         private SelectedUserInteractor mSelectedUserInteractor;
         private LockPatternUtils mLockPatternUtils;
         private float mWindowDimAmount;
+        private SmartisanGlobalActionsLayout mSmartisanLayout;
+        private ValueAnimator mSmartisanAnimator;
+        private boolean mSmartisanExiting;
+        private Runnable mPendingAction;
 
         protected ViewGroup mContainer;
 
         private final OnBackInvokedCallback mOnBackInvokedCallback = () -> {
+            cancelPendingAction();
             logOnBackInvocation();
-            dismiss();
+            if (mSmartisanLayout == null) {
+                dismiss();
+            } else if (!mSmartisanLayout.showMainMenu()) {
+                cancel();
+            }
         };
 
         @VisibleForTesting
@@ -2795,6 +2923,8 @@ public class GlobalActionsDialogLite implements DialogInterface.OnDismissListene
 
         @Override
         public void onDetachedFromWindow() {
+            cancelSmartisanAnimation();
+            mPendingAction = null;
             getOnBackInvokedDispatcher().unregisterOnBackInvokedCallback(mOnBackInvokedCallback);
             if (DEBUG) Log.d(TAG, "OnBackInvokedCallback handler unregistered");
         }
@@ -2815,6 +2945,7 @@ public class GlobalActionsDialogLite implements DialogInterface.OnDismissListene
         }
 
         private void openShadeAndDismiss() {
+            cancelPendingAction();
             mUiEventLogger.log(GlobalActionsEvent.GA_CLOSE_TAP_OUTSIDE);
             if (mKeyguardStateController.isShowing()) {
                 // match existing lockscreen behavior to open QS when swiping from status bar
@@ -2844,11 +2975,19 @@ public class GlobalActionsDialogLite implements DialogInterface.OnDismissListene
         }
 
         public void showPowerOptionsMenu() {
+            if (mSmartisanLayout != null) {
+                mSmartisanLayout.showSubmenu(mPowerOptionsAdapter, mContext.getText(R.string.global_actions));
+                return;
+            }
             mPowerOptionsDialog = GlobalActionsPowerDialog.create(mContext, mPowerOptionsAdapter);
             mPowerOptionsDialog.show();
         }
 
         public void showRestartOptionsMenu() {
+            if (mSmartisanLayout != null) {
+                mSmartisanLayout.showSubmenu(mRestartOptionsAdapter, mContext.getText(R.string.global_action_restart));
+                return;
+            }
             mRestartOptionsDialog = GlobalActionsPowerDialog.create(mContext,
                     mRestartOptionsAdapter);
             mRestartOptionsDialog.show();
@@ -2860,6 +2999,10 @@ public class GlobalActionsDialogLite implements DialogInterface.OnDismissListene
         }
 
         public void showUsersMenu() {
+            if (mSmartisanLayout != null) {
+                mSmartisanLayout.showSubmenu(mUsersAdapter, mContext.getText(com.android.systemui.res.R.string.global_action_users));
+                return;
+            }
             mUsersDialog = GlobalActionsPowerDialog.create(mContext, mUsersAdapter);
             mUsersDialog.show();
         }
@@ -2869,7 +3012,25 @@ public class GlobalActionsDialogLite implements DialogInterface.OnDismissListene
         }
 
         protected void initializeLayout() {
-            setContentView(getLayoutResource());
+            if (SmartisanGlobalActionsLayout.isEnabled(mContext)) {
+                FrameLayout container = new FrameLayout(mContext);
+                container.setId(com.android.systemui.res.R.id.global_actions_container);
+                mSmartisanLayout = new SmartisanGlobalActionsLayout(
+                        mContext, this::cancel, this::cancelPendingAction);
+                mSmartisanLayout.setId(com.android.systemui.res.R.id.global_actions_view);
+                container.addView(mSmartisanLayout, new FrameLayout.LayoutParams(
+                        MATCH_PARENT, WRAP_CONTENT, android.view.Gravity.BOTTOM));
+                container.setOnApplyWindowInsetsListener((view, insets) -> {
+                    android.graphics.Insets safe = insets.getInsetsIgnoringVisibility(
+                            WindowInsets.Type.systemBars() | WindowInsets.Type.displayCutout());
+                    view.setPadding(safe.left, safe.top, safe.right, safe.bottom);
+                    return insets;
+                });
+                setContentView(container);
+                container.requestApplyInsets();
+            } else {
+                setContentView(getLayoutResource());
+            }
             fixNavBarClipping();
 
             mGlobalActionsLayout = findViewById(com.android.systemui.res.R.id.global_actions_view);
@@ -2976,7 +3137,11 @@ public class GlobalActionsDialogLite implements DialogInterface.OnDismissListene
                 updateColors(colors, false /* animate */);
             }
 
-            mGlobalActionsLayout.getChildAt(0).requestFocus();
+            if (mSmartisanLayout != null) {
+                mSmartisanLayout.focusFirstAction();
+            } else {
+                mGlobalActionsLayout.getChildAt(0).requestFocus();
+            }
         }
 
         /**
@@ -3007,6 +3172,11 @@ public class GlobalActionsDialogLite implements DialogInterface.OnDismissListene
 
         @Override
         public void onBackPressed() {
+            cancelPendingAction();
+            if (mSmartisanLayout != null && mSmartisanLayout.showMainMenu()) {
+                logOnBackInvocation();
+                return;
+            }
             super.onBackPressed();
             logOnBackInvocation();
         }
@@ -3034,10 +3204,14 @@ public class GlobalActionsDialogLite implements DialogInterface.OnDismissListene
                 setDismissOverride(() -> {
                     startAnimation(false /* isEnter */, /* then */ () -> {
                         setDismissOverride(null);
-
+                        Runnable action = mPendingAction;
+                        mPendingAction = null;
                         // Hide then dismiss to instantly dismiss.
                         hide();
                         dismiss();
+                        if (action != null) {
+                            action.run();
+                        }
                     });
                 });
             }
@@ -3045,6 +3219,10 @@ public class GlobalActionsDialogLite implements DialogInterface.OnDismissListene
 
         /** Run either the enter or exit animation, then run {@code then}. */
         private void startAnimation(boolean isEnter, @Nullable Runnable then) {
+            if (mSmartisanLayout != null) {
+                startSmartisanAnimation(isEnter, then);
+                return;
+            }
             ValueAnimator animator = ValueAnimator.ofFloat(0f, 1f);
 
             // Note: these specs should be the same as in popup_enter_material and
@@ -3109,6 +3287,79 @@ public class GlobalActionsDialogLite implements DialogInterface.OnDismissListene
                 }
             });
 
+            animator.start();
+        }
+
+        @Override
+        public void cancel() {
+            cancelPendingAction();
+            super.cancel();
+        }
+
+        void dismissForAction(Runnable action) {
+            if (mSmartisanExiting || mPendingAction != null) {
+                return;
+            }
+            mPendingAction = action;
+            dismiss();
+        }
+
+        void cancelPendingAction() {
+            mPendingAction = null;
+        }
+
+        void dismissImmediately() {
+            cancelPendingAction();
+            cancelSmartisanAnimation();
+            setDismissOverride(null);
+            hide();
+            dismiss();
+        }
+
+        private void cancelSmartisanAnimation() {
+            if (mSmartisanAnimator != null) {
+                mSmartisanAnimator.removeAllListeners();
+                mSmartisanAnimator.cancel();
+                mSmartisanAnimator = null;
+            }
+        }
+
+        private void startSmartisanAnimation(boolean enter, @Nullable Runnable then) {
+            if (!enter && mSmartisanExiting) {
+                return;
+            }
+            cancelSmartisanAnimation();
+            mSmartisanExiting = !enter;
+            final float initialAlpha = enter ? 0f : mGlobalActionsLayout.getAlpha();
+            final float initialY = enter ? getWindow().getDecorView().getHeight()
+                    : mGlobalActionsLayout.getTranslationY();
+            // show() runs before the first layout. The window bounds are the %p fallback.
+            final float distance = Math.max(getWindow().getDecorView().getHeight(),
+                    getWindow().getWindowManager().getCurrentWindowMetrics().getBounds().height());
+            final float fromY = enter ? distance : initialY;
+            mGlobalActionsLayout.setAlpha(initialAlpha);
+            mGlobalActionsLayout.setTranslationY(fromY);
+            ValueAnimator animator = ValueAnimator.ofFloat(0f, 1f);
+            mSmartisanAnimator = animator;
+            animator.setDuration(SmartisanGlobalActionsLayout.ANIMATION_DURATION_MS);
+            animator.setInterpolator(new AccelerateDecelerateInterpolator());
+            animator.addUpdateListener(value -> {
+                float fraction = (float) value.getAnimatedValue();
+                float alpha = initialAlpha + ((enter ? 1f : 0f) - initialAlpha) * fraction;
+                mGlobalActionsLayout.setAlpha(alpha);
+                mGlobalActionsLayout.setTranslationY(fromY + ((enter ? 0f : distance) - fromY)
+                        * fraction);
+                getWindow().setDimAmount(mWindowDimAmount * alpha);
+            });
+            animator.addListener(new AnimatorListenerAdapter() {
+                @Override
+                public void onAnimationEnd(Animator animation) {
+                    mSmartisanAnimator = null;
+                    if (then != null) {
+                        then.run();
+                    }
+                }
+            });
             animator.start();
         }
 
@@ -3180,6 +3431,9 @@ public class GlobalActionsDialogLite implements DialogInterface.OnDismissListene
 
         public void refreshDialog() {
             mOnRefreshCallback.run();
+            if (mSmartisanLayout != null) {
+                mSmartisanLayout.showMainMenu();
+            }
 
             // Dismiss the dropdown menus.
             dismissOverflow();

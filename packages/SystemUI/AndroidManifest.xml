@@ -410,6 +410,7 @@
         android:directBootAware="true"
         tools:replace="android:appComponentFactory"
         android:appComponentFactory=".PhoneSystemUIAppComponentFactory">
+        <uses-library android:name="org.opensmartisanos.ui" android:required="true" />
         <!-- Keep theme in sync with SystemUIApplication.onCreate().
              Setting the theme on the application does not affect views inflated by services.
              The application theme is set again from onCreate to take effect for those views. -->

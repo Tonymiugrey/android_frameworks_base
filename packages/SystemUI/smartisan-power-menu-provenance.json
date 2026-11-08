@@ -1,0 +1,18 @@
+{
+  "reference": "R2 SOS 8.5.3 with R1 SOS 7.2.0.3 comparison",
+  "source_apk": "sources/references/roms/darwin-8.5.3/filesystem/system/system/framework/framework-smartisanos-res/framework-smartisanos-res.apk",
+  "source_apk_sha256": "121a762867be00a65c3781e30c6d14f44ffe64f0f1281b75d90589a8289ebe42",
+  "copied_asset": {
+    "entry": "res/drawable-xxhdpi-v4/smartisan_power_menu_header_bg.png",
+    "sha256": "aa7d20f938519bbc1e033eef4f05e9eebe3d334a1344c0a9645c1b249364b8c9"
+  },
+  "original_constants": {
+    "menu_duration_ms": 450,
+    "first_button_top_dp": 24,
+    "row_gap_dp": 18,
+    "cancel_bottom_dp": 24
+  },
+  "shared_controls": "SmartisanUiRuntime MenuDialogTitleBar and Shrink ShadowButton",
+  "evidence": "sources/references/analysis/darwin-8.5.3/power-menu-20261108/",
+  "scope": "Main power menu, existing action submenus and panel motion. Screenshot background and credential visual migration remain separate work."
+}
