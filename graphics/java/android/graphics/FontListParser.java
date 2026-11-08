@@ -156,7 +156,10 @@ public class FontListParser {
             int configVersion,
             boolean allowNonExistingFile)
             throws XmlPullParserException, IOException {
-        List<FontConfig.FontFamily> families = new ArrayList<>();
+        // SOS supplies its original global fallback chain explicitly in OEM customization.
+        // Configurations without this extension retain the platform fallback order.
+        List<FontConfig.FontFamily> families = new ArrayList<>(
+                customization.getAdditionalDefaultFallbackFamilies());
         List<FontConfig.NamedFamilyList> resultNamedFamilies = new ArrayList<>();
         List<FontConfig.Alias> aliases = new ArrayList<>(customization.getAdditionalAliases());
 

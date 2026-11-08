@@ -56,18 +56,27 @@ public class FontCustomizationParser {
 
         private final List<FontConfig.Customization.LocaleFallback> mLocaleFamilyCustomizations;
 
+        private final List<FontConfig.FontFamily> mAdditionalDefaultFallbackFamilies;
+
         public Result() {
-            mAdditionalNamedFamilies = Collections.emptyMap();
-            mLocaleFamilyCustomizations = Collections.emptyList();
-            mAdditionalAliases = Collections.emptyList();
+            this(Collections.emptyMap(), Collections.emptyList(), Collections.emptyList());
         }
 
         public Result(Map<String, NamedFamilyList> additionalNamedFamilies,
                 List<FontConfig.Customization.LocaleFallback> localeFamilyCustomizations,
                 List<Alias> additionalAliases) {
+            this(additionalNamedFamilies, localeFamilyCustomizations, additionalAliases,
+                    Collections.emptyList());
+        }
+
+        public Result(Map<String, NamedFamilyList> additionalNamedFamilies,
+                List<FontConfig.Customization.LocaleFallback> localeFamilyCustomizations,
+                List<Alias> additionalAliases,
+                List<FontConfig.FontFamily> additionalDefaultFallbackFamilies) {
             mAdditionalNamedFamilies = additionalNamedFamilies;
             mLocaleFamilyCustomizations = localeFamilyCustomizations;
             mAdditionalAliases = additionalAliases;
+            mAdditionalDefaultFallbackFamilies = additionalDefaultFallbackFamilies;
         }
 
         public Map<String, NamedFamilyList> getAdditionalNamedFamilies() {
@@ -80,6 +89,11 @@ public class FontCustomizationParser {
 
         public List<FontConfig.Customization.LocaleFallback> getLocaleFamilyCustomizations() {
             return mLocaleFamilyCustomizations;
+        }
+
+        /** Unnamed families prepended to every system fallback chain in document order. */
+        public List<FontConfig.FontFamily> getAdditionalDefaultFallbackFamilies() {
+            return mAdditionalDefaultFallbackFamilies;
         }
     }
 
@@ -102,7 +116,8 @@ public class FontCustomizationParser {
     private static Result validateAndTransformToResult(
             List<NamedFamilyList> families,
             List<FontConfig.Customization.LocaleFallback> outLocaleFamilies,
-            List<Alias> aliases) {
+            List<Alias> aliases,
+            List<FontConfig.FontFamily> defaultFallbackFamilies) {
         HashMap<String, NamedFamilyList> namedFamily = new HashMap<>();
         for (int i = 0; i < families.size(); ++i) {
             final NamedFamilyList family = families.get(i);
@@ -118,7 +133,7 @@ public class FontCustomizationParser {
                                 + "requires fallackTarget attribute");
             }
         }
-        return new Result(namedFamily, outLocaleFamilies, aliases);
+        return new Result(namedFamily, outLocaleFamilies, aliases, defaultFallbackFamilies);
     }
 
     private static Result readFamilies(
@@ -129,12 +144,14 @@ public class FontCustomizationParser {
         List<NamedFamilyList> families = new ArrayList<>();
         List<Alias> aliases = new ArrayList<>();
         List<FontConfig.Customization.LocaleFallback> outLocaleFamilies = new ArrayList<>();
+        List<FontConfig.FontFamily> defaultFallbackFamilies = new ArrayList<>();
         parser.require(XmlPullParser.START_TAG, null, "fonts-modification");
         while (parser.next() != XmlPullParser.END_TAG) {
             if (parser.getEventType() != XmlPullParser.START_TAG) continue;
             String tag = parser.getName();
             if (tag.equals("family")) {
-                readFamily(parser, fontDir, families, outLocaleFamilies, updatableFontMap);
+                readFamily(parser, fontDir, families, outLocaleFamilies, defaultFallbackFamilies,
+                        updatableFontMap);
             } else if (tag.equals("family-list")) {
                 readFamilyList(parser, fontDir, families, updatableFontMap);
             } else if (tag.equals("alias")) {
@@ -143,7 +160,8 @@ public class FontCustomizationParser {
                 FontListParser.skip(parser);
             }
         }
-        return validateAndTransformToResult(families, outLocaleFamilies, aliases);
+        return validateAndTransformToResult(families, outLocaleFamilies, aliases,
+                defaultFallbackFamilies);
     }
 
     private static void readFamily(
@@ -151,6 +169,7 @@ public class FontCustomizationParser {
             @NonNull String fontDir,
             @NonNull List<NamedFamilyList> out,
             @NonNull List<FontConfig.Customization.LocaleFallback> outCustomization,
+            @NonNull List<FontConfig.FontFamily> defaultFallbackFamilies,
             @Nullable Map<String, File> updatableFontMap)
             throws XmlPullParserException, IOException {
         final String customizationType = parser.getAttributeValue(null, "customizationType");
@@ -162,6 +181,16 @@ public class FontCustomizationParser {
                     parser, fontDir, updatableFontMap, false);
             if (fontFamily != null) {
                 out.add(fontFamily);
+            }
+        } else if (customizationType.equals("new-default-fallback-family")) {
+            if (parser.getAttributeValue(null, "name") != null) {
+                throw new IllegalArgumentException(
+                        "new-default-fallback-family must be unnamed");
+            }
+            FontConfig.FontFamily family = FontListParser.readFamily(
+                    parser, fontDir, updatableFontMap, false);
+            if (family != null) {
+                defaultFallbackFamilies.add(family);
             }
         } else if (customizationType.equals("new-locale-family")) {
             final String lang = parser.getAttributeValue(null, "lang");

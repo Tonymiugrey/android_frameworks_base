@@ -9,6 +9,7 @@ import static org.junit.Assert.assertTrue;
 
 import android.graphics.Paint;
 import android.graphics.Typeface;
+import android.graphics.fonts.FontFamily;
 import android.graphics.fonts.SystemFonts;
 import android.graphics.text.PositionedGlyphs;
 import android.graphics.text.TextRunShaper;
@@ -22,6 +23,7 @@ import org.junit.runner.RunWith;
 
 import java.io.File;
 import java.util.List;
+import java.util.Map;
 
 /** Requires the paired trident product font configuration and original font files. */
 @SmallTest
@@ -75,6 +77,46 @@ public class SmartisanSystemFontsTest {
                 File file = glyphs.getFont(i).getFile();
                 assertNotNull(file);
                 assertFalse(file.getName().startsWith("Smartisan_Compact-"));
+            }
+        }
+    }
+
+    @Test
+    public void globalFallbackOrderMatchesOriginalAvailableFamilies() {
+        List<FontConfig.FontFamily> families =
+                SystemFonts.getSystemPreinstalledFontConfig().getFontFamilies();
+        assertTrue(families.size() > 3);
+        assertEquals(6, families.get(0).getFontList().size());
+        assertEquals(FontConfig.FontFamily.VARIANT_DEFAULT, families.get(0).getVariant());
+        assertEquals(FontConfig.FontFamily.VARIANT_ELEGANT, families.get(1).getVariant());
+        assertEquals(1, families.get(1).getFontList().size());
+        assertEquals(fontFile("Regular"), families.get(1).getFontList().get(0).getFile());
+        assertEquals(FontConfig.FontFamily.VARIANT_COMPACT, families.get(2).getVariant());
+        assertEquals(2, families.get(2).getFontList().size());
+        assertEquals(fontFile("Regular"), families.get(2).getFontList().get(0).getFile());
+        assertEquals(fontFile("Bold"), families.get(2).getFontList().get(1).getFile());
+        assertTrue(families.get(3).getFontList().get(0).getFile().getPath()
+                .startsWith("/system/fonts/"));
+    }
+
+    @Test
+    public void everyNamedFamilyReceivesNativeFallbackPrefix() {
+        FontConfig config = SystemFonts.getSystemPreinstalledFontConfig();
+        Map<String, FontFamily[]> fallbacks = SystemFonts.buildSystemFallback(config);
+        for (FontConfig.NamedFamilyList named : config.getNamedFamilyLists()) {
+            FontFamily[] nativeFamilies = fallbacks.get(named.getName());
+            assertNotNull(named.getName(), nativeFamilies);
+            int firstFallback = named.getFamilies().size();
+            assertTrue(nativeFamilies.length > firstFallback + 3);
+            for (int i = 0; i < 3; i++) {
+                FontConfig.FontFamily declared = config.getFontFamilies().get(i);
+                FontFamily loaded = nativeFamilies[firstFallback + i];
+                assertEquals(declared.getVariant(), loaded.getVariant());
+                assertEquals(declared.getFontList().size(), loaded.getSize());
+                for (int j = 0; j < loaded.getSize(); j++) {
+                    assertEquals(declared.getFontList().get(j).getFile(),
+                            loaded.getFont(j).getFile());
+                }
             }
         }
     }
