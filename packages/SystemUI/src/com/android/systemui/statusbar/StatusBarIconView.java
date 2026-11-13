@@ -503,6 +503,16 @@ public class StatusBarIconView extends AnimatedImageView implements StatusIconDi
 
     @Nullable
     private Drawable loadDrawable(Context context, StatusBarIcon statusBarIcon) {
+        if (!isNotification()
+                && mContext.getResources().getBoolean(R.bool.config_smartisanStatusBar)
+                && statusBarIcon.icon != null
+                && statusBarIcon.icon.getType() == Icon.TYPE_RESOURCE
+                && mContext.getPackageName().equals(statusBarIcon.icon.getResPackage())) {
+            int resource = SmartisanStatusBarIcons.resolve(statusBarIcon.icon.getResId());
+            if (resource != 0) {
+                return mContext.getDrawable(resource);
+            }
+        }
         if (ModesUiIcons.isEnabled() && statusBarIcon.preloadedIcon != null) {
             Drawable.ConstantState cached = statusBarIcon.preloadedIcon.getConstantState();
             if (cached != null) {
