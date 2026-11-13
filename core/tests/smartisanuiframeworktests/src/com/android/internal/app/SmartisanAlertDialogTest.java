@@ -10,6 +10,9 @@ import static org.junit.Assert.assertTrue;
 
 import android.app.AlertDialog;
 import android.content.Context;
+import android.graphics.Outline;
+import android.graphics.Rect;
+import android.util.TypedValue;
 import android.view.View;
 import android.view.WindowManager;
 import android.widget.EditText;
@@ -78,6 +81,40 @@ public class SmartisanAlertDialogTest {
         assertEquals(1, list.getCheckedItemPosition());
         assertTrue(list.getPaddingTop() >= 0);
         assertTrue(list.getPaddingBottom() >= 0);
+    }
+
+    @Test
+    @UiThreadTest
+    public void listHighlightFollowsExposedPanelCorners() {
+        Context context = context(true);
+        for (int panels = 0; panels < 4; panels++) {
+            boolean title = (panels & 1) != 0;
+            boolean buttons = (panels & 2) != 0;
+            AlertDialog.Builder builder = new AlertDialog.Builder(context)
+                    .setSingleChoiceItems(new String[] {"First", "Second"}, 1, null);
+            if (title) builder.setTitle("Title");
+            if (buttons) builder.setPositiveButton("Confirm", null);
+            AlertDialog dialog = inflate(builder);
+            ListView list = dialog.getListView();
+            View content = dialog.findViewById(R.id.contentPanel);
+            Rect originalPadding = new Rect();
+            content.getBackground().getPadding(originalPadding);
+            assertEquals(Math.max(0, originalPadding.bottom - (buttons ? 0 : 1)),
+                    content.getPaddingBottom());
+            list.layout(0, 0, 400, 240);
+            assertEquals(!title || !buttons, list.getClipToOutline());
+            if (list.getClipToOutline()) {
+                Outline outline = new Outline();
+                list.getOutlineProvider().getOutline(list, outline);
+                Rect bounds = new Rect();
+                assertTrue(outline.getRect(bounds));
+                float radius = TypedValue.applyDimension(TypedValue.COMPLEX_UNIT_DIP, 12f,
+                        context.getResources().getDisplayMetrics());
+                assertEquals(radius, outline.getRadius(), 0.01f);
+                assertEquals(new Rect(0, title ? -(int) Math.ceil(radius) : 0, 400,
+                        240 + (buttons ? (int) Math.ceil(radius) : 0)), bounds);
+            }
+        }
     }
 
     @Test

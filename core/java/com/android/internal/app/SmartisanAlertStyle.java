@@ -6,10 +6,12 @@ package com.android.internal.app;
 
 import android.content.Context;
 import android.graphics.Color;
+import android.graphics.Outline;
 import android.graphics.drawable.ColorDrawable;
 import android.util.DisplayMetrics;
 import android.util.TypedValue;
 import android.view.View;
+import android.view.ViewOutlineProvider;
 import android.view.Window;
 import android.view.WindowManager;
 import android.widget.Button;
@@ -34,7 +36,7 @@ final class SmartisanAlertStyle {
                 context.getResources().getResourcePackageName(id));
     }
 
-    static void apply(Context context, Window window) {
+    static void apply(Context context, Window window, View list) {
         ArrayList<View> panels = new ArrayList<>(4);
         int[] panelIds = {R.id.topPanel, R.id.contentPanel, R.id.customPanel, R.id.buttonPanel};
         for (int id : panelIds) {
@@ -55,8 +57,34 @@ final class SmartisanAlertStyle {
             panels.get(panels.size() - 1).setBackgroundResource(
                     R.drawable.smartisan_rom_dialog_bottom);
         }
+        View content = window.findViewById(R.id.contentPanel);
+        if (list != null && !panels.isEmpty()) {
+            boolean roundBottom = panels.get(panels.size() - 1) == content;
+            if (roundBottom) {
+                // Cover the final resampled surface pixel beyond the NinePatch content inset.
+                content.setPadding(content.getPaddingLeft(), content.getPaddingTop(),
+                        content.getPaddingRight(), Math.max(0, content.getPaddingBottom() - 1));
+            }
+            applyListOutline(list, panels.get(0) == content, roundBottom);
+        }
         applyButtons(context, window);
         configureWindow(context, window);
+    }
+
+    private static void applyListOutline(View list, boolean roundTop, boolean roundBottom) {
+        list.setClipToOutline(roundTop || roundBottom);
+        if (!roundTop && !roundBottom) return;
+        // Original framework alert_dialog_background_round_radius is 12dp.
+        float radius = TypedValue.applyDimension(TypedValue.COMPLEX_UNIT_DIP, 12f,
+                list.getResources().getDisplayMetrics());
+        list.setOutlineProvider(new ViewOutlineProvider() {
+            @Override
+            public void getOutline(View view, Outline outline) {
+                int extension = (int) Math.ceil(radius);
+                outline.setRoundRect(0, roundTop ? 0 : -extension, view.getWidth(),
+                        view.getHeight() + (roundBottom ? 0 : extension), radius);
+            }
+        });
     }
 
     private static void applyButtons(Context context, Window window) {

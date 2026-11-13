@@ -680,7 +680,7 @@ public class AlertController {
                 hasTopPanel, hasCustomPanel, hasButtonPanel);
         a.recycle();
         if (mUseSmartisanLayout) {
-            SmartisanAlertStyle.apply(mContext, mWindow);
+            SmartisanAlertStyle.apply(mContext, mWindow, mListView);
         }
     }
 
