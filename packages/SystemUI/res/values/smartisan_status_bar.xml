@@ -1,0 +1,5 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Original R2 SOS 8.5.3 status-bar clock configuration. -->
+<resources>
+    <dimen name="smartisan_status_bar_clock_size">14.0sp</dimen>
+</resources>

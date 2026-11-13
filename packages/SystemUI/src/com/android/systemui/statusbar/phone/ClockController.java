@@ -67,7 +67,9 @@ public class ClockController {
                                     StatusBarIconController.ICON_HIDE_LIST)).contains("clock");
                 } else if (statusBarClock.equals(uri)) {
                     mClockPosition = LineageSettings.System.getInt(mContext.getContentResolver(),
-                            LineageSettings.System.STATUS_BAR_CLOCK, CLOCK_POSITION_LEFT);
+                            LineageSettings.System.STATUS_BAR_CLOCK,
+                            mContext.getResources().getBoolean(R.bool.config_smartisanStatusBar)
+                                    ? CLOCK_POSITION_CENTER : CLOCK_POSITION_LEFT);
                 }
                 updateActiveClock();
             }

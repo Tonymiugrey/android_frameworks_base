@@ -1107,4 +1107,6 @@
     <bool name="config_smartisanShutdownAuthentication">false</bool>
     <!-- Original SOS power panel rendered with system shared UI controls. -->
     <bool name="config_smartisanGlobalActions">false</bool>
+    <!-- Original Smartisan collapsed status-bar presentation. -->
+    <bool name="config_smartisanStatusBar">false</bool>
 </resources>

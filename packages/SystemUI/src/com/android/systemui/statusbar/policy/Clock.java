@@ -27,6 +27,7 @@ import android.content.IntentFilter;
 import android.content.res.TypedArray;
 import android.database.ContentObserver;
 import android.graphics.Rect;
+import android.graphics.Typeface;
 import android.icu.lang.UCharacter;
 import android.icu.text.DateTimePatternGenerator;
 import android.net.Uri;
@@ -187,6 +188,9 @@ public class Clock extends TextView implements
         mUserTracker = Dependency.get(UserTracker.class);
 
         setIncludeFontPadding(false);
+        if (mIsStatusBar && getResources().getBoolean(R.bool.config_smartisanStatusBar)) {
+            reloadDimens();
+        }
     }
 
     @Override
@@ -449,7 +453,13 @@ public class Clock extends TextView implements
         // reset mCachedWidth so the new width would be updated properly when next onMeasure
         mCachedWidth = -1;
 
-        FontSizeUtils.updateFontSize(this, R.dimen.status_bar_clock_size);
+        if (mIsStatusBar && getResources().getBoolean(R.bool.config_smartisanStatusBar)) {
+            setTypeface(Typeface.create(null, 500, false));
+            setTextSize(TypedValue.COMPLEX_UNIT_PX,
+                    getResources().getDimension(R.dimen.smartisan_status_bar_clock_size));
+        } else {
+            FontSizeUtils.updateFontSize(this, R.dimen.status_bar_clock_size);
+        }
         setPaddingRelative(
                 mContext.getResources().getDimensionPixelSize(
                         R.dimen.status_bar_clock_starting_padding),
