@@ -156,6 +156,8 @@ class SmartisanGlobalActionsLayout extends MultiListLayout {
     private void addRow(View view) {
         LayoutParams params = new LayoutParams(LayoutParams.MATCH_PARENT,
                 LayoutParams.WRAP_CONTENT);
+        params.leftMargin = dp(12);
+        params.rightMargin = dp(12);
         params.bottomMargin = dp(18);
         mRows.addView(view, params);
     }

@@ -63,6 +63,22 @@ public class SmartisanGlobalActionsLayoutTest {
     }
 
     @Test
+    public void allRowsRetainOriginalSideMarginsAfterRefresh() {
+        InstrumentationRegistry.getInstrumentation().runOnMainSync(() -> {
+            SmartisanGlobalActionsLayout panel = panel(3);
+            panel.updateList();
+            int margin = Math.round(12 * mContext.getResources().getDisplayMetrics().density);
+            ViewGroup rows = panel.getListView();
+            for (int i = 0; i < rows.getChildCount(); i++) {
+                ViewGroup.MarginLayoutParams params =
+                        (ViewGroup.MarginLayoutParams) rows.getChildAt(i).getLayoutParams();
+                assertEquals(margin, params.leftMargin);
+                assertEquals(margin, params.rightMargin);
+            }
+        });
+    }
+
+    @Test
     public void submenuCancelReturnsToMainBeforeClosing() {
         InstrumentationRegistry.getInstrumentation().runOnMainSync(() -> {
             SmartisanGlobalActionsLayout panel = panel(3);
