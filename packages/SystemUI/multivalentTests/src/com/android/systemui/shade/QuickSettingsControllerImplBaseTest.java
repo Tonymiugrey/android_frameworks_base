@@ -274,7 +274,8 @@ public class QuickSettingsControllerImplBaseTest extends SysuiTestCase {
                 mCastController,
                 splitShadeStateController,
                 () -> mKosmos.getCommunalTransitionViewModel(),
-                () -> mLargeScreenHeaderHelper
+                () -> mLargeScreenHeaderHelper,
+                mSelectedUserInteractor
         );
         mQsController.init();
 

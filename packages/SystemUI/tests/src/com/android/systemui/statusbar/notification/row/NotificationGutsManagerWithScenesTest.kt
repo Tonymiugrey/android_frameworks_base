@@ -597,7 +597,7 @@ class NotificationGutsManagerWithScenesTest : SysuiTestCase() {
         verify(guts, never()).openControls(anyInt(), anyInt(), anyBoolean(), any<Runnable>())
     }
 
-    private fun createTestNotificationRow(): ExpandableNotificationRow? {
+    private fun createTestNotificationRow(): ExpandableNotificationRow {
         val nb =
             Notification.Builder(mContext, testNotificationChannel.id)
                 .setContentTitle("foo")
@@ -612,8 +612,7 @@ class NotificationGutsManagerWithScenesTest : SysuiTestCase() {
                 .build()
             row
         } catch (e: Exception) {
-            org.junit.Assert.fail()
-            null
+            throw AssertionError("Unable to create notification row", e)
         }
     }
 

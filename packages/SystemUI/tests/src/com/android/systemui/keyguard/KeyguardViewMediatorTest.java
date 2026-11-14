@@ -410,7 +410,7 @@ public class KeyguardViewMediatorTest extends SysuiTestCase {
         // Setup keyguard
         mViewMediator.onSystemReady();
         processAllMessagesAndBgExecutorMessages();
-        mViewMediator.setShowingLocked(true);
+        mViewMediator.setShowingLocked(true, "");
 
         // Request keyguard going away
         when(mKeyguardStateController.isKeyguardGoingAway()).thenReturn(true);
