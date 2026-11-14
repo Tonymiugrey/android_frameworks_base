@@ -868,6 +868,36 @@ public class ExpandableNotificationRow extends ActivatableNotificationView
         return mIsHeadsUp;
     }
 
+    private boolean usesSmartisanNotificationSurface() {
+        return getResources().getBoolean(R.bool.config_smartisanStatusBar)
+                && !isPinned() && !isHeadsUpAnimatingAway();
+    }
+
+    private void refreshSmartisanNotificationBackground() {
+        if (getResources().getBoolean(R.bool.config_smartisanStatusBar)
+                && mBackgroundNormal != null) {
+            initBackground();
+            updateBackgroundTint();
+            requestLayout();
+        }
+    }
+
+    @Override
+    protected int getNotificationBackgroundResource() {
+        if (usesSmartisanNotificationSurface()) {
+            return mOnKeyguard ? R.drawable.smartisan_notification_material_bg_dim
+                    : R.drawable.smartisan_notification_material_bg;
+        }
+        return super.getNotificationBackgroundResource();
+    }
+
+    @Override
+    protected float getNotificationCornerRadius() {
+        return usesSmartisanNotificationSurface()
+                ? getResources().getDimension(R.dimen.smartisan_notification_corner_radius)
+                : super.getNotificationCornerRadius();
+    }
+
     public void setHeadsUp(boolean isHeadsUp) {
         boolean wasAboveShelf = isAboveShelf();
         int intrinsicBefore = getIntrinsicHeight();
@@ -1236,6 +1266,7 @@ public class ExpandableNotificationRow extends ActivatableNotificationView
             setUserExpanded(true);
         }
         setChronometerRunning(mLastChronometerRunning);
+        refreshSmartisanNotificationBackground();
         if (isAboveShelf() != wasAboveShelf) {
             mAboveShelfChangedListener.onAboveShelfStateChanged(!wasAboveShelf);
         }
@@ -1713,6 +1744,9 @@ public class ExpandableNotificationRow extends ActivatableNotificationView
         boolean changed = headsUpAnimatingAway != mHeadsupDisappearRunning;
         mHeadsupDisappearRunning = headsUpAnimatingAway;
         mPrivateLayout.setHeadsUpAnimatingAway(headsUpAnimatingAway);
+        if (changed) {
+            refreshSmartisanNotificationBackground();
+        }
         if (changed && mHeadsUpAnimatingAwayListener != null) {
             mHeadsUpAnimatingAwayListener.accept(headsUpAnimatingAway);
         }
@@ -2889,6 +2923,7 @@ public class ExpandableNotificationRow extends ActivatableNotificationView
             boolean wasAboveShelf = isAboveShelf();
             final boolean wasExpanded = isExpanded();
             mOnKeyguard = onKeyguard;
+            refreshSmartisanNotificationBackground();
             onExpansionChanged(false /* userAction */, wasExpanded);
             if (wasExpanded != isExpanded()) {
                 if (mIsSummaryWithChildren) {

@@ -1,0 +1,10 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Original R2 dimmed notification surface. -->
+<ripple xmlns:android="http://schemas.android.com/apk/res/android">
+    <item>
+        <shape>
+            <solid android:color="@color/smartisan_notification_background_dimmed" />
+            <corners android:radius="@dimen/smartisan_notification_corner_radius" />
+        </shape>
+    </item>
+</ripple>

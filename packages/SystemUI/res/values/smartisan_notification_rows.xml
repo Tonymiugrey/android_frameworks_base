@@ -1,0 +1,7 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <dimen name="smartisan_notification_row_interval">9dp</dimen>
+    <dimen name="smartisan_notification_side_padding">12dp</dimen>
+    <dimen name="smartisan_notification_corner_radius">10dp</dimen>
+    <color name="smartisan_notification_background_dimmed">#ccffffff</color>
+</resources>

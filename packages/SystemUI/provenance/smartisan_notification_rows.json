@@ -1,0 +1,22 @@
+{
+  "source_version": "R2 SOS 8.5.3",
+  "scope": "Ordinary row normal/dimmed surfaces and stack spacing. Android15 pinned/animating-away heads-up uses platform surface and side padding.",
+  "resources": [
+    {
+      "source": "sources/references/analysis/darwin-8.5.3/statusbar-ui-20261114/decoded-complete/res/drawable-xxhdpi/notification_material_bg.9.png",
+      "destination": "res/drawable-xxhdpi/smartisan_notification_material_bg.9.png"
+    },
+    {
+      "source": "sources/references/analysis/darwin-8.5.3/statusbar-ui-20261114/decoded-complete/res/drawable/notification_material_bg_dim.xml",
+      "destination": "res/drawable/smartisan_notification_material_bg_dim.xml",
+      "adaptation": "Project-prefixed dimension/color references; original ripple/shape structure retained."
+    }
+  ],
+  "dimensions": {
+    "notification_divider_height": "9dp",
+    "notification_horizontal_padding": "24dp total, 12dp per side",
+    "notification_round_radius": "10dp",
+    "notification_material_background_dimmed_color": "#ccffffff"
+  },
+  "evidence": "sources/build-state/trident/runs/20261114-notification-rows/"
+}

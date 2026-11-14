@@ -52,6 +52,7 @@ public class NotificationBackgroundView extends View implements Dumpable,
 
     private final boolean mDontModifyCorners;
     private Drawable mBackground;
+    private boolean mUsingSmartisanBackground;
     private int mClipTopAmount;
     private int mClipBottomAmount;
     private int mTintColor;
@@ -236,7 +237,8 @@ public class NotificationBackgroundView extends View implements Dumpable,
      * hover states, pressed states or other similar states is activated.
      */
     private void setStatefulColors() {
-        if (mTintColor != mNormalColor) {
+        if (mTintColor != mNormalColor
+                && getStatefulBackgroundLayer() instanceof GradientDrawable) {
             ColorStateList newColor = ContrastColorUtil.isColorDark(mTintColor)
                     ? mDarkColoredStatefulColors : mLightColoredStatefulColors;
             ((GradientDrawable) getStatefulBackgroundLayer().mutate()).setColor(newColor);
@@ -248,6 +250,11 @@ public class NotificationBackgroundView extends View implements Dumpable,
      * the notion of a background independently of the regular View background..
      */
     public void setCustomBackground(Drawable background) {
+        setCustomBackground(background, false);
+    }
+
+    private void setCustomBackground(Drawable background, boolean smartisan) {
+        mUsingSmartisanBackground = smartisan;
         if (mBackground != null) {
             mBackground.setCallback(null);
             unscheduleDrawable(mBackground);
@@ -268,18 +275,30 @@ public class NotificationBackgroundView extends View implements Dumpable,
 
     public void setCustomBackground(int drawableResId) {
         final Drawable d = mContext.getDrawable(drawableResId);
-        setCustomBackground(d);
+        setCustomBackground(d, drawableResId == R.drawable.smartisan_notification_material_bg
+                || drawableResId == R.drawable.smartisan_notification_material_bg_dim);
     }
 
     private Drawable getBaseBackgroundLayer() {
-        return ((LayerDrawable) mBackground).getDrawable(0);
+        return mBackground instanceof LayerDrawable layers ? layers.getDrawable(0) : mBackground;
     }
 
     private Drawable getStatefulBackgroundLayer() {
-        return ((LayerDrawable) mBackground).getDrawable(1);
+        return mBackground instanceof LayerDrawable layers && layers.getNumberOfLayers() > 1
+                ? layers.getDrawable(1) : null;
     }
 
     public void setTint(int tintColor) {
+        if (mUsingSmartisanBackground) {
+            mTintColor = tintColor;
+            if (tintColor == 0 || tintColor == mNormalColor) {
+                mBackground.clearColorFilter();
+            } else {
+                mBackground.setColorFilter(tintColor, PorterDuff.Mode.SRC_ATOP);
+            }
+            invalidate();
+            return;
+        }
         Drawable baseLayer = getBaseBackgroundLayer();
         baseLayer.mutate().setTintMode(PorterDuff.Mode.SRC_ATOP);
         baseLayer.setTint(tintColor);
@@ -386,14 +405,15 @@ public class NotificationBackgroundView extends View implements Dumpable,
     }
 
     private void updateBackgroundRadii() {
-        if (mDontModifyCorners) {
+        if (mDontModifyCorners || mUsingSmartisanBackground) {
             return;
         }
         if (mBackground instanceof LayerDrawable layerDrawable) {
             int numberOfLayers = layerDrawable.getNumberOfLayers();
             for (int i = 0; i < numberOfLayers; i++) {
-                GradientDrawable gradientDrawable = (GradientDrawable) layerDrawable.getDrawable(i);
-                gradientDrawable.setCornerRadii(mCornerRadii);
+                if (layerDrawable.getDrawable(i) instanceof GradientDrawable gradientDrawable) {
+                    gradientDrawable.setCornerRadii(mCornerRadii);
+                }
             }
             updateFocusOverlayRadii(layerDrawable);
         }
@@ -410,7 +430,9 @@ public class NotificationBackgroundView extends View implements Dumpable,
             // radius is a bit smaller and covers background corners fully
             mFocusOverlayCornerRadii[i] = Math.max(0, mCornerRadii[i] - mFocusOverlayStroke);
         }
-        overlay.setCornerRadii(mFocusOverlayCornerRadii);
+        if (overlay != null) {
+            overlay.setCornerRadii(mFocusOverlayCornerRadii);
+        }
     }
 
     /** Set the current expand animation size. */
@@ -422,9 +444,8 @@ public class NotificationBackgroundView extends View implements Dumpable,
 
     public void setExpandAnimationRunning(boolean running) {
         mExpandAnimationRunning = running;
-        if (mBackground instanceof LayerDrawable) {
-            GradientDrawable gradientDrawable =
-                    (GradientDrawable) ((LayerDrawable) mBackground).getDrawable(0);
+        if (mBackground instanceof LayerDrawable layers
+                && layers.getDrawable(0) instanceof GradientDrawable gradientDrawable) {
             // Speed optimization: disable AA if transfer mode is not SRC_OVER. AA is not easy to
             // spot during animation anyways.
             gradientDrawable.setAntiAlias(!running);

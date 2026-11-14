@@ -175,7 +175,18 @@ public abstract class ActivatableNotificationView extends ExpandableOutlineView 
      * be useful in a configuration change.
      */
     protected void initBackground() {
-        mBackgroundNormal.setCustomBackground(R.drawable.notification_material_bg);
+        mBackgroundNormal.setCustomBackground(getNotificationBackgroundResource());
+        getRoundableState().setMaxRadius(getNotificationCornerRadius());
+    }
+
+    protected int getNotificationBackgroundResource() {
+        return R.drawable.notification_material_bg;
+    }
+
+    protected float getNotificationCornerRadius() {
+        return getResources().getBoolean(R.bool.config_clipNotificationsToOutline)
+                ? getResources().getDimension(R.dimen.notification_shadow_radius)
+                : getResources().getDimensionPixelSize(R.dimen.notification_corner_radius);
     }
 
     protected boolean hideBackground() {

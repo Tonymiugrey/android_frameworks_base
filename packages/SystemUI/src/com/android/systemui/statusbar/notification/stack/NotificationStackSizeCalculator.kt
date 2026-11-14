@@ -433,7 +433,16 @@ constructor(
         maxNotificationsExcludesMedia = NotificationMinimalism.isEnabled
 
         dividerHeight =
-            max(1f, resources.getDimensionPixelSize(R.dimen.notification_divider_height).toFloat())
+            max(
+                1f,
+                resources.getDimensionPixelSize(
+                    if (resources.getBoolean(R.bool.config_smartisanStatusBar)) {
+                        R.dimen.smartisan_notification_row_interval
+                    } else {
+                        R.dimen.notification_divider_height
+                    }
+                ).toFloat(),
+            )
     }
 
     private val NotificationStackScrollLayout.childrenSequence: Sequence<ExpandableView>

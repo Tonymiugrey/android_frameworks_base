@@ -474,6 +474,7 @@ public class NotificationStackScrollLayout
     private int mQsTilePadding;
     private boolean mSkinnyNotifsInLandscape;
     private int mSidePaddings;
+    private int mHeadsUpSidePaddings;
     private final Rect mBackgroundAnimationRect = new Rect();
     private final ArrayList<BiConsumer<Float, Float>> mExpandedHeightListeners = new ArrayList<>();
     private int mHeadsUpInset;
@@ -979,12 +980,15 @@ public class NotificationStackScrollLayout
         mStateAnimator.initView(context);
         mAmbientState.reload(context);
         mPaddingBetweenElements = Math.max(1,
-                res.getDimensionPixelSize(R.dimen.notification_divider_height));
+                res.getDimensionPixelSize(res.getBoolean(R.bool.config_smartisanStatusBar)
+                        ? R.dimen.smartisan_notification_row_interval
+                        : R.dimen.notification_divider_height));
         mMinTopOverScrollToEscape = res.getDimensionPixelSize(
                 R.dimen.min_top_overscroll_to_qs);
         mStatusBarHeight = SystemBarUtils.getStatusBarHeight(mContext);
         mBottomPadding = res.getDimensionPixelSize(R.dimen.notification_panel_padding_bottom);
-        mMinimumPaddings = res.getDimensionPixelSize(R.dimen.notification_side_paddings);
+        mMinimumPaddings = res.getDimensionPixelSize(res.getBoolean(R.bool.config_smartisanStatusBar)
+                ? R.dimen.smartisan_notification_side_padding : R.dimen.notification_side_paddings);
         mQsTilePadding = res.getDimensionPixelOffset(R.dimen.qs_tile_margin_horizontal);
         mSidePaddings = mMinimumPaddings;  // Updated in onMeasure by updateSidePadding()
         mMinInteractionHeight = res.getDimensionPixelSize(
@@ -1003,28 +1007,32 @@ public class NotificationStackScrollLayout
                 + " orientation=" + orientation;
         mLastUpdateSidePaddingElapsedRealtime = SystemClock.elapsedRealtime();
 
+        boolean smartisan = getResources().getBoolean(R.bool.config_smartisanStatusBar);
+        mSidePaddings = smartisan ? mMinimumPaddings
+                : calculateSidePadding(viewWidth, mMinimumPaddings);
+        mHeadsUpSidePaddings = smartisan
+                ? calculateSidePadding(viewWidth, getResources().getDimensionPixelSize(
+                        R.dimen.notification_side_paddings)) : mSidePaddings;
+    }
+
+    private int calculateSidePadding(int viewWidth, int minimumPadding) {
+        final int orientation = getResources().getConfiguration().orientation;
         if (viewWidth == 0) {
             Log.e(TAG, "updateSidePadding: viewWidth is zero");
-            mSidePaddings = mMinimumPaddings;
-            return;
+            return minimumPadding;
         }
-
         if (orientation == Configuration.ORIENTATION_PORTRAIT) {
-            mSidePaddings = mMinimumPaddings;
-            return;
+            return minimumPadding;
         }
-
         if (mShouldUseSplitNotificationShade) {
             if (mSkinnyNotifsInLandscape) {
                 Log.e(TAG, "updateSidePadding: mSkinnyNotifsInLandscape has betrayed us!");
             }
-            mSidePaddings = mMinimumPaddings;
-            return;
+            return minimumPadding;
         }
-
-        final int innerWidth = viewWidth - mMinimumPaddings * 2;
+        final int innerWidth = viewWidth - minimumPadding * 2;
         final int qsTileWidth = (innerWidth - mQsTilePadding * 3) / 4;
-        mSidePaddings = mMinimumPaddings + qsTileWidth + mQsTilePadding;
+        return minimumPadding + qsTileWidth + mQsTilePadding;
     }
 
     void updateCornerRadius() {
@@ -1114,7 +1122,10 @@ public class NotificationStackScrollLayout
             return;
         }
 
-        int childWidthSpec = MeasureSpec.makeMeasureSpec(width - mSidePaddings * 2,
+        int childWidthSpec = MeasureSpec.makeMeasureSpec(Math.max(0, width - mSidePaddings * 2),
+                MeasureSpec.getMode(widthMeasureSpec));
+        int headsUpWidthSpec = MeasureSpec.makeMeasureSpec(
+                Math.max(0, width - mHeadsUpSidePaddings * 2),
                 MeasureSpec.getMode(widthMeasureSpec));
         // Don't constrain the height of the children so we know how big they'd like to be
         int childHeightSpec = MeasureSpec.makeMeasureSpec(MeasureSpec.getSize(heightMeasureSpec),
@@ -1124,7 +1135,10 @@ public class NotificationStackScrollLayout
         // correctly as they are used to calculate how many we can fit on the screen.
         final int size = getChildCount();
         for (int i = 0; i < size; i++) {
-            measureChild(getChildAt(i), childWidthSpec, childHeightSpec);
+            View child = getChildAt(i);
+            boolean floatingHeadsUp = child instanceof ExpandableNotificationRow row
+                    && (row.isPinned() || row.isHeadsUpAnimatingAway());
+            measureChild(child, floatingHeadsUp ? headsUpWidthSpec : childWidthSpec, childHeightSpec);
         }
         if (SceneContainerFlag.isEnabled()) {
             setMaxLayoutHeight(getMeasuredHeight());
