@@ -47,6 +47,16 @@ public class NotificationMediaTemplateViewWrapper extends NotificationTemplateVi
     }
 
     @Override
+    public void updateExpandability(boolean expandable, View.OnClickListener onClickListener,
+            boolean requestLayout) {
+        super.updateExpandability(expandable, onClickListener, requestLayout);
+        if (mActions != null && "media".equals(mView.getTag())
+                && mView.getTag(com.android.internal.R.id.smartisan_notification_template) != null) {
+            mActions.setVisibility(expandable ? View.GONE : View.VISIBLE);
+        }
+    }
+
+    @Override
     protected void updateTransformedTypes() {
         // This also clears the existing types
         super.updateTransformedTypes();

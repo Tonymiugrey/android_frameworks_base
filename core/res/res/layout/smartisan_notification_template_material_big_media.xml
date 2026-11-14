@@ -1,0 +1,34 @@
+<?xml version="1.0" encoding="utf-8"?>
+<FrameLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    android:id="@id/status_bar_latest_event_content" android:tag="bigMediaNarrow"
+    android:layout_width="match_parent" android:layout_height="wrap_content">
+    <LinearLayout android:id="@id/notification_action_list_margin_target"
+        android:orientation="vertical" android:layout_width="match_parent"
+        android:layout_height="wrap_content" android:layout_marginBottom="40dp">
+        <FrameLayout android:layout_width="match_parent" android:layout_height="wrap_content">
+            <include layout="@layout/smartisan_notification_template_header" />
+            <LinearLayout android:id="@id/notification_main_column" android:orientation="vertical"
+                android:layout_width="match_parent" android:layout_height="wrap_content"
+                android:layout_marginStart="60dp" android:layout_marginTop="30.8dp"
+                android:layout_marginEnd="12dp" android:layout_marginBottom="10dp">
+                <include layout="@layout/smartisan_notification_template_part_line2" />
+                <include layout="@layout/smartisan_notification_template_part_line3" />
+            </LinearLayout>
+        </FrameLayout>
+    </LinearLayout>
+    <FrameLayout android:layout_width="match_parent" android:layout_height="wrap_content"
+        android:layout_gravity="bottom">
+        <View android:layout_width="match_parent" android:layout_height="2px"
+            android:background="#14000000" />
+        <LinearLayout android:id="@id/media_actions" android:layout_width="match_parent"
+            android:layout_height="wrap_content" android:orientation="horizontal"
+            android:layoutDirection="ltr" android:layout_marginStart="36dp"
+            android:layout_marginEnd="36dp">
+            <include android:id="@id/action0" layout="@layout/smartisan_notification_material_media_action" />
+            <include android:id="@id/action1" layout="@layout/smartisan_notification_material_media_action" />
+            <include android:id="@id/action2" layout="@layout/smartisan_notification_material_media_action" />
+            <include android:id="@id/action3" layout="@layout/smartisan_notification_material_media_action" />
+            <include android:id="@id/action4" layout="@layout/smartisan_notification_material_media_action" />
+        </LinearLayout>
+    </FrameLayout>
+</FrameLayout>

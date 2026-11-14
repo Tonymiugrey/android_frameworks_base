@@ -819,7 +819,9 @@ public class Notification implements Parcelable
                 || layoutId == R.layout.smartisan_notification_template_material_big_base
                 || layoutId == R.layout.smartisan_notification_template_material_big_text
                 || layoutId == R.layout.smartisan_notification_template_material_inbox
-                || layoutId == R.layout.smartisan_notification_template_material_big_picture) {
+                || layoutId == R.layout.smartisan_notification_template_material_big_picture
+                || layoutId == R.layout.smartisan_notification_template_material_media
+                || layoutId == R.layout.smartisan_notification_template_material_big_media) {
             return true;
         }
         if (Flags.notificationsRedesignTemplates()) {
@@ -6027,7 +6029,8 @@ public class Notification implements Parcelable
                     && p.mViewType != StandardTemplateParams.VIEW_TYPE_EXPANDED)
                     || (mStyle != null && mStyle.getClass() != BigTextStyle.class
                     && mStyle.getClass() != InboxStyle.class
-                    && mStyle.getClass() != BigPictureStyle.class)
+                    && mStyle.getClass() != BigPictureStyle.class
+                    && mStyle.getClass() != MediaStyle.class)
                     || !mContext.getResources().getBoolean(
                             R.bool.config_smartisanNotificationTemplatesEnabled)) {
                 return 0;
@@ -6047,12 +6050,21 @@ public class Notification implements Parcelable
             if (resId == getBigPictureLayoutResource()) {
                 return R.layout.smartisan_notification_template_material_big_picture;
             }
+            if (resId == getCollapsedMediaLayoutResource()) {
+                return R.layout.smartisan_notification_template_material_media;
+            }
+            if (resId == getExpandedMediaLayoutResource()) {
+                return R.layout.smartisan_notification_template_material_big_media;
+            }
             return 0;
         }
 
         private RemoteViews applySmartisanTemplate(int layoutId, StandardTemplateParams p,
                 TemplateBindResult result) {
             RemoteViews views = new BuilderRemoteViews(mContext.getApplicationInfo(), layoutId);
+            if (mStyle instanceof MediaStyle) {
+                p.hideTime(false).hideSubText(false);
+            }
             if (result != null) {
                 // The primary artwork sits in the SOS header, outside the body text column.
                 result.setRightIconState(false, 0, 0, 0, 0);
@@ -6152,7 +6164,8 @@ public class Notification implements Parcelable
             }
             Icon icon = largeIcon != null ? largeIcon : smallIcon;
             int appIcon = mContext.getApplicationInfo().icon;
-            if (appIcon != 0 && !SMARTISAN_NOTIFICATION_ICON_PACKAGES.contains(
+            if (!(mStyle instanceof MediaStyle) && appIcon != 0
+                    && !SMARTISAN_NOTIFICATION_ICON_PACKAGES.contains(
                     mContext.getPackageName())) {
                 icon = Icon.createWithResource(mContext, appIcon);
             }
@@ -10753,7 +10766,8 @@ public class Notification implements Parcelable
 
             // If the action buttons should not be tinted, then just use the default
             // notification color. Otherwise, just use the passed-in color.
-            int tintColor = mBuilder.getStandardActionColor(p);
+            int tintColor = p.mSmartisanTemplate ? 0xa3202124
+                    : mBuilder.getStandardActionColor(p);
 
             container.setDrawableTint(buttonId, false, tintColor,
                     PorterDuff.Mode.SRC_ATOP);
@@ -10800,6 +10814,12 @@ public class Notification implements Parcelable
                 } else {
                     template.setViewVisibility(MEDIA_BUTTON_IDS[i], View.GONE);
                 }
+            }
+            if (p.mSmartisanTemplate) {
+                template.setViewLayoutMargin(R.id.notification_header_line,
+                        RemoteViews.MARGIN_END, 172f, TypedValue.COMPLEX_UNIT_DIP);
+                template.setViewLayoutMargin(R.id.notification_main_column,
+                        RemoteViews.MARGIN_END, 172f, TypedValue.COMPLEX_UNIT_DIP);
             }
             // Prevent a swooping expand animation when there are no actions
             boolean hasActions = numActionsToShow != 0;

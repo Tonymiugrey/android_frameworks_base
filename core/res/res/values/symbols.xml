@@ -5911,6 +5911,8 @@
   <java-symbol type="bool" name="config_smartisanStatusBarScrollToTopEnabled" />
   <java-symbol type="bool" name="config_smartisanNotificationTemplatesEnabled" />
   <java-symbol type="layout" name="smartisan_notification_template_material_base" />
+  <java-symbol type="layout" name="smartisan_notification_template_material_media" />
+  <java-symbol type="layout" name="smartisan_notification_template_material_big_media" />
   <java-symbol type="id" name="smartisan_notification_template" />
   <java-symbol type="id" name="notification_header_line" />
   <java-symbol type="id" name="info" />

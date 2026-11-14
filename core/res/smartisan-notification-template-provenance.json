@@ -6,10 +6,11 @@
     "android.app.NotificationSmtEx$BuilderSmtEx",
     "android.app.NotificationSmtBase",
     "android.app.Notification$BigTextStyle",
-    "com.android.internal.widget.SmartisanosNotificationActionListLayout"
+    "com.android.internal.widget.SmartisanosNotificationActionListLayout",
+    "android.app.Notification$MediaStyle"
   ],
   "dex_evidence": "sources/references/analysis/darwin-8.5.3/notification-content-20261114/independent/",
-  "scope": "Ordinary and BigText/Inbox/BigPicture collapsed and expanded templates. Messaging, media, call, public and custom templates remain pending.",
+  "scope": "Ordinary, BigText/Inbox/BigPicture and MediaStyle collapsed and expanded templates. Messaging, call, public and custom templates remain pending.",
   "official_values": {
     "header_height_dp": 60,
     "primary_icon_dp": 36,
@@ -64,7 +65,7 @@
   ],
   "runtime_validation": "Requires matched framework/SystemUI on device. Existing phone framework does not execute these new Builder methods.",
   "indeterminate_animation": "Original eight repeat-tiled bitmap frames, total 400ms loop; native indeterminate tint explicitly cleared.",
-  "tests": "Four SmartisanNotificationTemplateTest methods cover expanded content, body reapply, action geometry/RTL/visibility/emphasis/Button-only contract, and BigText heads-up isolation. Device execution requires paired framework.",
+  "tests": "Five SmartisanNotificationTemplateTest methods including MediaStyle geometry, artwork, tint and heads-up isolation. Device execution requires paired framework.",
   "action_list_evidence": "sources/references/analysis/darwin-8.5.3/notification-content-20261114/original-action-list/action-list.dexdump.txt and original Builder.generateActionButton non-emphasized tint branch",
   "action_geometry": {
     "height_dp": 48,
@@ -75,5 +76,18 @@
     "tombstone_text_color": "default #ff555555 with app-color tint uses the same contrast result",
     "tombstone_alpha": 0.5,
     "cell_width": "floor((availableWidth - 2 * (visibleCount - 1)) / visibleCount)"
+  },
+  "media": {
+    "compact_end_margin_dp": 172,
+    "expanded_height_dp": 100,
+    "action_width_dp": 36,
+    "action_height_dp": 48,
+    "action_left_margin_dp": 12,
+    "action_tint": "#a3202124",
+    "divider_pixels": 2,
+    "expandable_compact": "Original media wrapper hides compact actions when expandable",
+    "evidence": "notification-content-20261114/original-media-style/media-style.dexdump.txt and original-media-wrapper/media-wrapper.dexdump.txt",
+    "adaptation": "Shared modern header and binding IDs retained. Current QS MediaHost provides the actual media output selector. Exact MediaStyle mapping excludes decorated custom style and heads-up generation.",
+    "compact_time_and_subtext": "Preserved independently of compact action count, matching original reset params"
   }
 }

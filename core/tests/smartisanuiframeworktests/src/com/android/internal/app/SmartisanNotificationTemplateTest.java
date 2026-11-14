@@ -210,4 +210,67 @@ public class SmartisanNotificationTemplateTest {
         assertEquals(R.layout.smartisan_notification_template_material_big_text,
                 nativeBuilder.createBigContentView().getLayoutId());
     }
+
+    @Test
+    @UiThreadTest
+    public void mediaTemplatesPreserveArtworkControlsAndHeadsUpBoundary() {
+        Context context = context(true);
+        Bitmap artwork = Bitmap.createBitmap(36, 36, Bitmap.Config.ARGB_8888);
+        artwork.eraseColor(android.graphics.Color.RED);
+        Notification.Builder nativeBuilder = new Notification.Builder(context, "media-test")
+                .setSmallIcon(android.R.drawable.ic_dialog_info)
+                .setLargeIcon(artwork)
+                .setContentTitle("歌曲标题")
+                .setContentText("艺术家")
+                .setStyle(new Notification.MediaStyle().setShowActionsInCompactView(0));
+        for (int index = 0; index < 5; index++) {
+            nativeBuilder.addAction(new Notification.Action.Builder(
+                    android.graphics.drawable.Icon.createWithResource(context,
+                            android.R.drawable.ic_media_play), "播放", null).build());
+        }
+        RemoteViews compactViews = nativeBuilder.createContentView();
+        assertEquals(R.layout.smartisan_notification_template_material_media,
+                compactViews.getLayoutId());
+        View compact = inflate(compactViews, context);
+        assertEquals("media", compact.getTag());
+        assertEquals(View.VISIBLE, compact.findViewById(R.id.action0).getVisibility());
+        assertEquals(View.GONE, compact.findViewById(R.id.action1).getVisibility());
+        float density = context.getResources().getDisplayMetrics().density;
+        assertEquals(Math.round(172f * density),
+                ((android.view.ViewGroup.MarginLayoutParams) compact.findViewById(
+                        R.id.notification_main_column).getLayoutParams()).getMarginEnd());
+        android.graphics.drawable.Drawable cover = ((android.widget.ImageView)
+                compact.findViewById(R.id.icon)).getDrawable();
+        assertTrue(cover instanceof android.graphics.drawable.BitmapDrawable);
+        assertEquals(android.graphics.Color.RED,
+                ((android.graphics.drawable.BitmapDrawable) cover).getBitmap().getPixel(18, 18));
+        nativeBuilder.setShowWhen(true).setWhen(1700000000000L).setSubText("专辑信息")
+                .setStyle(new Notification.MediaStyle().setShowActionsInCompactView(0, 1, 2));
+        View multipleActions = inflate(nativeBuilder.createContentView(), context);
+        assertEquals(View.VISIBLE, multipleActions.findViewById(R.id.time).getVisibility());
+        assertEquals("艺术家", ((TextView) multipleActions.findViewById(R.id.text2))
+                .getText().toString());
+        assertEquals("专辑信息", ((TextView) multipleActions.findViewById(R.id.text))
+                .getText().toString());
+        nativeBuilder.setSubText(null);
+        View expanded = inflate(nativeBuilder.createBigContentView(), context);
+        assertEquals("bigMediaNarrow", expanded.getTag());
+        assertEquals(Math.round(100f * density), expanded.getMeasuredHeight());
+        View lastAction = expanded.findViewById(R.id.action4);
+        assertEquals(View.VISIBLE, lastAction.getVisibility());
+        assertEquals(Math.round(36f * density), lastAction.getMeasuredWidth());
+        assertEquals(Math.round(48f * density), lastAction.getMeasuredHeight());
+        android.graphics.ColorFilter filter = ((android.widget.ImageView) lastAction)
+                .getDrawable().getColorFilter();
+        assertTrue(filter instanceof android.graphics.PorterDuffColorFilter);
+        assertEquals(0xa3202124, ((android.graphics.PorterDuffColorFilter) filter).getColor());
+        Notification.Builder platform = new Notification.Builder(context(false), "media-test")
+                .setSmallIcon(android.R.drawable.ic_dialog_info)
+                .setStyle(new Notification.MediaStyle());
+        assertTrue(platform.createContentView().getLayoutId()
+                != R.layout.smartisan_notification_template_material_media);
+        assertEquals(platform.createHeadsUpContentView().getLayoutId(),
+                nativeBuilder.createHeadsUpContentView().getLayoutId());
+    }
+
 }
