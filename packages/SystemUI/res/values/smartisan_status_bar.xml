@@ -1,5 +1,7 @@
 <?xml version="1.0" encoding="utf-8"?>
 <!-- Original R2 SOS 8.5.3 status-bar clock configuration. -->
 <resources>
+    <!-- Products with a central notch use the original left-hand clock region. -->
+    <bool name="config_smartisanStatusBarCenterClock">true</bool>
     <dimen name="smartisan_status_bar_clock_size">14.0sp</dimen>
 </resources>

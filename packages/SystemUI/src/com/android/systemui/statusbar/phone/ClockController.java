@@ -69,6 +69,8 @@ public class ClockController {
                     mClockPosition = LineageSettings.System.getInt(mContext.getContentResolver(),
                             LineageSettings.System.STATUS_BAR_CLOCK,
                             mContext.getResources().getBoolean(R.bool.config_smartisanStatusBar)
+                                    && mContext.getResources().getBoolean(
+                                            R.bool.config_smartisanStatusBarCenterClock)
                                     ? CLOCK_POSITION_CENTER : CLOCK_POSITION_LEFT);
                 }
                 updateActiveClock();
@@ -86,6 +88,11 @@ public class ClockController {
             case CLOCK_POSITION_RIGHT:
                 return mRightClock;
             case CLOCK_POSITION_CENTER:
+                if (mContext.getResources().getBoolean(R.bool.config_smartisanStatusBar)
+                        && !mContext.getResources().getBoolean(
+                                R.bool.config_smartisanStatusBarCenterClock)) {
+                    return mLeftClock;
+                }
                 return mCenterClock;
             case CLOCK_POSITION_LEFT:
             default:
