@@ -17,6 +17,7 @@
 package com.android.systemui.media.controls.ui.view
 
 import android.content.res.ColorStateList
+import android.graphics.Color
 import android.util.Log
 import android.view.View
 import android.view.ViewGroup
@@ -45,6 +46,7 @@ class GutsViewHolder constructor(itemView: View) {
 
     private var isDismissible: Boolean = true
     var colorScheme: ColorScheme? = null
+    var useSmartisanColors: Boolean = false
 
     /** Marquees the main text of the guts menu. */
     fun marquee(start: Boolean, delay: Long, tag: String) {
@@ -61,15 +63,29 @@ class GutsViewHolder constructor(itemView: View) {
         if (isDismissible == dismissible) return
 
         isDismissible = dismissible
-        colorScheme?.let { setColors(it) }
+        if (useSmartisanColors) {
+            setSmartisanColors()
+        } else {
+            colorScheme?.let { setColors(it) }
+        }
     }
 
     /** Sets the right colors on all the guts views based on the given [ColorScheme]. */
     fun setColors(scheme: ColorScheme) {
         colorScheme = scheme
+        if (useSmartisanColors) {
+            setSmartisanColors()
+            return
+        }
         setSurfaceColor(surfaceFromScheme(scheme))
         setTextPrimaryColor(textPrimaryFromScheme(scheme))
         setAccentPrimaryColor(accentPrimaryFromScheme(scheme))
+    }
+
+    private fun setSmartisanColors() {
+        setSurfaceColor(Color.WHITE)
+        setTextPrimaryColor(0x99000000.toInt())
+        setAccentPrimaryColor(0x99000000.toInt())
     }
 
     /** Sets the surface color on all guts views that use it. */

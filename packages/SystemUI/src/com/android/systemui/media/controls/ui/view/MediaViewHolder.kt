@@ -75,6 +75,10 @@ class MediaViewHolder constructor(itemView: View) {
 
     val actionsTopBarrier = itemView.requireViewById<Barrier>(R.id.media_action_barrier_top)
 
+    init {
+        SmartisanMediaPlayerStyle.initialize(this)
+    }
+
     fun getAction(id: Int): ImageButton {
         return when (id) {
             R.id.actionPlayPause -> actionPlayPause
@@ -125,6 +129,7 @@ class MediaViewHolder constructor(itemView: View) {
                 R.id.icon,
                 R.id.app_name,
                 R.id.header_title,
+                R.id.smartisan_media_divider,
                 R.id.header_artist,
                 R.id.media_explicit_indicator,
                 R.id.media_seamless,

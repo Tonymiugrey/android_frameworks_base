@@ -40,6 +40,7 @@ import com.android.systemui.media.controls.ui.binder.MediaControlViewBinder
 import com.android.systemui.media.controls.ui.binder.MediaRecommendationsViewBinder
 import com.android.systemui.media.controls.ui.binder.SeekBarObserver
 import com.android.systemui.media.controls.ui.controller.MediaCarouselController.Companion.calculateAlpha
+import com.android.systemui.media.controls.ui.view.SmartisanMediaPlayerStyle
 import com.android.systemui.media.controls.ui.view.GutsViewHolder
 import com.android.systemui.media.controls.ui.view.MediaHostState
 import com.android.systemui.media.controls.ui.view.MediaViewHolder
@@ -447,6 +448,9 @@ constructor(
         val squishedViewState = viewState.copy()
         val squishedHeight = (squishedViewState.measureHeight * squishFraction).toInt()
         squishedViewState.height = squishedHeight
+        if (type == TYPE.PLAYER && SmartisanMediaPlayerStyle.isEnabled(context)) {
+            return squishedViewState
+        }
         // We are not overriding the squishedViewStates height but only the children to avoid
         // them remeasuring the whole view. Instead it just remains as the original size
         MediaViewHolder.backgroundIds.forEach { id ->
@@ -609,6 +613,10 @@ constructor(
                     TransitionViewState(),
                 )
 
+            if (type == TYPE.PLAYER) {
+                SmartisanMediaPlayerStyle.apply(context, result, state.expansion == 1.0f,
+                    isGutsVisible)
+            }
             setGutsViewState(result)
             // We don't want to cache interpolated or null states as this could quickly fill up
             // our cache. We only cache the start and the end states since the interpolation
@@ -969,6 +977,9 @@ constructor(
         outState: TransitionViewState,
     ): TransitionViewState? {
         var result = viewState?.copy(outState) ?: return null
+        if (type == TYPE.PLAYER && !isGutsVisible && SmartisanMediaPlayerStyle.isEnabled(context)) {
+            return result
+        }
         val state = mediaHostStatesManager.mediaHostStates[location]
         val overrideSize = mediaHostStatesManager.carouselSizes[location]
         var overridden = false
@@ -1035,6 +1046,9 @@ constructor(
                 TransitionViewState(),
             )
         result?.let {
+            if (type == TYPE.PLAYER) {
+                SmartisanMediaPlayerStyle.apply(context, it, state.expansion > 0f, isGutsVisible)
+            }
             // And then ensure the guts visibility is set correctly
             setGutsViewState(it)
         }

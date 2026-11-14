@@ -107,6 +107,7 @@ import com.android.systemui.media.controls.ui.animation.ColorSchemeTransition;
 import com.android.systemui.media.controls.ui.animation.MediaColorSchemesKt;
 import com.android.systemui.media.controls.ui.animation.MetadataAnimationHandler;
 import com.android.systemui.media.controls.ui.binder.SeekBarObserver;
+import com.android.systemui.media.controls.ui.view.SmartisanMediaPlayerStyle;
 import com.android.systemui.media.controls.ui.view.GutsViewHolder;
 import com.android.systemui.media.controls.ui.view.MediaViewHolder;
 import com.android.systemui.media.controls.ui.view.RecommendationViewHolder;
@@ -906,16 +907,27 @@ public class MediaControlPanel {
         int width = mMediaViewHolder.getAlbumView().getMeasuredWidth();
         int height = mMediaViewHolder.getAlbumView().getMeasuredHeight();
 
-        final int finalWidth = width;
-        final int finalHeight = height;
+        final boolean smartisan = SmartisanMediaPlayerStyle.isEnabled(mContext);
+        final int finalWidth = smartisan ? SmartisanMediaPlayerStyle.artworkSize(mContext) : width;
+        final int finalHeight = smartisan ? finalWidth : height;
         mBackgroundExecutor.execute(() -> {
             // Album art
             ColorScheme mutableColorScheme = null;
             Drawable artwork;
             boolean isArtworkBound;
             Icon artworkIcon = data.getArtwork();
-            WallpaperColors wallpaperColors = getWallpaperColor(artworkIcon);
-            if (wallpaperColors != null) {
+            WallpaperColors wallpaperColors = smartisan ? null : getWallpaperColor(artworkIcon);
+            if (smartisan) {
+                artwork = artworkIcon == null ? null : artworkIcon.loadDrawable(mContext);
+                isArtworkBound = artwork != null;
+                if (artwork == null) {
+                    try {
+                        artwork = mContext.getPackageManager().getApplicationIcon(data.getPackageName());
+                    } catch (PackageManager.NameNotFoundException e) {
+                        artwork = new ColorDrawable(Color.TRANSPARENT);
+                    }
+                }
+            } else if (wallpaperColors != null) {
                 mutableColorScheme = new ColorScheme(wallpaperColors, true, Style.CONTENT);
                 artwork = addGradientToPlayerAlbum(artworkIcon, mutableColorScheme, finalWidth,
                         finalHeight);
@@ -935,6 +947,7 @@ public class MediaControlPanel {
             }
 
             final ColorScheme colorScheme = mutableColorScheme;
+            final Drawable boundArtwork = artwork;
             mMainExecutor.execute(() -> {
                 // Cancel the request if a later one arrived first
                 if (reqId < mArtworkBoundId) {
@@ -949,16 +962,16 @@ public class MediaControlPanel {
                 // Bind the album view to the artwork or a transition drawable
                 ImageView albumView = mMediaViewHolder.getAlbumView();
                 albumView.setPadding(0, 0, 0, 0);
-                if (updateBackground || colorSchemeChanged
+                if (smartisan || updateBackground || colorSchemeChanged
                         || (!mIsArtworkBound && isArtworkBound)) {
-                    if (mPrevArtwork == null) {
-                        albumView.setImageDrawable(artwork);
+                    if (smartisan || mPrevArtwork == null) {
+                        albumView.setImageDrawable(boundArtwork);
                     } else {
                         // Since we throw away the last transition, this'll pop if you backgrounds
                         // are cycled too fast (or the correct background arrives very soon after
                         // the metadata changes).
                         TransitionDrawable transitionDrawable = new TransitionDrawable(
-                                new Drawable[]{mPrevArtwork, artwork});
+                                new Drawable[]{mPrevArtwork, boundArtwork});
 
                         scaleTransitionDrawableLayer(transitionDrawable, 0, finalWidth,
                                 finalHeight);
@@ -971,7 +984,7 @@ public class MediaControlPanel {
                         albumView.setImageDrawable(transitionDrawable);
                         transitionDrawable.startTransition(isArtworkBound ? 333 : 80);
                     }
-                    mPrevArtwork = artwork;
+                    mPrevArtwork = boundArtwork;
                     mIsArtworkBound = isArtworkBound;
                 }
 
@@ -1258,7 +1271,8 @@ public class MediaControlPanel {
             button.setImageDrawable(icon);
             button.setContentDescription(mediaAction.getContentDescription());
             final Drawable bgDrawable = mediaAction.getBackground();
-            button.setBackground(bgDrawable);
+            button.setBackground(SmartisanMediaPlayerStyle.isEnabled(button.getContext())
+                    ? null : bgDrawable);
 
             Runnable action = mediaAction.getAction();
             if (action == null) {

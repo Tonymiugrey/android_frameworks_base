@@ -28,6 +28,7 @@ import com.android.internal.R
 import com.android.internal.annotations.VisibleForTesting
 import com.android.settingslib.Utils
 import com.android.systemui.media.controls.ui.view.MediaViewHolder
+import com.android.systemui.media.controls.ui.view.SmartisanMediaPlayerStyle
 import com.android.systemui.monet.ColorScheme
 import com.android.systemui.surfaceeffects.loadingeffect.LoadingEffect
 import com.android.systemui.surfaceeffects.ripple.MultiRippleController
@@ -119,24 +120,32 @@ internal constructor(
         turbulenceNoiseController,
         ::AnimatingColorTransition
     )
+    private val smartisan = SmartisanMediaPlayerStyle.isEnabled(context)
+    private val transitionFactory: AnimatingColorTransitionFactory = { default, extract, apply ->
+        animatingColorTransitionFactory(default, { scheme ->
+            if (smartisan) default else extract(scheme)
+        }, apply)
+    }
     var loadingEffect: LoadingEffect? = null
 
-    val bgColor = context.getColor(com.google.android.material.R.color.material_dynamic_neutral20)
+    val bgColor = if (smartisan) android.graphics.Color.WHITE else
+        context.getColor(com.google.android.material.R.color.material_dynamic_neutral20)
     val surfaceColor =
-        animatingColorTransitionFactory(bgColor, ::surfaceFromScheme) { surfaceColor ->
+        transitionFactory(bgColor, ::surfaceFromScheme) { surfaceColor ->
             val colorList = ColorStateList.valueOf(surfaceColor)
-            mediaViewHolder.seamlessIcon.imageTintList = colorList
-            mediaViewHolder.seamlessText.setTextColor(surfaceColor)
-            mediaViewHolder.albumView.backgroundTintList = colorList
+            mediaViewHolder.seamlessIcon.imageTintList = if (smartisan)
+                ColorStateList.valueOf(0xa3202124.toInt()) else colorList
+            mediaViewHolder.seamlessText.setTextColor(if (smartisan) 0x99000000.toInt() else surfaceColor)
+            mediaViewHolder.albumView.backgroundTintList = if (smartisan) null else colorList
             mediaViewHolder.gutsViewHolder.setSurfaceColor(surfaceColor)
         }
     val accentPrimary =
-        animatingColorTransitionFactory(
+        transitionFactory(
             loadDefaultColor(R.attr.textColorPrimary),
             ::accentPrimaryFromScheme
         ) { accentPrimary ->
             val accentColorList = ColorStateList.valueOf(accentPrimary)
-            mediaViewHolder.actionPlayPause.backgroundTintList = accentColorList
+            mediaViewHolder.actionPlayPause.backgroundTintList = if (smartisan) null else accentColorList
             mediaViewHolder.gutsViewHolder.setAccentPrimaryColor(accentPrimary)
             multiRippleController.updateColor(accentPrimary)
             turbulenceNoiseController.updateNoiseColor(accentPrimary)
@@ -144,7 +153,7 @@ internal constructor(
         }
 
     val accentSecondary =
-        animatingColorTransitionFactory(
+        transitionFactory(
             loadDefaultColor(R.attr.textColorPrimary),
             ::accentSecondaryFromScheme
         ) { accentSecondary ->
@@ -156,7 +165,7 @@ internal constructor(
         }
 
     val colorSeamless =
-        animatingColorTransitionFactory(
+        transitionFactory(
             loadDefaultColor(R.attr.textColorPrimary),
             { colorScheme: ColorScheme ->
                 // A1-100 dark in dark theme, A1-200 in light theme
@@ -169,17 +178,18 @@ internal constructor(
             },
             { seamlessColor: Int ->
                 val accentColorList = ColorStateList.valueOf(seamlessColor)
-                mediaViewHolder.seamlessButton.backgroundTintList = accentColorList
+                mediaViewHolder.seamlessButton.backgroundTintList = if (smartisan) null else accentColorList
             }
         )
 
     val textPrimary =
-        animatingColorTransitionFactory(
+        transitionFactory(
             loadDefaultColor(R.attr.textColorPrimary),
             ::textPrimaryFromScheme
         ) { textPrimary ->
             mediaViewHolder.titleText.setTextColor(textPrimary)
-            val textColorList = ColorStateList.valueOf(textPrimary)
+            val textColorList = ColorStateList.valueOf(
+                if (smartisan) 0xa3202124.toInt() else textPrimary)
             mediaViewHolder.seekBar.thumb.setTintList(textColorList)
             mediaViewHolder.seekBar.progressTintList = textColorList
             mediaViewHolder.scrubbingElapsedTimeView.setTextColor(textColorList)
@@ -191,16 +201,16 @@ internal constructor(
         }
 
     val textPrimaryInverse =
-        animatingColorTransitionFactory(
+        transitionFactory(
             loadDefaultColor(R.attr.textColorPrimaryInverse),
             ::textPrimaryInverseFromScheme
         ) { textPrimaryInverse ->
             mediaViewHolder.actionPlayPause.imageTintList =
-                ColorStateList.valueOf(textPrimaryInverse)
+                ColorStateList.valueOf(if (smartisan) 0xa3202124.toInt() else textPrimaryInverse)
         }
 
     val textSecondary =
-        animatingColorTransitionFactory(
+        transitionFactory(
             loadDefaultColor(R.attr.textColorSecondary),
             ::textSecondaryFromScheme
         ) { textSecondary ->
@@ -208,7 +218,7 @@ internal constructor(
         }
 
     val textTertiary =
-        animatingColorTransitionFactory(
+        transitionFactory(
             loadDefaultColor(R.attr.textColorTertiary),
             ::textTertiaryFromScheme
         ) { textTertiary ->
@@ -229,6 +239,13 @@ internal constructor(
         )
 
     private fun loadDefaultColor(id: Int): Int {
+        if (smartisan) {
+            return when (id) {
+                R.attr.textColorSecondary -> 0xff9a9a9a.toInt()
+                R.attr.textColorTertiary -> 0x33000000
+                else -> 0x99000000.toInt()
+            }
+        }
         return Utils.getColorAttr(context, id).defaultColor
     }
 

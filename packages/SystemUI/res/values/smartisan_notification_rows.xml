@@ -5,4 +5,5 @@
     <dimen name="smartisan_notification_corner_radius">10dp</dimen>
     <color name="smartisan_notification_background_dimmed">#ccffffff</color>
     <dimen name="smartisan_notification_max_height">373dp</dimen>
+    <item type="id" name="smartisan_media_divider" />
 </resources>

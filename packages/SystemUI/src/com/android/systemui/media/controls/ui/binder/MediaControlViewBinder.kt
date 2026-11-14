@@ -45,6 +45,7 @@ import com.android.systemui.media.controls.ui.animation.AnimationBindHandler
 import com.android.systemui.media.controls.ui.animation.ColorSchemeTransition
 import com.android.systemui.media.controls.ui.controller.MediaViewController
 import com.android.systemui.media.controls.ui.util.MediaArtworkHelper
+import com.android.systemui.media.controls.ui.view.SmartisanMediaPlayerStyle
 import com.android.systemui.media.controls.ui.view.MediaViewHolder
 import com.android.systemui.media.controls.ui.viewmodel.MediaActionViewModel
 import com.android.systemui.media.controls.ui.viewmodel.MediaControlViewModel
@@ -341,7 +342,8 @@ object MediaControlViewBinder {
         falsingManager: FalsingManager,
     ) {
         button.setImageDrawable(actionViewModel.icon)
-        button.background = actionViewModel.background
+        button.background = if (SmartisanMediaPlayerStyle.isEnabled(button.context)) null
+            else actionViewModel.background
         button.contentDescription = actionViewModel.contentDescription
         button.isEnabled = actionViewModel.isEnabled
         if (actionViewModel.isEnabled) {
@@ -420,17 +422,20 @@ object MediaControlViewBinder {
             viewController.isArtworkBound = false
         }
         // Capture width & height from views in foreground for artwork scaling in background
-        val width = viewController.widthInSceneContainerPx
-        val height = viewController.heightInSceneContainerPx
+        val smartisan = SmartisanMediaPlayerStyle.isEnabled(viewHolder.player.context)
+        val width = if (smartisan) SmartisanMediaPlayerStyle.artworkSize(viewHolder.player.context)
+            else viewController.widthInSceneContainerPx
+        val height = if (smartisan) width else viewController.heightInSceneContainerPx
         withContext(backgroundDispatcher) {
             val wallpaperColors =
-                MediaArtworkHelper.getWallpaperColor(
+                if (smartisan) null else MediaArtworkHelper.getWallpaperColor(
                     viewHolder.albumView.context,
                     backgroundDispatcher,
                     viewModel.backgroundCover,
                     TAG,
                 )
-            val isArtworkBound = wallpaperColors != null
+            val isArtworkBound = if (smartisan) viewModel.backgroundCover != null
+                else wallpaperColors != null
             val scheme =
                 wallpaperColors?.let { ColorScheme(it, true, Style.CONTENT) }
                     ?: let {
@@ -441,7 +446,10 @@ object MediaControlViewBinder {
                         }
                     }
             val artwork =
-                wallpaperColors?.let {
+                if (smartisan) viewModel.backgroundCover?.loadDrawable(viewHolder.player.context)
+                    ?: (viewModel.launcherIcon as? Icon.Loaded)?.drawable
+                    ?: ColorDrawable(Color.TRANSPARENT)
+                else wallpaperColors?.let {
                     addGradientToPlayerAlbum(
                         viewHolder.albumView.context,
                         viewModel.backgroundCover!!,
@@ -462,11 +470,12 @@ object MediaControlViewBinder {
 
                 albumView.setPadding(0, 0, 0, 0)
                 if (
-                    updateBackground ||
+                    smartisan || updateBackground ||
                         colorSchemeChanged ||
                         (!viewController.isArtworkBound && isArtworkBound)
                 ) {
-                    viewController.prevArtwork?.let {
+                    if (smartisan) albumView.setImageDrawable(artwork)
+                    else viewController.prevArtwork?.let {
                         // Since we throw away the last transition, this will pop if your
                         // backgrounds are cycled too fast (or the correct background arrives very
                         // soon after the metadata changes).
