@@ -87,6 +87,7 @@ public class StatusBarIconViewTest extends SysuiTestCase {
 
     @Before
     public void setUp() throws Exception {
+        overrideResource(R.bool.config_smartisanStatusBar, false);
         // Set up context such that asking for "mockPackage" resources returns mMockResources.
         mMockResources = mock(Resources.class);
         mPackageManagerSpy = spy(getContext().getPackageManager());
@@ -456,6 +457,90 @@ public class StatusBarIconViewTest extends SysuiTestCase {
         mIconView.set(icon);
 
         assertThat(mIconView.getScaleType()).isEqualTo(ImageView.ScaleType.FIT_START);
+    }
+
+    private StatusBarIcon systemIcon(int resourceId) {
+        return new StatusBarIcon(UserHandle.ALL, mContext.getPackageName(),
+                Icon.createWithResource(mContext.getPackageName(), resourceId), 0, 0, "",
+                StatusBarIcon.Type.SystemIcon);
+    }
+
+    @Test
+    public void smartisanSystemIconUsesOriginalScaleAndReloads() {
+        overrideResource(R.bool.config_smartisanStatusBar, true);
+        assertTrue(mIconView.set(systemIcon(R.drawable.stat_sys_alarm)));
+        mIconView.mScaleToFitNewIconSize = 1.5f;
+        mIconView.maybeUpdateIconScaleDimens();
+        assertEquals(1f, mIconView.getIconScale(), 0f);
+        assertEquals(ImageView.ScaleType.CENTER_INSIDE, mIconView.getScaleType());
+        mIconView.updateIconDimens();
+        assertEquals(1f, mIconView.getIconScale(), 0f);
+        assertEquals(ImageView.ScaleType.CENTER_INSIDE, mIconView.getScaleType());
+    }
+
+    @Test
+    public void smartisanArtworkKeepsOriginalDrawableSize() {
+        overrideResource(R.bool.config_smartisanStatusBar, true);
+        assertTrue(mIconView.set(systemIcon(R.drawable.stat_sys_cast)));
+        assertEquals(mContext.getDrawable(R.drawable.smartisan_stat_sys_cast).getIntrinsicWidth(),
+                mIconView.getDrawable().getIntrinsicWidth());
+        assertEquals(mContext.getDrawable(R.drawable.smartisan_stat_sys_cast).getIntrinsicHeight(),
+                mIconView.getDrawable().getIntrinsicHeight());
+    }
+
+    @Test
+    public void smartisanSystemIconWidthAvoidsAdditionalFontScaling() {
+        overrideResource(R.bool.config_smartisanStatusBar, true);
+        assertTrue(mIconView.set(systemIcon(R.drawable.stat_sys_alarm)));
+        int originalWidth = mContext.getDrawable(R.drawable.smartisan_stat_sys_alarm)
+                .getIntrinsicWidth();
+        mIconView.mScaleToFitNewIconSize = 1.5f;
+        mIconView.measure(ViewGroup.MeasureSpec.makeMeasureSpec(0, ViewGroup.MeasureSpec.UNSPECIFIED),
+                ViewGroup.MeasureSpec.makeMeasureSpec(60, ViewGroup.MeasureSpec.EXACTLY));
+        assertEquals(originalWidth, mIconView.getMeasuredWidth());
+    }
+
+    @Test
+    public void smartisanSystemIconReplacementRestoresPlatformScaleType() {
+        overrideResource(R.bool.config_smartisanStatusBar, true);
+        assertTrue(mIconView.set(systemIcon(R.drawable.stat_sys_alarm)));
+        assertTrue(mIconView.set(systemIcon(R.drawable.ic_android)));
+        assertEquals(ImageView.ScaleType.CENTER, mIconView.getScaleType());
+    }
+
+    @Test
+    public void smartisanNotificationReusesPlatformScaling() {
+        overrideResource(R.bool.config_smartisanStatusBar, true);
+        assertTrue(mIconView.set(systemIcon(R.drawable.stat_sys_alarm)));
+        setUpIconView(60, 30, 60);
+        ShapeDrawable drawable = new ShapeDrawable();
+        drawable.setIntrinsicWidth(60);
+        drawable.setIntrinsicHeight(60);
+        mIconView.setImageDrawable(drawable);
+        mIconView.setNotification(getMockSbn(), "notification");
+        assertEquals(0.5f, mIconView.getIconScale(), 0.01f);
+        assertEquals(ImageView.ScaleType.CENTER, mIconView.getScaleType());
+    }
+
+    @Test
+    public void smartisanModeDisabledRestoresPlatformScaling() {
+        overrideResource(R.bool.config_smartisanStatusBar, true);
+        assertTrue(mIconView.set(systemIcon(R.drawable.stat_sys_alarm)));
+        overrideResource(R.bool.config_smartisanStatusBar, false);
+        mIconView.updateIconDimens();
+        assertEquals(ImageView.ScaleType.CENTER, mIconView.getScaleType());
+    }
+
+    @Test
+    @EnableFlags({Flags.FLAG_MODES_UI, Flags.FLAG_MODES_UI_ICONS})
+    public void smartisanFixedSpaceIconUsesOriginalScaleType() {
+        overrideResource(R.bool.config_smartisanStatusBar, true);
+        StatusBarIcon icon = new StatusBarIcon(UserHandle.ALL, mContext.getPackageName(),
+                Icon.createWithResource(mContext.getPackageName(), R.drawable.stat_sys_dnd),
+                0, 0, "", StatusBarIcon.Type.SystemIcon, StatusBarIcon.Shape.FIXED_SPACE);
+        assertTrue(mIconView.set(icon));
+        assertEquals(ImageView.ScaleType.CENTER_INSIDE, mIconView.getScaleType());
+        assertEquals(1f, mIconView.getIconScale(), 0f);
     }
 
     private static StatusBarNotification getMockSbn() {

@@ -151,6 +151,7 @@ public class StatusBarIconView extends AnimatedImageView implements StatusIconDi
     private Configuration mConfiguration;
     private boolean mNightMode;
     private float mIconScale = 1.0f;
+    private boolean mUsingSmartisanSystemIcon;
     private final Paint mDotPaint = new Paint(Paint.ANTI_ALIAS_FLAG);
     private float mDotRadius;
     private int mStaticDotRadius;
@@ -209,6 +210,18 @@ public class StatusBarIconView extends AnimatedImageView implements StatusIconDi
     /** Should always be preceded by {@link #reloadDimens()} */
     @VisibleForTesting
     public void maybeUpdateIconScaleDimens() {
+        if (getSmartisanSystemIconResource(mIcon) != 0) {
+            mUsingSmartisanSystemIcon = true;
+            setScaleType(ScaleType.CENTER_INSIDE);
+            mIconScale = 1.0f;
+            updatePivot();
+            return;
+        }
+        if (mUsingSmartisanSystemIcon) {
+            mUsingSmartisanSystemIcon = false;
+            setScaleType(ModesUiIcons.isEnabled() && mIcon != null
+                    && mIcon.shape == Shape.FIXED_SPACE ? ScaleType.FIT_CENTER : ScaleType.CENTER);
+        }
         // We scale notification icons (on the left) plus icons on the right that explicitly
         // want FIXED_SPACE.
         boolean useNonSystemIconScaling = isNotification()
@@ -412,7 +425,8 @@ public class StatusBarIconView extends AnimatedImageView implements StatusIconDi
         if (!levelEquals) {
             setImageLevel(icon.iconLevel);
         }
-        if (ModesUiIcons.isEnabled() && icon.shape == Shape.FIXED_SPACE) {
+        if (!mUsingSmartisanSystemIcon && ModesUiIcons.isEnabled()
+                && icon.shape == Shape.FIXED_SPACE) {
             setScaleType(ScaleType.FIT_CENTER);
         }
         if (!visibilityEquals) {
@@ -474,6 +488,10 @@ public class StatusBarIconView extends AnimatedImageView implements StatusIconDi
      */
     private Drawable getIcon(Context sysuiContext,
             Context context, StatusBarIcon statusBarIcon) {
+        int originalResource = getSmartisanSystemIconResource(statusBarIcon);
+        if (originalResource != 0) {
+            return mContext.getDrawable(originalResource);
+        }
         Drawable icon = loadDrawable(context, statusBarIcon);
 
         TypedValue typedValue = new TypedValue();
@@ -501,18 +519,18 @@ public class StatusBarIconView extends AnimatedImageView implements StatusIconDi
         return new ScalingDrawableWrapper(icon, scaleFactor);
     }
 
+    private int getSmartisanSystemIconResource(@Nullable StatusBarIcon icon) {
+        if (icon != null && !isNotification()
+                && mContext.getResources().getBoolean(R.bool.config_smartisanStatusBar)
+                && icon.icon != null && icon.icon.getType() == Icon.TYPE_RESOURCE
+                && mContext.getPackageName().equals(icon.icon.getResPackage())) {
+            return SmartisanStatusBarIcons.resolve(icon.icon.getResId());
+        }
+        return 0;
+    }
+
     @Nullable
     private Drawable loadDrawable(Context context, StatusBarIcon statusBarIcon) {
-        if (!isNotification()
-                && mContext.getResources().getBoolean(R.bool.config_smartisanStatusBar)
-                && statusBarIcon.icon != null
-                && statusBarIcon.icon.getType() == Icon.TYPE_RESOURCE
-                && mContext.getPackageName().equals(statusBarIcon.icon.getResPackage())) {
-            int resource = SmartisanStatusBarIcons.resolve(statusBarIcon.icon.getResId());
-            if (resource != 0) {
-                return mContext.getDrawable(resource);
-            }
-        }
         if (ModesUiIcons.isEnabled() && statusBarIcon.preloadedIcon != null) {
             Drawable.ConstantState cached = statusBarIcon.preloadedIcon.getConstantState();
             if (cached != null) {
@@ -552,7 +570,7 @@ public class StatusBarIconView extends AnimatedImageView implements StatusIconDi
     protected void onMeasure(int widthMeasureSpec, int heightMeasureSpec) {
         super.onMeasure(widthMeasureSpec, heightMeasureSpec);
 
-        if (!isNotification()) {
+        if (!isNotification() && !mUsingSmartisanSystemIcon) {
             // for system icons, calculated measured width from super is for image drawable real
             // width (17dp). We may scale the image with font scale, so we also need to scale the
             // measured width so that scaled measured width and image width would be fit.
