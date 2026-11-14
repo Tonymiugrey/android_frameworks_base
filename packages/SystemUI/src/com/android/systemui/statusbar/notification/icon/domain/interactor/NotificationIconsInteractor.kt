@@ -17,8 +17,11 @@
 
 package com.android.systemui.statusbar.notification.icon.domain.interactor
 
+import android.content.res.Resources
 import com.android.systemui.dagger.qualifiers.Background
+import com.android.systemui.dagger.qualifiers.Main
 import com.android.systemui.deviceentry.domain.interactor.DeviceEntryInteractor
+import com.android.systemui.res.R
 import com.android.systemui.statusbar.data.repository.NotificationListenerSettingsRepository
 import com.android.systemui.statusbar.notification.data.repository.NotificationsKeyguardViewStateRepository
 import com.android.systemui.statusbar.notification.domain.interactor.ActiveNotificationsInteractor
@@ -34,6 +37,7 @@ import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.flatMapLatest
 import kotlinx.coroutines.flow.flowOn
+import kotlinx.coroutines.flow.map
 
 /** Domain logic related to notification icons. */
 class NotificationIconsInteractor
@@ -52,9 +56,30 @@ constructor(
         showDismissed: Boolean = true,
         showRepliedMessages: Boolean = true,
         showPulsing: Boolean = true,
+        includeGroupChildren: Boolean = false,
     ): Flow<Set<ActiveNotificationModel>> {
+        val notifications =
+            if (includeGroupChildren) {
+                activeNotificationsInteractor.allRepresentativeNotifications.map { notifications ->
+                    val groupsWithChildren =
+                        notifications.values.asSequence()
+                            .filter { !it.isGroupSummary }
+                            .mapNotNull { it.groupKey }
+                            .toSet()
+                    notifications.values.map { model ->
+                        // SOS excludes summaries only while their group still has children.
+                        if (model.isGroupSummary && model.groupKey !in groupsWithChildren) {
+                            model.copy(isGroupSummary = false)
+                        } else {
+                            model
+                        }
+                    }
+                }
+            } else {
+                activeNotificationsInteractor.topLevelRepresentativeNotifications
+            }
         return combine(
-            activeNotificationsInteractor.topLevelRepresentativeNotifications,
+            notifications,
             headsUpNotificationIconInteractor.isolatedNotification,
             keyguardViewStateRepository.areNotificationsFullyHidden,
         ) { notifications, isolatedNotifKey, notifsFullyHidden ->
@@ -130,12 +155,14 @@ constructor(
     @Background bgContext: CoroutineContext,
     iconsInteractor: NotificationIconsInteractor,
     settingsRepository: NotificationListenerSettingsRepository,
+    @Main resources: Resources,
 ) {
     val statusBarNotifs: Flow<Set<ActiveNotificationModel>> =
         settingsRepository.showSilentStatusIcons
             .flatMapLatest { showSilentIcons ->
                 iconsInteractor.filteredNotifSet(
                     forceShowHeadsUp = true,
+                    includeGroupChildren = resources.getBoolean(R.bool.config_smartisanStatusBar),
                     showAmbient = false,
                     showLowPriority = showSilentIcons,
                     showDismissed = false,

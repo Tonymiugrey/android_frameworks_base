@@ -543,6 +543,35 @@ public class StatusBarIconViewTest extends SysuiTestCase {
         assertEquals(1f, mIconView.getIconScale(), 0f);
     }
 
+    @Test
+    public void smartisanNotificationUsesOriginalGeometryWithoutChangingSourceIcon() {
+        mIconView.setNotification(getMockSbn(), "notification");
+        mIconView.set(systemIcon(R.drawable.ic_android));
+        mIconView.setSmartisanNotificationPresentation(true,
+                R.drawable.smartisan_social_notification);
+        assertEquals(R.drawable.ic_android, mIconView.getSourceIcon().getResId());
+        assertEquals(mContext.getDrawable(R.drawable.smartisan_social_notification)
+                .getIntrinsicWidth(), mIconView.getDrawable().getIntrinsicWidth());
+        float expectedScale = mContext.getResources().getDimensionPixelSize(
+                R.dimen.smartisan_notification_drawing_size)
+                / (float) mContext.getResources().getDimensionPixelSize(
+                        R.dimen.smartisan_original_status_bar_icon_size);
+        assertEquals(expectedScale, mIconView.getIconScale(), 0f);
+        assertEquals(ImageView.ScaleType.CENTER_INSIDE, mIconView.getScaleType());
+        mIconView.updateDrawable();
+        assertEquals(expectedScale, mIconView.getIconScale(), 0f);
+        mIconView.setSmartisanNotificationPresentation(false, 0);
+        assertEquals(ImageView.ScaleType.CENTER, mIconView.getScaleType());
+        assertEquals(0, mIconView.getPaddingLeft());
+        assertEquals(0, mIconView.getPaddingRight());
+        assertEquals(R.drawable.ic_android, mIconView.getSourceIcon().getResId());
+        mIconView.setSmartisanNotificationPresentation(true,
+                R.drawable.smartisan_social_notification);
+        mIconView.setNotification(null, null);
+        assertEquals(ImageView.ScaleType.CENTER, mIconView.getScaleType());
+        assertEquals(0, mIconView.getPaddingLeft());
+    }
+
     private static StatusBarNotification getMockSbn() {
         StatusBarNotification sbn = mock(StatusBarNotification.class);
         when(sbn.getNotification()).thenReturn(mock(Notification.class));

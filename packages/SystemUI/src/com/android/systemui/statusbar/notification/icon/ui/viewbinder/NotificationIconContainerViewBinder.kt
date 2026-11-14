@@ -41,11 +41,13 @@ import com.android.systemui.statusbar.notification.icon.ui.viewmodel.Notificatio
 import com.android.systemui.statusbar.notification.icon.ui.viewmodel.NotificationIconsViewData
 import com.android.systemui.statusbar.notification.icon.ui.viewmodel.NotificationIconsViewData.LimitType
 import com.android.systemui.statusbar.phone.NotificationIconContainer
+import com.android.systemui.statusbar.phone.SmartisanNotificationIconContainer
 import com.android.systemui.statusbar.ui.SystemBarUtilsState
 import com.android.systemui.util.kotlin.mapValuesNotNullTo
 import com.android.systemui.util.ui.isAnimating
 import com.android.systemui.util.ui.stopAnimating
 import com.android.systemui.util.ui.value
+import com.android.systemui.util.view.viewBoundsOnScreen
 import kotlinx.coroutines.DisposableHandle
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.coroutineScope
@@ -70,15 +72,34 @@ object NotificationIconContainerViewBinder {
             val contrastColorUtil = ContrastColorUtil.getInstance(view.context)
             val iconColors: StateFlow<NotificationIconColors> =
                 viewModel.iconColors(displayId).stateIn(this)
-            viewModel.icons.bindIcons(
+            val icons = viewModel.icons.stateIn(this)
+            if (view is SmartisanNotificationIconContainer) {
+                launch { icons.collect { view.setNotificationCount(it.smartisanHiddenCount) } }
+                launch {
+                    iconColors.collect { colors ->
+                        view.setNotificationCountTint(
+                            colors.staticDrawableColor(view.viewBoundsOnScreen())
+                        )
+                    }
+                }
+            }
+            icons.bindIcons(
                 logTag = "statusbar",
                 view = view,
                 configuration = configuration,
                 systemBarUtilsState = systemBarUtilsState,
                 notifyBindingFailures = { failureTracker.statusBarFailures = it },
                 viewStore = viewStore,
-            ) { _, sbiv ->
-                StatusBarIconViewBinder.bindIconColors(sbiv, iconColors, contrastColorUtil)
+            ) { key, sbiv ->
+                val colorsAndPresentation = combine(iconColors, icons) { colors, data ->
+                    val info = data.visibleIcons.firstOrNull { it.notifKey == key }
+                    sbiv.setSmartisanNotificationPresentation(
+                        info?.smartisanStyle == true,
+                        info?.smartisanDrawableOverride ?: 0,
+                    )
+                    colors
+                }
+                StatusBarIconViewBinder.bindIconColors(sbiv, colorsAndPresentation, contrastColorUtil)
             }
         }
         launch { viewModel.bindIsolatedIcon(view, viewStore) }
@@ -181,8 +202,13 @@ object NotificationIconContainerViewBinder {
         viewStore: IconViewStore,
         bindIcon: suspend (iconKey: String, view: StatusBarIconView) -> Unit = { _, _ -> },
     ): Unit = coroutineScope {
+        val smartisan = logTag == "statusbar" &&
+            view.resources.getBoolean(R.bool.config_smartisanStatusBar)
         val iconSizeFlow: Flow<Int> =
-            configuration.getDimensionPixelSize(RInternal.dimen.status_bar_icon_size_sp)
+            configuration.getDimensionPixelSize(
+                if (smartisan) R.dimen.smartisan_original_status_bar_icon_size
+                else RInternal.dimen.status_bar_icon_size_sp
+            )
         val iconHorizontalPaddingFlow: Flow<Int> =
             configuration.getDimensionPixelSize(R.dimen.status_bar_icon_horizontal_margin)
         val layoutParams: StateFlow<FrameLayout.LayoutParams> =
@@ -190,13 +216,26 @@ object NotificationIconContainerViewBinder {
                     iconSize,
                     iconHPadding,
                     statusBarHeight ->
-                    FrameLayout.LayoutParams(iconSize + 2 * iconHPadding, statusBarHeight)
+                    if (smartisan) {
+                        val margins = view.resources.getDimensionPixelSize(
+                            R.dimen.smartisan_notification_icon_margin_left
+                        ) + view.resources.getDimensionPixelSize(
+                            R.dimen.smartisan_notification_icon_margin_right
+                        )
+                        FrameLayout.LayoutParams(iconSize + margins, iconSize)
+                    } else {
+                        FrameLayout.LayoutParams(iconSize + 2 * iconHPadding, statusBarHeight)
+                    }
                 }
                 .stateIn(this)
         try {
             bindIcons(logTag, view, layoutParams, notifyBindingFailures, viewStore, bindIcon)
         } finally {
             // Detach everything so that child SBIVs don't hold onto a reference to the container.
+            for (index in 0 until view.childCount) {
+                (view.getChildAt(index) as StatusBarIconView)
+                    .setSmartisanNotificationPresentation(false, 0)
+            }
             view.detachAllIcons()
         }
     }
@@ -227,6 +266,7 @@ object NotificationIconContainerViewBinder {
                     failedBindings.remove(notifKey)
                     val (child, job) = boundViewsByNotifKey.remove(notifKey) ?: continue
                     traceSection("removeIcon") {
+                        child.setSmartisanNotificationPresentation(false, 0)
                         view.removeView(child)
                         job.cancel()
                     }

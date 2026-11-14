@@ -245,6 +245,7 @@ class StatusBarNotificationIconsInteractorTest : SysuiTestCase() {
             kosmos.testDispatcher,
             kosmos.notificationIconsInteractor,
             kosmos.notificationListenerSettingsRepository,
+            context.resources,
         )
 
     @Before

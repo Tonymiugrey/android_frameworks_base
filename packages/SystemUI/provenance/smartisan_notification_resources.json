@@ -1,0 +1,56 @@
+{
+  "source_version": "R2 SOS 8.5.3",
+  "source_artifact": "SmartisanSystemUI.apk",
+  "framework_social_array": "framework-res.apk array/smartisan_app_social_notification 0x010700cb",
+  "scope": "Original monochrome count badge backgrounds and shared social notification icon. Classifier and number rendering rebuilt from original DEX; A15 notification pipeline retained.",
+  "resources": [
+    {
+      "source": "sources/references/analysis/darwin-8.5.3/statusbar-ui-20261114/decoded-complete/res/drawable-400dpi/smartisan_bg_notification_count_double.png",
+      "destination": "res/drawable-400dpi/smartisan_bg_notification_count_double.png"
+    },
+    {
+      "source": "sources/references/analysis/darwin-8.5.3/statusbar-ui-20261114/decoded-complete/res/drawable-400dpi/smartisan_bg_notification_count_max.png",
+      "destination": "res/drawable-400dpi/smartisan_bg_notification_count_max.png"
+    },
+    {
+      "source": "sources/references/analysis/darwin-8.5.3/statusbar-ui-20261114/decoded-complete/res/drawable-400dpi/smartisan_bg_notification_count_single.png",
+      "destination": "res/drawable-400dpi/smartisan_bg_notification_count_single.png"
+    },
+    {
+      "source": "sources/references/analysis/darwin-8.5.3/statusbar-ui-20261114/decoded-complete/res/drawable-400dpi/smartisan_social_notification.png",
+      "destination": "res/drawable-400dpi/smartisan_social_notification.png"
+    },
+    {
+      "source": "sources/references/analysis/darwin-8.5.3/statusbar-ui-20261114/decoded-complete/res/drawable-400dpi-2142x1080/smartisan_bg_notification_count_double.png",
+      "destination": "res/drawable-400dpi-2142x1080/smartisan_bg_notification_count_double.png"
+    },
+    {
+      "source": "sources/references/analysis/darwin-8.5.3/statusbar-ui-20261114/decoded-complete/res/drawable-400dpi-2142x1080/smartisan_bg_notification_count_max.png",
+      "destination": "res/drawable-400dpi-2142x1080/smartisan_bg_notification_count_max.png"
+    },
+    {
+      "source": "sources/references/analysis/darwin-8.5.3/statusbar-ui-20261114/decoded-complete/res/drawable-400dpi-2142x1080/smartisan_bg_notification_count_single.png",
+      "destination": "res/drawable-400dpi-2142x1080/smartisan_bg_notification_count_single.png"
+    },
+    {
+      "source": "sources/references/analysis/darwin-8.5.3/statusbar-ui-20261114/decoded-complete/res/drawable-400dpi-2142x1080/smartisan_social_notification.png",
+      "destination": "res/drawable-400dpi-2142x1080/smartisan_social_notification.png"
+    },
+    {
+      "source": "sources/references/analysis/darwin-8.5.3/statusbar-ui-20261114/decoded-complete/res/drawable-xxhdpi/smartisan_bg_notification_count_double.png",
+      "destination": "res/drawable-xxhdpi/smartisan_bg_notification_count_double.png"
+    },
+    {
+      "source": "sources/references/analysis/darwin-8.5.3/statusbar-ui-20261114/decoded-complete/res/drawable-xxhdpi/smartisan_bg_notification_count_max.png",
+      "destination": "res/drawable-xxhdpi/smartisan_bg_notification_count_max.png"
+    },
+    {
+      "source": "sources/references/analysis/darwin-8.5.3/statusbar-ui-20261114/decoded-complete/res/drawable-xxhdpi/smartisan_bg_notification_count_single.png",
+      "destination": "res/drawable-xxhdpi/smartisan_bg_notification_count_single.png"
+    },
+    {
+      "source": "sources/references/analysis/darwin-8.5.3/statusbar-ui-20261114/decoded-complete/res/drawable-xxhdpi/smartisan_social_notification.png",
+      "destination": "res/drawable-xxhdpi/smartisan_social_notification.png"
+    }
+  ]
+}

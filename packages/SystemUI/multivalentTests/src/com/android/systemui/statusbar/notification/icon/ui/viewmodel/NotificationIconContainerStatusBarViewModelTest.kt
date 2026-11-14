@@ -16,6 +16,7 @@
 
 package com.android.systemui.statusbar.notification.icon.ui.viewmodel
 
+import android.content.res.mainResources
 import android.graphics.Rect
 import android.graphics.drawable.Icon
 import android.platform.test.flag.junit.FlagsParameterization
@@ -32,6 +33,10 @@ import com.android.systemui.keyguard.shared.model.TransitionState
 import com.android.systemui.keyguard.shared.model.TransitionStep
 import com.android.systemui.kosmos.testScope
 import com.android.systemui.plugins.DarkIconDispatcher
+import com.android.systemui.res.R
+import com.android.systemui.settings.FakeUserTracker
+import com.android.systemui.settings.userTracker
+import com.android.systemui.statusbar.notification.shared.ActiveNotificationGroupModel
 import com.android.systemui.power.data.repository.fakePowerRepository
 import com.android.systemui.power.shared.model.WakeSleepReason
 import com.android.systemui.power.shared.model.WakefulnessState
@@ -92,6 +97,9 @@ class NotificationIconContainerStatusBarViewModelTest(flags: FlagsParameterizati
 
     @Before
     fun setup() {
+        overrideResource(R.bool.config_smartisanStatusBar, false)
+        kosmos.mainResources = context.resources
+        kosmos.userTracker = FakeUserTracker(userContext = context)
         underTest = kosmos.notificationIconContainerStatusBarViewModel
         keyguardRepository.setKeyguardShowing(false)
         powerRepository.updateWakefulness(
@@ -362,4 +370,119 @@ class NotificationIconContainerStatusBarViewModelTest(flags: FlagsParameterizati
 
             assertThat(isolatedIcon?.value?.notifKey).isEqualTo("notif1")
         }
+
+    @Test
+    fun smartisanGroupChildrenAreClassifiedAndPlatformSuppressionIsRespected() =
+        testScope.runTest {
+            overrideResource(R.bool.config_smartisanStatusBar, true)
+            val icon: Icon = mock()
+            activeNotificationsRepository.activeNotifications.value =
+                ActiveNotificationsStore.Builder()
+                    .apply {
+                        addNotifGroup(
+                            ActiveNotificationGroupModel(
+                                key = "group",
+                                summary = activeNotificationModel(
+                                    "summary",
+                                    groupKey = "group",
+                                    isGroupSummary = true,
+                                    packageName = "com.tencent.mm",
+                                    statusBarIcon = icon,
+                                ),
+                                children = listOf(
+                                    activeNotificationModel(
+                                        "wechat",
+                                        groupKey = "group",
+                                        packageName = "com.tencent.mm",
+                                        statusBarIcon = icon,
+                                    ),
+                                    activeNotificationModel(
+                                        "qq",
+                                        groupKey = "group",
+                                        packageName = "com.tencent.mobileqq",
+                                        statusBarIcon = icon,
+                                    ),
+                                    activeNotificationModel(
+                                        "suppressed",
+                                        groupKey = "group",
+                                        packageName = "example.suppressed",
+                                        statusBarIcon = icon,
+                                        isSuppressedFromStatusBar = true,
+                                    ),
+                                ),
+                            )
+                        )
+                        addIndividualNotif(
+                            activeNotificationModel(
+                                "other",
+                                groupKey = "other",
+                                packageName = "example.other",
+                                statusBarIcon = icon,
+                            )
+                        )
+                    }
+                    .build()
+            val icons by collectLastValue(underTest.icons)
+            runCurrent()
+            assertThat(icons!!.visibleIcons.map { it.notifKey }).containsExactly("qq")
+            assertThat(icons!!.visibleIcons.single().smartisanDrawableOverride)
+                .isEqualTo(R.drawable.smartisan_social_notification)
+            assertThat(icons!!.smartisanHiddenCount).isEqualTo(2)
+        }
+
+    @Test
+    fun smartisanIsolatedIconKeepsPlatformPresentationAndRestoresBadgeAfterward() =
+        testScope.runTest {
+            overrideResource(R.bool.config_smartisanStatusBar, true)
+            val icon: Icon = mock()
+            activeNotificationsRepository.activeNotifications.value =
+                ActiveNotificationsStore.Builder()
+                    .apply {
+                        addIndividualNotif(
+                            activeNotificationModel(
+                                "other",
+                                groupKey = "group",
+                                packageName = "example.other",
+                                statusBarIcon = icon,
+                            )
+                        )
+                    }
+                    .build()
+            val icons by collectLastValue(underTest.icons)
+            headsUpViewStateRepository.isolatedNotification.value = "other"
+            runCurrent()
+            assertThat(icons!!.visibleIcons.single().smartisanStyle).isFalse()
+            assertThat(icons!!.visibleIcons.single().smartisanDrawableOverride).isEqualTo(0)
+            assertThat(icons!!.visibleIcons.single().sourceIcon).isSameInstanceAs(icon)
+            assertThat(icons!!.smartisanHiddenCount).isEqualTo(0)
+            headsUpViewStateRepository.isolatedNotification.value = null
+            runCurrent()
+            assertThat(icons!!.visibleIcons).isEmpty()
+            assertThat(icons!!.smartisanHiddenCount).isEqualTo(1)
+        }
+
+    @Test
+    fun smartisanStandaloneSummaryKeepsItsIcon() =
+        testScope.runTest {
+            overrideResource(R.bool.config_smartisanStatusBar, true)
+            activeNotificationsRepository.activeNotifications.value =
+                ActiveNotificationsStore.Builder()
+                    .apply {
+                        addIndividualNotif(
+                            activeNotificationModel(
+                                "standalone",
+                                groupKey = "group",
+                                isGroupSummary = true,
+                                packageName = "android",
+                                statusBarIcon = mock(),
+                            )
+                        )
+                    }
+                    .build()
+            val icons by collectLastValue(underTest.icons)
+            runCurrent()
+            assertThat(icons!!.visibleIcons.map { it.notifKey }).containsExactly("standalone")
+            assertThat(icons!!.smartisanHiddenCount).isEqualTo(0)
+        }
+
 }

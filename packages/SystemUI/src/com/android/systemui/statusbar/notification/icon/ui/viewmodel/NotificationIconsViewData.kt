@@ -28,6 +28,8 @@ data class NotificationIconsViewData(
     val iconLimit: Int = visibleIcons.size,
     /** How [iconLimit] is applied to [visibleIcons]. */
     val limitType: LimitType = LimitType.MaximumAmount,
+    /** Original SOS count of notifications collapsed by category. */
+    val smartisanHiddenCount: Int = 0,
 ) {
     // TODO(b/305739416): This can be removed once we are no longer looking up the StatusBarIconView
     //  instances from outside of the view-binder layer. Ideally, we would just use MaximumAmount,
@@ -98,6 +100,8 @@ data class NotificationIconInfo(
     val sourceIcon: Icon,
     val notifKey: String,
     val groupKey: String,
+    val smartisanStyle: Boolean = false,
+    val smartisanDrawableOverride: Int = 0,
 )
 
 /**
@@ -122,6 +126,8 @@ private val NotificationIconInfo.groupInfo: IconGroupInfo
 private data class IconGroupInfo(
     val sourceIcon: Icon,
     val groupKey: String,
+    val smartisanStyle: Boolean = false,
+    val smartisanDrawableOverride: Int = 0,
 ) {
 
     override fun equals(other: Any?): Boolean {

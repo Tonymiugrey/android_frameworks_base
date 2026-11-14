@@ -152,6 +152,8 @@ public class StatusBarIconView extends AnimatedImageView implements StatusIconDi
     private boolean mNightMode;
     private float mIconScale = 1.0f;
     private boolean mUsingSmartisanSystemIcon;
+    private boolean mSmartisanNotificationStyle;
+    private int mSmartisanNotificationDrawable;
     private final Paint mDotPaint = new Paint(Paint.ANTI_ALIAS_FLAG);
     private float mDotRadius;
     private int mStaticDotRadius;
@@ -210,6 +212,15 @@ public class StatusBarIconView extends AnimatedImageView implements StatusIconDi
     /** Should always be preceded by {@link #reloadDimens()} */
     @VisibleForTesting
     public void maybeUpdateIconScaleDimens() {
+        if (mSmartisanNotificationStyle) {
+            setScaleType(ScaleType.CENTER_INSIDE);
+            mIconScale = getResources().getDimensionPixelSize(
+                    R.dimen.smartisan_notification_drawing_size)
+                    / (float) getResources().getDimensionPixelSize(
+                            R.dimen.smartisan_original_status_bar_icon_size);
+            updatePivot();
+            return;
+        }
         if (getSmartisanSystemIconResource(mIcon) != 0) {
             mUsingSmartisanSystemIcon = true;
             setScaleType(ScaleType.CENTER_INSIDE);
@@ -381,6 +392,9 @@ public class StatusBarIconView extends AnimatedImageView implements StatusIconDi
     public void setNotification(@Nullable StatusBarNotification notification,
             @Nullable CharSequence notificationContentDescription) {
         mNotification = notification;
+        if (notification == null) {
+            setSmartisanNotificationPresentation(false, 0);
+        }
         if (!TextUtils.isEmpty(notificationContentDescription)) {
             setContentDescription(notificationContentDescription);
         }
@@ -425,7 +439,7 @@ public class StatusBarIconView extends AnimatedImageView implements StatusIconDi
         if (!levelEquals) {
             setImageLevel(icon.iconLevel);
         }
-        if (!mUsingSmartisanSystemIcon && ModesUiIcons.isEnabled()
+        if (!mUsingSmartisanSystemIcon && !mSmartisanNotificationStyle && ModesUiIcons.isEnabled()
                 && icon.shape == Shape.FIXED_SPACE) {
             setScaleType(ScaleType.FIT_CENTER);
         }
@@ -433,6 +447,26 @@ public class StatusBarIconView extends AnimatedImageView implements StatusIconDi
             setVisibility(icon.visible && !mBlocked ? VISIBLE : GONE);
         }
         return true;
+    }
+
+    /** Applies the original status-bar presentation without changing the notification's source icon. */
+    public void setSmartisanNotificationPresentation(boolean enabled, int drawableOverride) {
+        enabled = enabled && isNotification();
+        int resource = enabled ? drawableOverride : 0;
+        if (mSmartisanNotificationStyle == enabled && mSmartisanNotificationDrawable == resource) {
+            return;
+        }
+        mSmartisanNotificationStyle = enabled;
+        mSmartisanNotificationDrawable = resource;
+        int left = enabled ? getResources().getDimensionPixelSize(
+                R.dimen.smartisan_notification_icon_margin_left) : 0;
+        int right = enabled ? getResources().getDimensionPixelSize(
+                R.dimen.smartisan_notification_icon_margin_right) : 0;
+        setPadding(left, 0, right, 0);
+        setScaleType(enabled ? ScaleType.CENTER_INSIDE : ScaleType.CENTER);
+        updateDrawable();
+        setTag(R.id.icon_is_grayscale, null);
+        maybeUpdateIconScaleDimens();
     }
 
     public void updateDrawable() {
@@ -488,6 +522,9 @@ public class StatusBarIconView extends AnimatedImageView implements StatusIconDi
      */
     private Drawable getIcon(Context sysuiContext,
             Context context, StatusBarIcon statusBarIcon) {
+        if (mSmartisanNotificationStyle && mSmartisanNotificationDrawable != 0) {
+            return mContext.getDrawable(mSmartisanNotificationDrawable);
+        }
         int originalResource = getSmartisanSystemIconResource(statusBarIcon);
         if (originalResource != 0) {
             return mContext.getDrawable(originalResource);
@@ -497,7 +534,7 @@ public class StatusBarIconView extends AnimatedImageView implements StatusIconDi
         TypedValue typedValue = new TypedValue();
         sysuiContext.getResources().getValue(R.dimen.status_bar_icon_scale_factor,
                 typedValue, true);
-        float scaleFactor = typedValue.getFloat();
+        float scaleFactor = mSmartisanNotificationStyle ? 1f : typedValue.getFloat();
 
         if (icon != null) {
             // We downscale the loaded drawable to reasonable size to protect against applications

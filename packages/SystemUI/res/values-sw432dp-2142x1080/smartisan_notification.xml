@@ -1,0 +1,6 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <dimen name="smartisan_notification_drawing_size">39px</dimen>
+    <dimen name="smartisan_notification_text_size">27px</dimen>
+    <dimen name="smartisan_notification_offset_x">7.1999817px</dimen>
+</resources>

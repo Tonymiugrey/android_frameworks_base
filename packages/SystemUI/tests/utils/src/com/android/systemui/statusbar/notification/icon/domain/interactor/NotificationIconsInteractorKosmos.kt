@@ -18,6 +18,7 @@
 
 package com.android.systemui.statusbar.notification.icon.domain.interactor
 
+import android.content.res.mainResources
 import com.android.systemui.deviceentry.domain.interactor.deviceEntryInteractor
 import com.android.systemui.kosmos.Kosmos
 import com.android.systemui.kosmos.Kosmos.Fixture
@@ -42,6 +43,7 @@ val Kosmos.statusBarNotificationIconsInteractor by Fixture {
         bgContext = testDispatcher,
         iconsInteractor = notificationIconsInteractor,
         settingsRepository = notificationListenerSettingsRepository,
+        resources = mainResources,
     )
 }
 

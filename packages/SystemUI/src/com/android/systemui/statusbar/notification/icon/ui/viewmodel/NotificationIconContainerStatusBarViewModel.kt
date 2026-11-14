@@ -17,11 +17,16 @@ package com.android.systemui.statusbar.notification.icon.ui.viewmodel
 
 import android.content.res.Resources
 import android.graphics.Rect
+import android.provider.Telephony
+import android.telecom.TelecomManager
 import com.android.systemui.dagger.qualifiers.Background
 import com.android.systemui.dagger.qualifiers.Main
 import com.android.systemui.keyguard.domain.interactor.KeyguardInteractor
 import com.android.systemui.plugins.DarkIconDispatcher
 import com.android.systemui.res.R
+import com.android.systemui.settings.UserTracker
+import com.android.systemui.statusbar.notification.icon.domain.interactor.SmartisanNotificationIconPolicy
+import com.android.systemui.statusbar.notification.icon.domain.interactor.SmartisanNotificationIconPolicy.Category
 import com.android.systemui.shade.domain.interactor.ShadeInteractor
 import com.android.systemui.statusbar.notification.domain.interactor.HeadsUpNotificationIconInteractor
 import com.android.systemui.statusbar.notification.icon.domain.interactor.StatusBarNotificationIconsInteractor
@@ -52,6 +57,8 @@ constructor(
     keyguardInteractor: KeyguardInteractor,
     @Main resources: Resources,
     shadeInteractor: ShadeInteractor,
+    policy: SmartisanNotificationIconPolicy,
+    userTracker: UserTracker,
 ) {
 
     private val maxIcons = resources.getInteger(R.integer.max_notif_static_icons)
@@ -79,11 +86,37 @@ constructor(
     /** [NotificationIconsViewData] indicating which icons to display in the view. */
     val icons: Flow<NotificationIconsViewData> =
         iconsInteractor.statusBarNotifs
-            .map { entries ->
-                NotificationIconsViewData(
-                    visibleIcons = entries.mapNotNull { it.toIconInfo(it.statusBarIcon) },
-                    iconLimit = maxIcons,
-                )
+            .combine(headsUpIconInteractor.isolatedNotification) { entries, isolatedKey ->
+                if (!resources.getBoolean(R.bool.config_smartisanStatusBar)) {
+                    NotificationIconsViewData(
+                        visibleIcons = entries.mapNotNull { it.toIconInfo(it.statusBarIcon) },
+                        iconLimit = maxIcons,
+                    )
+                } else {
+                    val context = userTracker.userContext
+                    val dialer =
+                        context.getSystemService(TelecomManager::class.java)?.defaultDialerPackage
+                    val sms = Telephony.Sms.getDefaultSmsPackage(context)
+                    val selection = policy.select(entries, isolatedKey, dialer, sms)
+                    NotificationIconsViewData(
+                        visibleIcons = selection.visibleNotifications.mapNotNull { entry ->
+                            val originalStyle = entry.key != isolatedKey
+                            entry.toIconInfo(entry.statusBarIcon)?.copy(
+                                smartisanStyle = originalStyle,
+                                smartisanDrawableOverride =
+                                    if (originalStyle &&
+                                        policy.category(entry.packageName, dialer, sms) == Category.Social
+                                    ) {
+                                        R.drawable.smartisan_social_notification
+                                    } else {
+                                        0
+                                    },
+                            )
+                        },
+                        iconLimit = Int.MAX_VALUE,
+                        smartisanHiddenCount = if (isolatedKey == null) selection.hiddenCount else 0,
+                    )
+                }
             }
             .flowOn(bgContext)
             .conflate()

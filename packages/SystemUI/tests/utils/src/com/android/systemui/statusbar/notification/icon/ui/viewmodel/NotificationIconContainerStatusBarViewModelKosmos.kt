@@ -17,6 +17,8 @@
 package com.android.systemui.statusbar.notification.icon.ui.viewmodel
 
 import android.content.res.mainResources
+import com.android.systemui.settings.userTracker
+import com.android.systemui.statusbar.notification.icon.domain.interactor.SmartisanNotificationIconPolicy
 import com.android.systemui.keyguard.domain.interactor.keyguardInteractor
 import com.android.systemui.kosmos.Kosmos
 import com.android.systemui.kosmos.testDispatcher
@@ -35,5 +37,7 @@ val Kosmos.notificationIconContainerStatusBarViewModel by
             keyguardInteractor = keyguardInteractor,
             resources = mainResources,
             shadeInteractor = shadeInteractor,
+            policy = SmartisanNotificationIconPolicy(mainResources),
+            userTracker = userTracker,
         )
     }
