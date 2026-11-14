@@ -5924,4 +5924,7 @@
   <java-symbol type="layout" name="smartisan_notification_template_material_big_text" />
   <java-symbol type="layout" name="smartisan_notification_template_material_inbox" />
   <java-symbol type="layout" name="smartisan_notification_template_material_big_picture" />
+  <java-symbol type="layout" name="smartisan_notification_material_action" />
+  <java-symbol type="layout" name="smartisan_notification_material_action_tombstone" />
+  <java-symbol type="id" name="smartisan_notification_action_divider" />
 </resources>

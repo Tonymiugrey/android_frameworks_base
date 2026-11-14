@@ -96,6 +96,6 @@
             android:layout_marginStart="60dp"
             android:layout_marginEnd="12dp"
             android:layout_marginTop="10dp" />
-        <include layout="@layout/notification_material_action_list" />
+        <include layout="@layout/smartisan_notification_material_action_list" />
     </com.android.internal.widget.RemeasuringLinearLayout>
 </FrameLayout>

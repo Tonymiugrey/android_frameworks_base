@@ -5,7 +5,8 @@
     "android.app.Notification$Builder",
     "android.app.NotificationSmtEx$BuilderSmtEx",
     "android.app.NotificationSmtBase",
-    "android.app.Notification$BigTextStyle"
+    "android.app.Notification$BigTextStyle",
+    "com.android.internal.widget.SmartisanosNotificationActionListLayout"
   ],
   "dex_evidence": "sources/references/analysis/darwin-8.5.3/notification-content-20261114/independent/",
   "scope": "Ordinary and BigText/Inbox/BigPicture collapsed and expanded templates. Messaging, media, call, public and custom templates remain pending.",
@@ -49,10 +50,10 @@
     "Five layout dispatches cover normal and expanded views, with per-parameter native light palette and reset behavior.",
     "Builder outer heads-up generation context is saved/restored to protect BigText styles that internally reuse EXPANDED.",
     "Modern notification summary/subtext remains readable in the second body line for BigText/Inbox. Their progress can coexist with this metadata.",
-    "Modern reply history, smart reply, pending intents, remote inputs and snooze/bubble controls retain A15 hosts after the body column. A15 60dp action strip remains pending original 48dp appearance migration.",
     "BigPicture uses the current asynchronous image widget and original weighted center-crop geometry. Its summary restores the parent line visibility.",
     "Native expanded base measurement limit is original 373dp with existing A15 accessibility font scaling. Smart reply and emphasized-action extras retain A15 allocation; HUN height remains on the platform path.",
-    "The body column keeps original LinearLayout minimum-height/padding semantics. RemeasuringLinearLayout is used for the outer action/reply column only."
+    "The body column keeps original LinearLayout minimum-height/padding semantics. RemeasuringLinearLayout is used for the outer action/reply column only.",
+    "Native action strip uses 48dp cells, 2 physical-pixel separators and original normal/tombstone button resources. Separators are drawn by LinearLayout, keeping every action child a Button for A15 cancellation handlers. Actual snooze/bubble controls retain platform dimensions; emphasized actions retain platform layout and extra-height accounting."
   ],
   "opensos_reference": "sources/references/OpenSmartisanOS/android_frameworks_base/core/res/res/layout/smartisan_notification_template_header.xml and smartisan_notification_expand_button.xml",
   "differences_from_opensos": [
@@ -63,5 +64,16 @@
   ],
   "runtime_validation": "Requires matched framework/SystemUI on device. Existing phone framework does not execute these new Builder methods.",
   "indeterminate_animation": "Original eight repeat-tiled bitmap frames, total 400ms loop; native indeterminate tint explicitly cleared.",
-  "tests": "SmartisanNotificationTemplateTest covers four expanded inflations/actions/summary, collapsed reapply and BigText heads-up isolation. Compiled for paired-framework execution; device runtime pending."
+  "tests": "Four SmartisanNotificationTemplateTest methods cover expanded content, body reapply, action geometry/RTL/visibility/emphasis/Button-only contract, and BigText heads-up isolation. Device execution requires paired framework.",
+  "action_list_evidence": "sources/references/analysis/darwin-8.5.3/notification-content-20261114/original-action-list/action-list.dexdump.txt and original Builder.generateActionButton non-emphasized tint branch",
+  "action_geometry": {
+    "height_dp": 48,
+    "divider_pixels": 2,
+    "divider_color": "#14000000",
+    "normal_text_size_dp": 12.5,
+    "normal_text_color": "default #9a000000 with explicit app color follows original tint flag with contrast on white",
+    "tombstone_text_color": "default #ff555555 with app-color tint uses the same contrast result",
+    "tombstone_alpha": 0.5,
+    "cell_width": "floor((availableWidth - 2 * (visibleCount - 1)) / visibleCount)"
+  }
 }

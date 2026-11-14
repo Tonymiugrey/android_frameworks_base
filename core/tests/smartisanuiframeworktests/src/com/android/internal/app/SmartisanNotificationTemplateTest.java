@@ -6,7 +6,9 @@ import static org.junit.Assert.assertNotNull;
 import static org.junit.Assert.assertTrue;
 
 import android.app.Notification;
+import android.app.PendingIntent;
 import android.content.Context;
+import android.content.Intent;
 import android.graphics.Bitmap;
 import android.view.View;
 import android.widget.ProgressBar;
@@ -18,6 +20,8 @@ import androidx.test.ext.junit.runners.AndroidJUnit4;
 import androidx.test.filters.SmallTest;
 
 import com.android.internal.R;
+import com.android.internal.widget.SmartisanosNotificationActionListLayout;
+import com.android.internal.util.ContrastColorUtil;
 
 import org.junit.Test;
 import org.junit.runner.RunWith;
@@ -114,6 +118,80 @@ public class SmartisanNotificationTemplateTest {
         assertEquals(View.GONE, view.findViewById(R.id.line3).getVisibility());
         assertEquals(View.GONE, view.findViewById(R.id.time).getVisibility());
         assertEquals(0x99000000, ((TextView) view.findViewById(R.id.title)).getCurrentTextColor());
+    }
+
+    private void layoutActions(View actions, int width, int maxHeight) {
+        actions.measure(View.MeasureSpec.makeMeasureSpec(width, View.MeasureSpec.EXACTLY),
+                View.MeasureSpec.makeMeasureSpec(maxHeight, View.MeasureSpec.AT_MOST));
+        actions.layout(0, 0, actions.getMeasuredWidth(), actions.getMeasuredHeight());
+    }
+
+    @Test
+    @UiThreadTest
+    public void actionCellsKeepOriginalGeometryAndPlatformChildContract() {
+        Context context = context(true);
+        Intent intent = new Intent(context, SmartisanScrollTestActivity.class)
+                .setAction("notification-action-test");
+        PendingIntent pending = PendingIntent.getActivity(context, 0, intent,
+                PendingIntent.FLAG_IMMUTABLE | PendingIntent.FLAG_UPDATE_CURRENT);
+        try {
+            Notification.Builder builder = new Notification.Builder(context, "template-test")
+                    .setSmallIcon(android.R.drawable.ic_dialog_info).setContentTitle("动作通知")
+                    .addAction(new Notification.Action.Builder(null, "第一项", pending).build())
+                    .addAction(new Notification.Action.Builder(null, "第二项", null).build())
+                    .addAction(new Notification.Action.Builder(null, "第三项", pending).build());
+            View view = inflate(builder.createBigContentView(), context);
+            SmartisanosNotificationActionListLayout actions = view.findViewById(R.id.actions);
+            assertEquals(3, actions.getChildCount());
+            int width = actions.getWidth();
+            int expected = (width - 4) / 3;
+            for (int i = 0; i < 3; i++) {
+                assertTrue(actions.getChildAt(i) instanceof android.widget.Button);
+                assertEquals(expected, actions.getChildAt(i).getWidth());
+            }
+            assertEquals(2, actions.getChildAt(1).getLeft() - actions.getChildAt(0).getRight());
+            assertEquals(0x9a000000, ((TextView) actions.getChildAt(0)).getCurrentTextColor());
+            assertEquals(0xff555555, ((TextView) actions.getChildAt(1)).getCurrentTextColor());
+            assertEquals(0.5f, actions.getChildAt(1).getAlpha(), 0f);
+            float density = context.getResources().getDisplayMetrics().density;
+            int normalHeight = Math.round(48 * density);
+            assertEquals(normalHeight, actions.getHeight());
+            assertEquals(View.VISIBLE,
+                    view.findViewById(R.id.smartisan_notification_action_divider).getVisibility());
+
+            actions.getChildAt(1).setVisibility(View.GONE);
+            actions.setLayoutDirection(View.LAYOUT_DIRECTION_RTL);
+            layoutActions(actions, width, normalHeight * 3);
+            assertEquals((width - 2) / 2, actions.getChildAt(0).getWidth());
+            assertEquals(2, actions.getChildAt(0).getLeft() - actions.getChildAt(2).getRight());
+            actions.setEmphasizedMode(true);
+            assertTrue(actions.getExtraMeasureHeight() > 0);
+            layoutActions(actions, width, normalHeight * 3);
+            actions.setEmphasizedMode(false);
+            layoutActions(actions, width, normalHeight * 3);
+            assertEquals(normalHeight, actions.getHeight());
+            assertEquals(0, actions.getExtraMeasureHeight());
+
+            int appColor = 0xffbb0000;
+            builder.setColor(appColor);
+            View colored = inflate(builder.createBigContentView(), context);
+            SmartisanosNotificationActionListLayout coloredActions = colored.findViewById(R.id.actions);
+            boolean tinted = context.getResources().getBoolean(
+                    R.bool.config_tintNotificationActionButtons);
+            int contrastColor = ContrastColorUtil.resolveContrastColor(context, appColor,
+                    android.graphics.Color.WHITE, false);
+            assertEquals(tinted ? contrastColor : 0x9a000000,
+                    ((TextView) coloredActions.getChildAt(0)).getCurrentTextColor());
+            assertEquals(tinted ? contrastColor : 0xff555555,
+                    ((TextView) coloredActions.getChildAt(1)).getCurrentTextColor());
+
+            builder.setFullScreenIntent(pending, true);
+            View emphasized = inflate(builder.createBigContentView(), context);
+            assertTrue(emphasized.findViewById(R.id.action0)
+                    instanceof com.android.internal.widget.EmphasizedNotificationButton);
+        } finally {
+            pending.cancel();
+        }
     }
 
     @Test

@@ -6748,6 +6748,8 @@ public class Notification implements Parcelable
             }
 
             if (p.mSmartisanTemplate) {
+                big.setViewVisibility(R.id.smartisan_notification_action_divider,
+                        numActions > 0 && !p.mHideActions ? View.VISIBLE : View.GONE);
                 big.setViewLayoutMargin(R.id.notification_action_list_margin_target,
                         RemoteViews.MARGIN_BOTTOM, numActions > 0 && !p.mHideActions ? 0 : 10,
                         TypedValue.COMPLEX_UNIT_DIP);
@@ -7200,8 +7202,12 @@ public class Notification implements Parcelable
                 StandardTemplateParams p) {
             final boolean nightMode = !p.mSmartisanTemplate && mInNightMode;
             final boolean tombstone = (action.actionIntent == null);
-            final RemoteViews button = new BuilderRemoteViews(mContext.getApplicationInfo(),
-                    getActionButtonLayoutResource(emphasizedMode, tombstone));
+            int layoutId = getActionButtonLayoutResource(emphasizedMode, tombstone);
+            if (p.mSmartisanTemplate && !emphasizedMode) {
+                layoutId = tombstone ? R.layout.smartisan_notification_material_action_tombstone
+                        : R.layout.smartisan_notification_material_action;
+            }
+            final RemoteViews button = new BuilderRemoteViews(mContext.getApplicationInfo(), layoutId);
             if (!tombstone) {
                 button.setOnClickPendingIntent(R.id.action0, action.actionIntent);
             }
@@ -7291,7 +7297,10 @@ public class Notification implements Parcelable
             } else {
                 button.setTextViewText(R.id.action0, ensureColorSpanContrastOrStripStyling(
                         action.title, p));
-                button.setTextColor(R.id.action0, getStandardActionColor(p));
+                boolean originalDisabledColor = p.mSmartisanTemplate && tombstone
+                        && (!mTintActionButtons || mN.color == COLOR_DEFAULT);
+                button.setTextColor(R.id.action0, originalDisabledColor
+                        ? 0xff555555 : getStandardActionColor(p));
             }
             // CallStyle notifications add action buttons which don't actually exist in mActions,
             //  so we have to omit the index in that case.
@@ -7491,6 +7500,11 @@ public class Notification implements Parcelable
          * Gets the standard action button color
          */
         private @ColorInt int getStandardActionColor(Notification.StandardTemplateParams p) {
+            if (p.mSmartisanTemplate) {
+                return mTintActionButtons && mN.color != COLOR_DEFAULT
+                        ? ContrastColorUtil.resolveContrastColor(mContext, mN.color, Color.WHITE,
+                                false /* isDark */) : 0x9a000000;
+            }
             return mTintActionButtons || isBackgroundColorized(p)
                     ? getPrimaryAccentColor(p) : getSecondaryTextColor(p);
         }
