@@ -31,6 +31,7 @@ import com.android.internal.statusbar.StatusBarIcon;
 import com.android.internal.statusbar.StatusBarIcon.Shape;
 import com.android.systemui.demomode.DemoModeCommandReceiver;
 import com.android.systemui.modes.shared.ModesUiIcons;
+import com.android.systemui.res.R;
 import com.android.systemui.statusbar.BaseStatusBarFrameLayout;
 import com.android.systemui.statusbar.StatusBarIconView;
 import com.android.systemui.statusbar.StatusIconDisplayable;
@@ -245,8 +246,10 @@ public class IconManager implements DemoModeCommandReceiver {
     }
 
     protected void reloadDimens() {
-        mIconSize = mContext.getResources().getDimensionPixelSize(
-                com.android.internal.R.dimen.status_bar_icon_size_sp);
+        int heightResource = mContext.getResources().getBoolean(R.bool.config_smartisanStatusBar)
+                ? R.dimen.smartisan_original_status_bar_icon_size
+                : com.android.internal.R.dimen.status_bar_icon_size_sp;
+        mIconSize = mContext.getResources().getDimensionPixelSize(heightResource);
     }
 
     protected void onRemoveIcon(int viewIndex) {

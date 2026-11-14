@@ -2,4 +2,6 @@
 <!-- Original R2 SOS 8.5.3 status-bar clock configuration. -->
 <resources>
     <dimen name="smartisan_status_bar_clock_size">32.0px</dimen>
+    <dimen name="smartisan_status_bar_battery_margin_start">6px</dimen>
+    <dimen name="smartisan_status_bar_battery_margin_end">7px</dimen>
 </resources>

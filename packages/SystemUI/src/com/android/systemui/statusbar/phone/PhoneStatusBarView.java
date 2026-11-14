@@ -334,8 +334,10 @@ public class PhoneStatusBarView extends FrameLayout implements Callbacks {
     private void updateSystemIconsContainerHeight() {
         View systemIconsContainer = findViewById(R.id.system_icons);
         ViewGroup.LayoutParams layoutParams = systemIconsContainer.getLayoutParams();
-        int newSystemIconsHeight =
-                getResources().getDimensionPixelSize(R.dimen.status_bar_system_icons_height);
+        int heightResource = getResources().getBoolean(R.bool.config_smartisanStatusBar)
+                ? R.dimen.smartisan_original_status_bar_icon_size
+                : R.dimen.status_bar_system_icons_height;
+        int newSystemIconsHeight = getResources().getDimensionPixelSize(heightResource);
         if (layoutParams.height != newSystemIconsHeight) {
             layoutParams.height = newSystemIconsHeight;
             systemIconsContainer.setLayoutParams(layoutParams);
@@ -343,6 +345,28 @@ public class PhoneStatusBarView extends FrameLayout implements Callbacks {
     }
 
     private void updatePaddings() {
+        if (getResources().getBoolean(R.bool.config_smartisanStatusBar)) {
+            // The outer safe inset includes the original edge spacing. Do not add it twice.
+            findViewById(R.id.status_bar_contents).setPaddingRelative(0, 0, 0, 0);
+            findViewById(R.id.system_icons).setPaddingRelative(0, 0, 0, 0);
+            findViewById(R.id.statusIcons).setPaddingRelative(0, 0, 0, 0);
+            View battery = findViewById(R.id.battery);
+            battery.setPaddingRelative(0, 0, 0, 0);
+            ViewGroup.MarginLayoutParams batteryParams =
+                    (ViewGroup.MarginLayoutParams) battery.getLayoutParams();
+            batteryParams.setMarginStart(getResources().getDimensionPixelSize(
+                    R.dimen.smartisan_status_bar_battery_margin_start));
+            batteryParams.setMarginEnd(getResources().getDimensionPixelSize(
+                    R.dimen.smartisan_status_bar_battery_margin_end));
+            battery.setLayoutParams(batteryParams);
+            findViewById(R.id.notification_lights_out).setPaddingRelative(
+                    getResources().getDimensionPixelSize(
+                            R.dimen.smartisan_status_bar_lights_out_start_padding),
+                    0, 0,
+                    getResources().getDimensionPixelSize(
+                            R.dimen.smartisan_status_bar_lights_out_bottom_padding));
+            return;
+        }
         int statusBarPaddingStart = getResources().getDimensionPixelSize(
                 R.dimen.status_bar_padding_start);
 
@@ -406,6 +430,15 @@ public class PhoneStatusBarView extends FrameLayout implements Callbacks {
         }
 
         Insets insets  = mInsetsFetcher.fetchInsets();
+        if (getResources().getBoolean(R.bool.config_smartisanStatusBar)) {
+            insets = Insets.of(
+                    Math.max(insets.left, getResources().getDimensionPixelSize(
+                            R.dimen.smartisan_status_bar_edge_left)),
+                    insets.top,
+                    Math.max(insets.right, getResources().getDimensionPixelSize(
+                            R.dimen.smartisan_status_bar_edge_right)),
+                    insets.bottom);
+        }
         setPadding(
                 insets.left,
                 insets.top,

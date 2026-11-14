@@ -29,6 +29,7 @@ import android.view.MotionEvent
 import android.view.PrivacyIndicatorBounds
 import android.view.RoundedCorners
 import android.view.View
+import android.view.ViewGroup
 import android.view.WindowInsets
 import android.widget.FrameLayout
 import androidx.test.filters.SmallTest
@@ -38,6 +39,7 @@ import com.android.systemui.Gefingerpoken
 import com.android.systemui.SysuiTestCase
 import com.android.systemui.res.R
 import com.android.systemui.statusbar.window.StatusBarWindowController
+import com.android.systemui.statusbar.policy.Clock
 import com.android.systemui.statusbar.window.StatusBarWindowControllerStore
 import com.android.systemui.util.mockito.mock
 import com.android.systemui.util.mockito.whenever
@@ -68,6 +70,7 @@ class PhoneStatusBarViewTest : SysuiTestCase() {
             windowControllerStore,
         )
         context.ensureTestableResources()
+        context.orCreateTestableResources.addOverride(R.bool.config_smartisanStatusBar, false)
         view = spy(createStatusBarView())
         whenever(view.rootWindowInsets).thenReturn(emptyWindowInsets())
     }
@@ -421,6 +424,77 @@ class PhoneStatusBarViewTest : SysuiTestCase() {
         assertThat(view.paddingTop).isEqualTo(insets.top)
         assertThat(view.paddingRight).isEqualTo(insets.right)
         assertThat(view.paddingBottom).isEqualTo(0)
+    }
+
+    private fun createSmartisanView() {
+        context.orCreateTestableResources.addOverride(R.bool.config_smartisanStatusBar, true)
+        view = spy(createStatusBarView())
+        whenever(view.rootWindowInsets).thenReturn(emptyWindowInsets())
+    }
+
+    @Test
+    fun smartisanSystemIconsHeightFitsOriginalCanvas() {
+        context.orCreateTestableResources.addOverride(
+            R.dimen.smartisan_original_status_bar_icon_size, 66)
+        context.orCreateTestableResources.addOverride(R.dimen.status_bar_system_icons_height, 51)
+        createSmartisanView()
+        assertThat(systemIconsContainer.layoutParams.height).isEqualTo(66)
+        context.orCreateTestableResources.addOverride(
+            R.dimen.smartisan_original_status_bar_icon_size, 78)
+        view.onConfigurationChanged(Configuration())
+        assertThat(systemIconsContainer.layoutParams.height).isEqualTo(78)
+    }
+
+    @Test
+    fun smartisanInsetsUseOriginalMinimumWithoutAddingItTwice() {
+        createSmartisanView()
+        view.setInsetsFetcher { Insets.of(0, 4, 0, 0) }
+        assertThat(view.paddingLeft).isEqualTo(24)
+        assertThat(view.paddingRight).isEqualTo(23)
+        assertThat(view.paddingTop).isEqualTo(4)
+        val contents = view.requireViewById<View>(R.id.status_bar_contents)
+        assertThat(contents.paddingLeft).isEqualTo(0)
+        assertThat(contents.paddingRight).isEqualTo(0)
+    }
+
+    @Test
+    fun smartisanLargerCutoutAndPrivacyInsetsWin() {
+        createSmartisanView()
+        view.setInsetsFetcher { Insets.of(120, 8, 60, 0) }
+        assertThat(view.paddingLeft).isEqualTo(120)
+        assertThat(view.paddingRight).isEqualTo(60)
+        assertThat(view.paddingTop).isEqualTo(8)
+        val centered = view.requireViewById<View>(R.id.centered_area)
+        val params = centered.layoutParams as ViewGroup.MarginLayoutParams
+        assertThat(params.leftMargin).isEqualTo(-120)
+        assertThat(params.rightMargin).isEqualTo(-60)
+    }
+
+    @Test
+    fun smartisanBatterySpacingReplacesLegacySignalGap() {
+        createSmartisanView()
+        val icons = view.requireViewById<View>(R.id.statusIcons)
+        assertThat(icons.paddingEnd).isEqualTo(0)
+        val battery = view.requireViewById<View>(R.id.battery)
+        val params = battery.layoutParams as ViewGroup.MarginLayoutParams
+        assertThat(params.marginStart).isEqualTo(context.resources.getDimensionPixelSize(
+            R.dimen.smartisan_status_bar_battery_margin_start))
+        assertThat(params.marginEnd).isEqualTo(context.resources.getDimensionPixelSize(
+            R.dimen.smartisan_status_bar_battery_margin_end))
+        assertThat(battery.paddingEnd).isEqualTo(0)
+    }
+
+    @Test
+    fun smartisanLeftClockKeepsOriginalSpacingAfterFontReload() {
+        createSmartisanView()
+        val clock = view.requireViewById<Clock>(R.id.clock)
+        clock.onDensityOrFontScaleChanged()
+        assertThat(clock.paddingStart).isEqualTo(5)
+        assertThat(clock.paddingEnd).isEqualTo(7)
+        val center = view.requireViewById<Clock>(R.id.clock_center)
+        center.onDensityOrFontScaleChanged()
+        assertThat(center.paddingStart).isEqualTo(context.resources.getDimensionPixelSize(
+            R.dimen.status_bar_clock_starting_padding))
     }
 
     private class TestTouchEventHandler : Gefingerpoken {

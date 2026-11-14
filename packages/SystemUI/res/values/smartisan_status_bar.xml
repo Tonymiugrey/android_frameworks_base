@@ -1,7 +1,15 @@
 <?xml version="1.0" encoding="utf-8"?>
-<!-- Original R2 SOS 8.5.3 status-bar clock configuration. -->
+<!-- Original R1/R2 status-bar clock and content geometry. -->
 <resources>
     <!-- Products with a central notch use the original left-hand clock region. -->
     <bool name="config_smartisanStatusBarCenterClock">true</bool>
     <dimen name="smartisan_status_bar_clock_size">14.0sp</dimen>
+    <dimen name="smartisan_status_bar_edge_left">24px</dimen>
+    <dimen name="smartisan_status_bar_edge_right">23px</dimen>
+    <dimen name="smartisan_status_bar_left_clock_start_padding">5px</dimen>
+    <dimen name="smartisan_status_bar_left_clock_end_padding">7px</dimen>
+    <dimen name="smartisan_status_bar_battery_margin_start">3dp</dimen>
+    <dimen name="smartisan_status_bar_battery_margin_end">4dp</dimen>
+    <dimen name="smartisan_status_bar_lights_out_start_padding">6dp</dimen>
+    <dimen name="smartisan_status_bar_lights_out_bottom_padding">2dp</dimen>
 </resources>

@@ -460,12 +460,16 @@ public class Clock extends TextView implements
         } else {
             FontSizeUtils.updateFontSize(this, R.dimen.status_bar_clock_size);
         }
+        boolean originalLeftClock = mIsStatusBar && getId() == R.id.clock
+                && getResources().getBoolean(R.bool.config_smartisanStatusBar);
         setPaddingRelative(
-                mContext.getResources().getDimensionPixelSize(
-                        R.dimen.status_bar_clock_starting_padding),
+                getResources().getDimensionPixelSize(originalLeftClock
+                        ? R.dimen.smartisan_status_bar_left_clock_start_padding
+                        : R.dimen.status_bar_clock_starting_padding),
                 0,
-                mContext.getResources().getDimensionPixelSize(
-                        R.dimen.status_bar_clock_end_padding),
+                getResources().getDimensionPixelSize(originalLeftClock
+                        ? R.dimen.smartisan_status_bar_left_clock_end_padding
+                        : R.dimen.status_bar_clock_end_padding),
                 0);
 
         float fontHeight = getPaint().getFontMetricsInt(null);

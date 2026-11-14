@@ -352,8 +352,11 @@ constructor(
         }
 
         val bottomAlignedMargin = getBottomAlignedMargin(targetRotation, rotatedResources)
-        val statusBarContentHeight =
-            rotatedResources.getDimensionPixelSize(R.dimen.status_bar_icon_size_sp)
+        val contentHeightResource =
+            if (rotatedResources.getBoolean(R.bool.config_smartisanStatusBar))
+                R.dimen.smartisan_original_status_bar_icon_size
+            else R.dimen.status_bar_icon_size_sp
+        val statusBarContentHeight = rotatedResources.getDimensionPixelSize(contentHeightResource)
 
         return calculateInsetsForRotationWithRotatedResources(
             currentRotation,

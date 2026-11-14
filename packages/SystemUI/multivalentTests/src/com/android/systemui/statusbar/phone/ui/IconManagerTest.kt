@@ -27,6 +27,7 @@ import android.widget.LinearLayout
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import androidx.test.filters.SmallTest
 import com.android.internal.statusbar.StatusBarIcon
+import com.android.systemui.res.R
 import com.android.systemui.SysuiTestCase
 import com.android.systemui.statusbar.StatusBarIconView
 import com.android.systemui.statusbar.connectivity.ui.MobileContextProvider
@@ -106,6 +107,25 @@ class IconManagerTest : SysuiTestCase() {
 
         assertThat(iconView.layoutParams.width).isEqualTo(ViewGroup.LayoutParams.WRAP_CONTENT)
         assertThat(iconView.scaleType).isEqualTo(ImageView.ScaleType.CENTER)
+    }
+
+    @Test
+    fun smartisanIconHeightUsesOriginalCanvas() {
+        context.orCreateTestableResources.addOverride(R.bool.config_smartisanStatusBar, true)
+        context.orCreateTestableResources.addOverride(
+            R.dimen.smartisan_original_status_bar_icon_size, 66)
+        underTest.reloadDimens()
+        underTest.addIcon(0, "slot", false, newStatusBarIcon(StatusBarIcon.Shape.WRAP_CONTENT))
+        assertThat(viewGroup.getChildAt(0).layoutParams.height).isEqualTo(66)
+    }
+
+    @Test
+    fun legacyIconHeightKeepsFrameworkResource() {
+        context.orCreateTestableResources.addOverride(R.bool.config_smartisanStatusBar, false)
+        underTest.reloadDimens()
+        underTest.addIcon(0, "slot", false, newStatusBarIcon(StatusBarIcon.Shape.WRAP_CONTENT))
+        assertThat(viewGroup.getChildAt(0).layoutParams.height).isEqualTo(
+            context.resources.getDimensionPixelSize(com.android.internal.R.dimen.status_bar_icon_size_sp))
     }
 
     private fun newStatusBarIcon(shape: StatusBarIcon.Shape) =

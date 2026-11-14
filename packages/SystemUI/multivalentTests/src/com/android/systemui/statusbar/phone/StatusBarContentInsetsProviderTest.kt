@@ -28,6 +28,7 @@ import androidx.test.filters.SmallTest
 import com.android.systemui.CameraProtectionInfo
 import com.android.systemui.SysUICutoutInformation
 import com.android.systemui.SysUICutoutProvider
+import com.android.systemui.res.R
 import com.android.systemui.SysuiTestCase
 import com.android.systemui.dump.DumpManager
 import com.android.systemui.statusbar.commandline.CommandRegistry
@@ -1018,6 +1019,30 @@ class StatusBarContentInsetsProviderTest : SysuiTestCase() {
 
         // THEN: insets for the first and second calls for the first display are the same
         assertThat(firstDisplayInsetsFirstCall).isEqualTo(firstDisplayInsetsSecondCall)
+    }
+
+    private fun contentTopWithOriginalHeight(enabled: Boolean): Int {
+        val resources = context.orCreateTestableResources
+        resources.addOverride(R.bool.config_smartisanStatusBar, enabled)
+        resources.addOverride(R.dimen.smartisan_original_status_bar_icon_size, 66)
+        resources.addOverride(R.dimen.status_bar_icon_size_sp, 51)
+        resources.addOverride(R.dimen.status_bar_bottom_aligned_margin_rotation_0, 5)
+        resources.addOverride(com.android.internal.R.dimen.status_bar_height_default, 100)
+        doReturn(context).whenever(contextMock).createConfigurationContext(any())
+        configuration.windowConfiguration.setMaxBounds(Rect(0, 0, 1080, 2160))
+        val provider = StatusBarContentInsetsProviderImpl(contextMock, configurationController,
+            mock<DumpManager>(), mock<CommandRegistry>(), mock<SysUICutoutProvider>())
+        return provider.getStatusBarContentAreaForRotation(ROTATION_NONE).top
+    }
+
+    @Test
+    fun smartisanBottomAlignmentUsesOriginalContentHeight() {
+        assertThat(contentTopWithOriginalHeight(true)).isEqualTo(24)
+    }
+
+    @Test
+    fun legacyBottomAlignmentKeepsPlatformContentHeight() {
+        assertThat(contentTopWithOriginalHeight(false)).isEqualTo(39)
     }
 
     // Regression test for b/245799099
