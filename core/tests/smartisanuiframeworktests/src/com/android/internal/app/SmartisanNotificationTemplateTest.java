@@ -506,6 +506,8 @@ public class SmartisanNotificationTemplateTest {
         assertEquals(View.GONE, badge.getVisibility());
         view.setIsCollapsed(true);
         assertEquals(View.VISIBLE, badge.getVisibility());
+        assertEquals(ContrastColorUtil.compositeColors(0xa3202124, android.graphics.Color.WHITE),
+                badge.getBackgroundTintList().getDefaultColor());
         assertEquals(context.getString(R.string.unread_convo_overflow, 99), badge.getText().toString());
         assertEquals(View.GONE, view.findViewById(R.id.expand_button_number).getVisibility());
         view.setLayoutColor(android.graphics.Color.WHITE);

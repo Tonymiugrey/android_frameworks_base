@@ -169,6 +169,7 @@
       "Original notification_template_material_conversation and notification_material_action_list",
       "Original conversation_unread_bg and ic_expand_notification"
     ],
-    "tests": "Two new methods exercise bare chevron/unread/action geometry and actual PNG image/historic node flow; paired framework required"
+    "tests": "Two new methods exercise bare chevron/unread/action geometry and actual PNG image/historic node flow; paired framework required",
+    "default_accent": "Original#a3202124 composited on white; explicit application colors keep contrast handling, excludes heads-up"
   }
 }

@@ -7555,6 +7555,13 @@ public class Notification implements Parcelable
          * is the primary text color, otherwise it's the contrast-adjusted app-provided color.
          */
         private @ColorInt int getSmallIconColor(StandardTemplateParams p) {
+            if (p.mSmartisanMessagingSurface) {
+                int color = mN.color == COLOR_DEFAULT ? 0xa3202124
+                        : ContrastColorUtil.resolveContrastColor(mContext, mN.color,
+                                Color.WHITE, false /* isDark */);
+                return Color.alpha(color) < 255
+                        ? ContrastColorUtil.compositeColors(color, Color.WHITE) : color;
+            }
             return getColors(p).getContrastColor();
         }
 
