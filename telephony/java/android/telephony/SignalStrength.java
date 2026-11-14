@@ -18,6 +18,7 @@ package android.telephony;
 
 import android.annotation.ElapsedRealtimeLong;
 import android.annotation.NonNull;
+import android.annotation.Nullable;
 import android.compat.annotation.UnsupportedAppUsage;
 import android.os.Build;
 import android.os.Bundle;
@@ -493,6 +494,77 @@ public class SignalStrength implements Parcelable {
             return SIGNAL_STRENGTH_NONE_OR_UNKNOWN;
         }
         return getPrimary().getLevel();
+    }
+
+    private static final int[] SMARTISAN_RSRP_THRESHOLDS = {-130, -115, -110, -105, -100};
+    private static final int[] SMARTISAN_CDMA_THRESHOLDS = {-108, -103, -99, -95, -87};
+    private static final int[] SMARTISAN_GSM_THRESHOLDS = {0, 5, 7, 9, 13};
+    private static final int[] SMARTISAN_WCDMA_THRESHOLDS = {3, 5, 7, 9, 13};
+
+    /**
+     * Returns the original Smartisan display level, from zero through five.
+     * Uses the platform's primary RAT selection, including the LTE preference in NR NSA.
+     *
+     * @param serviceState latest service state for this subscription, including RSRP boost
+     * @hide
+     */
+    public int getSmartisanLevel(@Nullable ServiceState serviceState) {
+        CellSignalStrength primary = getPrimary();
+        if (primary instanceof CellSignalStrengthLte) {
+            int rsrp = ((CellSignalStrengthLte) primary).getRsrp();
+            if (serviceState != null) rsrp += serviceState.getArfcnRsrpBoost();
+            return rsrp >= -140 && rsrp <= -44
+                    ? getSmartisanThresholdLevel(rsrp, SMARTISAN_RSRP_THRESHOLDS) : 0;
+        }
+        if (primary instanceof CellSignalStrengthNr) {
+            int rsrp = ((CellSignalStrengthNr) primary).getSsRsrp();
+            return rsrp == CellInfo.UNAVAILABLE ? 0
+                    : getSmartisanThresholdLevel(rsrp, SMARTISAN_RSRP_THRESHOLDS);
+        }
+        if (primary instanceof CellSignalStrengthCdma) {
+            return getSmartisanCdmaEvdoLevel();
+        }
+        if (primary instanceof CellSignalStrengthTdscdma) {
+            int rscp = ((CellSignalStrengthTdscdma) primary).getRscp();
+            return rscp <= -24
+                    ? getSmartisanThresholdLevel(rscp, SMARTISAN_CDMA_THRESHOLDS) : 0;
+        }
+        if (primary instanceof CellSignalStrengthWcdma) {
+            int asu = CellSignalStrength.getAsuFromRssiDbm(
+                    ((CellSignalStrengthWcdma) primary).getRssi());
+            return asu >= 0 && asu <= 31
+                    ? getSmartisanThresholdLevel(asu, SMARTISAN_WCDMA_THRESHOLDS) : 0;
+        }
+        if (primary instanceof CellSignalStrengthGsm) {
+            int asu = primary.getAsuLevel();
+            return asu >= 0 && asu <= 31
+                    ? getSmartisanThresholdLevel(asu, SMARTISAN_GSM_THRESHOLDS) : 0;
+        }
+        return 0;
+    }
+
+    /**
+     * Returns the original Smartisan combined CDMA/EVDO display level.
+     * The weaker nonzero reading wins when both technologies have a reading.
+     * @hide
+     */
+    public int getSmartisanCdmaEvdoLevel() {
+        int cdma = mCdma.getCdmaDbm();
+        int evdo = mCdma.getEvdoDbm();
+        int cdmaLevel = cdma == CellInfo.UNAVAILABLE ? 0
+                : getSmartisanThresholdLevel(cdma, SMARTISAN_CDMA_THRESHOLDS);
+        int evdoLevel = evdo == CellInfo.UNAVAILABLE ? 0
+                : getSmartisanThresholdLevel(evdo, SMARTISAN_CDMA_THRESHOLDS);
+        if (cdmaLevel == 0) return evdoLevel;
+        if (evdoLevel == 0) return cdmaLevel;
+        return Math.min(cdmaLevel, evdoLevel);
+    }
+
+    private static int getSmartisanThresholdLevel(int value, int[] thresholds) {
+        for (int level = thresholds.length; level > 0; level--) {
+            if (value >= thresholds[level - 1]) return level;
+        }
+        return 0;
     }
 
     /**

@@ -19,6 +19,7 @@ package com.android.systemui.statusbar.pipeline.mobile.data.repository.prod
 import android.content.BroadcastReceiver
 import android.content.Context
 import android.content.Intent
+import android.content.res.Resources
 import android.net.ConnectivityManager
 import android.net.ConnectivityManager.NetworkCallback
 import android.platform.test.annotations.DisableFlags
@@ -27,11 +28,13 @@ import android.telephony.AccessNetworkConstants.TRANSPORT_TYPE_WLAN
 import android.telephony.AccessNetworkConstants.TRANSPORT_TYPE_WWAN
 import android.telephony.CarrierConfigManager.KEY_INFLATE_SIGNAL_STRENGTH_BOOL
 import android.telephony.CarrierConfigManager.KEY_SHOW_5G_SLICE_ICON_BOOL
+import android.telephony.CellSignalStrengthCdma
 import android.telephony.NetworkRegistrationInfo
 import android.telephony.NetworkRegistrationInfo.DOMAIN_PS
 import android.telephony.NetworkRegistrationInfo.REGISTRATION_STATE_DENIED
 import android.telephony.NetworkRegistrationInfo.REGISTRATION_STATE_HOME
 import android.telephony.ServiceState
+import android.telephony.SignalStrength
 import android.telephony.ServiceState.STATE_IN_SERVICE
 import android.telephony.ServiceState.STATE_OUT_OF_SERVICE
 import android.telephony.SubscriptionManager.EXTRA_SUBSCRIPTION_INDEX
@@ -77,6 +80,7 @@ import com.android.systemui.coroutines.collectLastValue
 import com.android.systemui.flags.FakeFeatureFlagsClassic
 import com.android.systemui.flags.Flags.ROAMING_INDICATOR_VIA_DISPLAY_INFO
 import com.android.systemui.log.table.TableLogBuffer
+import com.android.systemui.res.R
 import com.android.systemui.statusbar.pipeline.mobile.data.MobileInputLogger
 import com.android.systemui.statusbar.pipeline.mobile.data.model.DataConnectionState
 import com.android.systemui.statusbar.pipeline.mobile.data.model.NetworkNameModel
@@ -128,6 +132,7 @@ class MobileConnectionRepositoryTest : SysuiTestCase() {
     @Mock private lateinit var telephonyManager: TelephonyManager
     @Mock private lateinit var logger: MobileInputLogger
     @Mock private lateinit var tableLogger: TableLogBuffer
+    @Mock private lateinit var resources: Resources
     @Mock private lateinit var context: Context
 
     private val mobileMappings = FakeMobileMappingsProxy()
@@ -153,26 +158,102 @@ class MobileConnectionRepositoryTest : SysuiTestCase() {
     fun setUp() {
         MockitoAnnotations.initMocks(this)
         whenever(telephonyManager.subscriptionId).thenReturn(SUB_1_ID)
-
-        underTest =
-            MobileConnectionRepositoryImpl(
-                SUB_1_ID,
-                context,
-                subscriptionModel,
-                DEFAULT_NAME_MODEL,
-                SEP,
-                connectivityManager,
-                telephonyManager,
-                systemUiCarrierConfig,
-                fakeBroadcastDispatcher,
-                mobileMappings,
-                testDispatcher,
-                logger,
-                tableLogger,
-                flags,
-                testScope.backgroundScope,
-            )
+        whenever(context.resources).thenReturn(resources)
+        underTest = createRepository()
     }
+
+    private fun createRepository() =
+        MobileConnectionRepositoryImpl(
+            SUB_1_ID,
+            context,
+            subscriptionModel,
+            DEFAULT_NAME_MODEL,
+            SEP,
+            connectivityManager,
+            telephonyManager,
+            systemUiCarrierConfig,
+            fakeBroadcastDispatcher,
+            mobileMappings,
+            testDispatcher,
+            logger,
+            tableLogger,
+            flags,
+            testScope.backgroundScope,
+        )
+
+    @Test
+    fun smartisanPrimaryLevelRecomputesWhenServiceStateChanges() =
+        testScope.runTest {
+            whenever(resources.getBoolean(R.bool.config_smartisanStatusBar)).thenReturn(true)
+            underTest = createRepository()
+            val latest by collectLastValue(underTest.primaryLevel)
+            val signal = mock<SignalStrength>()
+            val service = ServiceState()
+            whenever(signal.getSmartisanLevel(null)).thenReturn(2)
+            whenever(signal.getSmartisanLevel(service)).thenReturn(5)
+            val callback = getTelephonyCallbackForType<TelephonyCallback.SignalStrengthsListener>()
+            callback.onSignalStrengthsChanged(signal)
+            assertThat(latest).isEqualTo(2)
+            (callback as ServiceStateListener).onServiceStateChanged(service)
+            assertThat(latest).isEqualTo(5)
+        }
+
+    @Test
+    fun smartisanNtnRetainsPlatformLevelAndRestoresCellularLevel() =
+        testScope.runTest {
+            whenever(resources.getBoolean(R.bool.config_smartisanStatusBar)).thenReturn(true)
+            underTest = createRepository()
+            val primary by collectLastValue(underTest.primaryLevel)
+            val cdma by collectLastValue(underTest.cdmaLevel)
+            val signal = mock<SignalStrength>()
+            val cdmaStrength = mock<CellSignalStrengthCdma>()
+            whenever(signal.level).thenReturn(4)
+            whenever(cdmaStrength.level).thenReturn(3)
+            whenever(signal.getCellSignalStrengths(CellSignalStrengthCdma::class.java))
+                .thenReturn(listOf(cdmaStrength))
+            whenever(signal.getSmartisanLevel(null)).thenReturn(5)
+            whenever(signal.getSmartisanCdmaEvdoLevel()).thenReturn(5)
+            val callback = getTelephonyCallbackForType<TelephonyCallback.SignalStrengthsListener>()
+            callback.onSignalStrengthsChanged(signal)
+            assertThat(primary).isEqualTo(5)
+            assertThat(cdma).isEqualTo(5)
+            val ntnCallback = callback as CarrierRoamingNtnModeListener
+            ntnCallback.onCarrierRoamingNtnModeChanged(true)
+            assertThat(primary).isEqualTo(4)
+            assertThat(cdma).isEqualTo(3)
+            ntnCallback.onCarrierRoamingNtnModeChanged(false)
+            assertThat(primary).isEqualTo(5)
+            assertThat(cdma).isEqualTo(5)
+        }
+
+    @Test
+    fun smartisanCdmaLevelUsesOriginalCombinedReading() =
+        testScope.runTest {
+            whenever(resources.getBoolean(R.bool.config_smartisanStatusBar)).thenReturn(true)
+            underTest = createRepository()
+            val latest by collectLastValue(underTest.cdmaLevel)
+            val signal = mock<SignalStrength>()
+            whenever(signal.getSmartisanCdmaEvdoLevel()).thenReturn(5)
+            getTelephonyCallbackForType<TelephonyCallback.SignalStrengthsListener>()
+                .onSignalStrengthsChanged(signal)
+            assertThat(latest).isEqualTo(5)
+        }
+
+    @Test
+    fun smartisanLevelsKeepSixBinsWithoutCarrierInflation() =
+        testScope.runTest {
+            whenever(resources.getBoolean(R.bool.config_smartisanStatusBar)).thenReturn(true)
+            underTest = createRepository()
+            val levels by collectLastValue(underTest.numberOfLevels)
+            val inflate by collectLastValue(underTest.inflateSignalStrength)
+            assertThat(levels).isEqualTo(6)
+            assertThat(inflate).isFalse()
+            systemUiCarrierConfig.processNewCarrierConfig(
+                configWithOverride(KEY_INFLATE_SIGNAL_STRENGTH_BOOL, true)
+            )
+            assertThat(levels).isEqualTo(6)
+            assertThat(inflate).isFalse()
+        }
 
     @Test
     fun emergencyOnly() =

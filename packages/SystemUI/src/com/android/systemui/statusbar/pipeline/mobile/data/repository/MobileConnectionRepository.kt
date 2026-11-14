@@ -99,12 +99,14 @@ interface MobileConnectionRepository {
     /**
      * There is still specific logic in the pipeline that calls out CDMA level explicitly. This
      * field is not completely orthogonal to [primaryLevel], because CDMA could be primary.
+     * Native Smartisan cellular levels span 0..5. Other modes use the platform levels.
      */
-    // @IntRange(from = 0, to = 4)
     val cdmaLevel: StateFlow<Int>
 
-    /** [android.telephony.SignalStrength]'s concept of the overall signal level */
-    // @IntRange(from = 0, to = 4)
+    /**
+     * [android.telephony.SignalStrength]'s overall signal level. Native Smartisan cellular
+     * presentation uses 0..5 and sets [numberOfLevels] to six. NTN retains the platform scale.
+     */
     val primaryLevel: StateFlow<Int>
 
     /**

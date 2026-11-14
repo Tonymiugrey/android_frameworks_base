@@ -50,6 +50,7 @@ import com.android.systemui.dagger.qualifiers.Background
 import com.android.systemui.flags.FeatureFlagsClassic
 import com.android.systemui.flags.Flags.ROAMING_INDICATOR_VIA_DISPLAY_INFO
 import com.android.systemui.log.table.TableLogBuffer
+import com.android.systemui.res.R
 import com.android.systemui.statusbar.pipeline.mobile.data.MobileInputLogger
 import com.android.systemui.statusbar.pipeline.mobile.data.model.DataConnectionState.Disconnected
 import com.android.systemui.statusbar.pipeline.mobile.data.model.NetworkNameModel
@@ -111,6 +112,9 @@ class MobileConnectionRepositoryImpl(
     flags: FeatureFlagsClassic,
     scope: CoroutineScope,
 ) : MobileConnectionRepository {
+    private val useSmartisanSignalLevels =
+        context.resources.getBoolean(R.bool.config_smartisanStatusBar)
+
     init {
         if (telephonyManager.subscriptionId != subId) {
             throw IllegalStateException(
@@ -260,10 +264,17 @@ class MobileConnectionRepositoryImpl(
 
     override val cdmaLevel =
         callbackEvents
-            .mapNotNull { it.onSignalStrengthChanged }
-            .map {
-                it.signalStrength.getCellSignalStrengths(CellSignalStrengthCdma::class.java).let {
-                    strengths ->
+            .mapNotNull { state ->
+                val strength = state.onSignalStrengthChanged?.signalStrength
+                    ?: return@mapNotNull null
+                if (
+                    useSmartisanSignalLevels &&
+                        state.onCarrierRoamingNtnModeChanged?.active != true
+                ) {
+                    strength.getSmartisanCdmaEvdoLevel()
+                } else {
+                    val strengths =
+                        strength.getCellSignalStrengths(CellSignalStrengthCdma::class.java)
                     if (strengths.isNotEmpty()) {
                         strengths[0].level
                     } else {
@@ -275,8 +286,18 @@ class MobileConnectionRepositoryImpl(
 
     override val primaryLevel =
         callbackEvents
-            .mapNotNull { it.onSignalStrengthChanged }
-            .map { it.signalStrength.level }
+            .mapNotNull { state ->
+                val strength = state.onSignalStrengthChanged?.signalStrength
+                    ?: return@mapNotNull null
+                if (
+                    useSmartisanSignalLevels &&
+                        state.onCarrierRoamingNtnModeChanged?.active != true
+                ) {
+                    strength.getSmartisanLevel(state.onServiceStateChanged?.serviceState)
+                } else {
+                    strength.level
+                }
+            }
             .stateIn(scope, SharingStarted.WhileSubscribed(), SIGNAL_STRENGTH_NONE_OR_UNKNOWN)
 
     override val satelliteLevel: StateFlow<Int> =
@@ -327,19 +348,28 @@ class MobileConnectionRepositoryImpl(
             }
             .stateIn(scope, SharingStarted.WhileSubscribed(), UnknownNetworkType)
 
-    override val inflateSignalStrength = systemUiCarrierConfig.shouldInflateSignalStrength
+    override val inflateSignalStrength =
+        if (useSmartisanSignalLevels) {
+            MutableStateFlow(false)
+        } else {
+            systemUiCarrierConfig.shouldInflateSignalStrength
+        }
     override val allowNetworkSliceIndicator = systemUiCarrierConfig.allowNetworkSliceIndicator
 
     override val numberOfLevels =
-        inflateSignalStrength
-            .map { shouldInflate ->
-                if (shouldInflate) {
-                    DEFAULT_NUM_LEVELS + 1
-                } else {
-                    DEFAULT_NUM_LEVELS
+        if (useSmartisanSignalLevels) {
+            MutableStateFlow(6)
+        } else {
+            inflateSignalStrength
+                .map { shouldInflate ->
+                    if (shouldInflate) {
+                        DEFAULT_NUM_LEVELS + 1
+                    } else {
+                        DEFAULT_NUM_LEVELS
+                    }
                 }
-            }
-            .stateIn(scope, SharingStarted.WhileSubscribed(), DEFAULT_NUM_LEVELS)
+                .stateIn(scope, SharingStarted.WhileSubscribed(), DEFAULT_NUM_LEVELS)
+        }
 
     override val carrierName =
         subscriptionModel

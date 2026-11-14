@@ -31,6 +31,7 @@ import com.android.systemui.flags.FakeFeatureFlagsClassic
 import com.android.systemui.flags.Flags.ROAMING_INDICATOR_VIA_DISPLAY_INFO
 import com.android.systemui.log.table.logcatTableLogBuffer
 import com.android.systemui.log.table.tableLogBufferFactory
+import com.android.systemui.res.R
 import com.android.systemui.statusbar.pipeline.mobile.data.model.NetworkNameModel
 import com.android.systemui.statusbar.pipeline.mobile.data.model.SubscriptionModel
 import com.android.systemui.statusbar.pipeline.mobile.data.model.SystemUiCarrierConfig
@@ -104,6 +105,7 @@ class FullMobileConnectionRepositoryTest : SysuiTestCase() {
 
     @Before
     fun setUp() {
+        context.orCreateTestableResources.addOverride(R.bool.config_smartisanStatusBar, false)
         mobileRepo =
             FakeMobileConnectionRepository(
                 SUB_ID,
