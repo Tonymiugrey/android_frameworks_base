@@ -434,8 +434,10 @@ object MediaControlViewBinder {
                     viewModel.backgroundCover,
                     TAG,
                 )
-            val isArtworkBound = if (smartisan) viewModel.backgroundCover != null
-                else wallpaperColors != null
+            val nativeCover = if (smartisan) SmartisanMediaPlayerStyle
+                .roundedIcon(viewModel.backgroundCover)?.loadDrawable(viewHolder.player.context)
+                else null
+            val isArtworkBound = if (smartisan) nativeCover != null else wallpaperColors != null
             val scheme =
                 wallpaperColors?.let { ColorScheme(it, true, Style.CONTENT) }
                     ?: let {
@@ -446,7 +448,9 @@ object MediaControlViewBinder {
                         }
                     }
             val artwork =
-                if (smartisan) viewModel.backgroundCover?.loadDrawable(viewHolder.player.context)
+                if (smartisan) nativeCover
+                    ?: SmartisanMediaPlayerStyle.roundedIcon(viewModel.appIcon)
+                        ?.loadDrawable(viewHolder.player.context)
                     ?: (viewModel.launcherIcon as? Icon.Loaded)?.drawable
                     ?: ColorDrawable(Color.TRANSPARENT)
                 else wallpaperColors?.let {
@@ -494,7 +498,12 @@ object MediaControlViewBinder {
                 viewController.isArtworkBound = isArtworkBound
                 viewController.prevArtwork = artwork
 
-                if (viewModel.useGrayColorFilter) {
+                if (smartisan) {
+                    viewHolder.appIcon.clearColorFilter()
+                    viewHolder.appIcon.imageTintList = null
+                    viewHolder.appIcon.setImageIcon(if (isArtworkBound)
+                        SmartisanMediaPlayerStyle.roundedIcon(viewModel.appIcon) else null)
+                } else if (viewModel.useGrayColorFilter) {
                     // Used for resume players to use launcher icon
                     viewHolder.appIcon.colorFilter = getGrayscaleFilter()
                     when (viewModel.launcherIcon) {

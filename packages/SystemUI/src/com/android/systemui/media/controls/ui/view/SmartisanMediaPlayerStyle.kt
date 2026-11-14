@@ -2,6 +2,14 @@
 package com.android.systemui.media.controls.ui.view
 
 import android.content.Context
+import android.graphics.Bitmap
+import android.graphics.Canvas
+import android.graphics.Paint
+import android.graphics.PorterDuff
+import android.graphics.PorterDuffXfermode
+import android.graphics.Rect
+import android.graphics.RectF
+import android.graphics.drawable.Icon
 import android.graphics.Typeface
 import android.graphics.Outline
 import android.text.TextUtils
@@ -28,6 +36,23 @@ object SmartisanMediaPlayerStyle {
     @JvmStatic
     fun artworkSize(context: Context): Int = dp(context, 36f)
 
+    @JvmStatic
+    fun roundedIcon(icon: Icon?): Icon? {
+        if (icon == null || icon.type != Icon.TYPE_BITMAP) return icon
+        val bitmap = icon.bitmap ?: return icon
+        val source = if (bitmap.config == Bitmap.Config.HARDWARE)
+            bitmap.copy(Bitmap.Config.ARGB_8888, false) ?: return icon else bitmap
+        val rounded = Bitmap.createBitmap(source.width, source.height, Bitmap.Config.ARGB_8888)
+        val bounds = Rect(0, 0, source.width, source.height)
+        val paint = Paint(Paint.ANTI_ALIAS_FLAG)
+        Canvas(rounded).apply {
+            drawRoundRect(RectF(bounds), 9f, 9f, paint)
+            paint.xfermode = PorterDuffXfermode(PorterDuff.Mode.SRC_IN)
+            drawBitmap(source, bounds, bounds, paint)
+        }
+        return Icon.createWithBitmap(rounded)
+    }
+
     private fun dp(context: Context, value: Float): Int =
         (value * context.resources.displayMetrics.density).roundToInt()
 
@@ -43,6 +68,8 @@ object SmartisanMediaPlayerStyle {
                     context.resources.getDimension(R.dimen.smartisan_notification_corner_radius))
             }
         }
+        holder.albumView.background = null
+        holder.albumView.clipToOutline = false
         holder.albumView.scaleType = ImageView.ScaleType.CENTER_INSIDE
         holder.titleText.setTextSize(TypedValue.COMPLEX_UNIT_DIP, 13.5f)
         holder.titleText.setTypeface(Typeface.DEFAULT, Typeface.NORMAL)

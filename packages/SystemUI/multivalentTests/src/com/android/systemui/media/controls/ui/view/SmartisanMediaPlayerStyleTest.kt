@@ -2,6 +2,8 @@
 package com.android.systemui.media.controls.ui.view
 
 import android.app.WallpaperColors
+import android.graphics.Bitmap
+import android.graphics.drawable.Icon
 import android.graphics.Color
 import android.graphics.drawable.NinePatchDrawable
 import android.testing.TestableLooper
@@ -120,4 +122,21 @@ class SmartisanMediaPlayerStyleTest : SysuiTestCase() {
         SmartisanMediaPlayerStyle.apply(context, original, true, false)
         assertEquals(height, original.measureHeight)
     }
+
+    @Test
+    fun bitmapCornersMatchOriginalSourcePixelsWithoutLargeCoverClipping() {
+        val source = Bitmap.createBitmap(36, 36, Bitmap.Config.ARGB_8888)
+        source.eraseColor(Color.RED)
+        val rounded = SmartisanMediaPlayerStyle.roundedIcon(Icon.createWithBitmap(source))!!.bitmap
+        assertEquals(Color.RED, source.getPixel(0, 0))
+        assertEquals(0, Color.alpha(rounded.getPixel(0, 0)))
+        assertEquals(Color.RED, rounded.getPixel(18, 18))
+        val resource = Icon.createWithResource(context, android.R.drawable.ic_media_play)
+        assertSame(resource, SmartisanMediaPlayerStyle.roundedIcon(resource))
+        assertNull(SmartisanMediaPlayerStyle.roundedIcon(null))
+        val holder = holder()
+        assertNull(holder.albumView.background)
+        assertFalse(holder.albumView.clipToOutline)
+    }
+
 }

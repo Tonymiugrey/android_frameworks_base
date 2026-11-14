@@ -918,8 +918,13 @@ public class MediaControlPanel {
             Icon artworkIcon = data.getArtwork();
             WallpaperColors wallpaperColors = smartisan ? null : getWallpaperColor(artworkIcon);
             if (smartisan) {
-                artwork = artworkIcon == null ? null : artworkIcon.loadDrawable(mContext);
+                artwork = artworkIcon == null ? null
+                        : SmartisanMediaPlayerStyle.roundedIcon(artworkIcon).loadDrawable(mContext);
                 isArtworkBound = artwork != null;
+                if (artwork == null && data.getAppIcon() != null) {
+                    artwork = SmartisanMediaPlayerStyle.roundedIcon(data.getAppIcon())
+                            .loadDrawable(mContext);
+                }
                 if (artwork == null) {
                     try {
                         artwork = mContext.getPackageManager().getApplicationIcon(data.getPackageName());
@@ -991,7 +996,11 @@ public class MediaControlPanel {
                 // App icon - use notification icon
                 ImageView appIconView = mMediaViewHolder.getAppIcon();
                 appIconView.clearColorFilter();
-                if (data.getAppIcon() != null && !data.getResumption()) {
+                if (smartisan) {
+                    appIconView.setImageTintList(null);
+                    appIconView.setImageIcon(isArtworkBound
+                            ? SmartisanMediaPlayerStyle.roundedIcon(data.getAppIcon()) : null);
+                } else if (data.getAppIcon() != null && !data.getResumption()) {
                     appIconView.setImageIcon(data.getAppIcon());
                     appIconView.setColorFilter(
                             mColorSchemeTransition.getAccentPrimary().getTargetColor());
