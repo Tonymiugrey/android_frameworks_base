@@ -77,8 +77,8 @@ public class NotificationExpandButton extends FrameLayout {
         super.onFinishInflate();
 
         final View pillView = findViewById(R.id.expand_button_pill);
-        final LayerDrawable layeredPill = (LayerDrawable) pillView.getBackground();
-        mPillDrawable = layeredPill.findDrawableByLayerId(R.id.expand_button_pill_colorized_layer);
+        mPillDrawable = pillView.getBackground() instanceof LayerDrawable layeredPill
+                ? layeredPill.findDrawableByLayerId(R.id.expand_button_pill_colorized_layer) : null;
         mNumberView = findViewById(R.id.expand_button_number);
         mIconView = findViewById(R.id.expand_button_icon);
     }
@@ -136,6 +136,10 @@ public class NotificationExpandButton extends FrameLayout {
             drawableId = R.drawable.ic_expand_notification;
             contentDescriptionId = R.string.expand_button_content_description_collapsed;
         }
+        if (mPillDrawable == null) {
+            drawableId = mExpanded ? R.drawable.smartisan_ic_collapse_notification
+                    : R.drawable.smartisan_ic_expand_notification;
+        }
         setContentDescription(mContext.getText(contentDescriptionId));
         mIconView.setImageDrawable(getContext().getDrawable(drawableId));
 
@@ -160,7 +164,7 @@ public class NotificationExpandButton extends FrameLayout {
 
     private void updateColors() {
         if (shouldShowNumber()) {
-            if (mHighlightPillColor != 0) {
+            if (mPillDrawable != null && mHighlightPillColor != 0) {
                 mPillDrawable.setTintList(ColorStateList.valueOf(mHighlightPillColor));
             }
             mIconView.setColorFilter(mHighlightTextColor);
@@ -168,7 +172,7 @@ public class NotificationExpandButton extends FrameLayout {
                 mNumberView.setTextColor(mHighlightTextColor);
             }
         } else {
-            if (mDefaultPillColor != 0) {
+            if (mPillDrawable != null && mDefaultPillColor != 0) {
                 mPillDrawable.setTintList(ColorStateList.valueOf(mDefaultPillColor));
             }
             mIconView.setColorFilter(mDefaultTextColor);

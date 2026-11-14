@@ -1,0 +1,9 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <bool name="config_smartisanNotificationTemplatesEnabled">false</bool>
+    <item type="id" name="smartisan_notification_template" />
+    <style name="TextAppearance.Smartisan.Notification.Info" parent="TextAppearance.Material.Notification.Info">
+        <item name="textSize">12.5dp</item>
+        <item name="textColor">#ff9a9a9a</item>
+    </style>
+</resources>

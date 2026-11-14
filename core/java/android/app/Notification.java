@@ -64,6 +64,10 @@ import android.content.res.TypedArray;
 import android.graphics.Bitmap;
 import android.graphics.Canvas;
 import android.graphics.Color;
+import android.graphics.Paint;
+import android.graphics.PorterDuffXfermode;
+import android.graphics.Rect;
+import android.graphics.RectF;
 import android.graphics.PorterDuff;
 import android.graphics.drawable.Drawable;
 import android.graphics.drawable.Icon;
@@ -811,6 +815,9 @@ public class Notification implements Parcelable
     }
 
     private static boolean isStandardLayout(int layoutId) {
+        if (layoutId == R.layout.smartisan_notification_template_material_base) {
+            return true;
+        }
         if (Flags.notificationsRedesignTemplates()) {
             return switch (layoutId) {
                 case R.layout.notification_2025_template_collapsed_base,
@@ -5929,6 +5936,12 @@ public class Notification implements Parcelable
 
         private RemoteViews applyStandardTemplate(int resId, StandardTemplateParams p,
                 TemplateBindResult result) {
+            if (mStyle == null && p.mViewType == StandardTemplateParams.VIEW_TYPE_NORMAL
+                    && resId == getCollapsedBaseLayoutResource()
+                    && mContext.getResources().getBoolean(
+                            R.bool.config_smartisanNotificationTemplatesEnabled)) {
+                return applySmartisanCollapsedTemplate(p);
+            }
             p.headerless(resId == getCollapsedBaseLayoutResource()
                     || resId == getHeadsUpBaseLayoutResource()
                     || resId == getCompactHeadsUpBaseLayoutResource()
@@ -5970,6 +5983,155 @@ public class Notification implements Parcelable
             setHeaderlessVerticalMargins(contentView, p, hasSecondLine);
 
             return contentView;
+        }
+
+        // SOS keeps system/service notification icons instead of their launcher artwork.
+        private static final Set<String> SMARTISAN_NOTIFICATION_ICON_PACKAGES = Set.of(
+                "com.android.phone",
+                "com.android.mms",
+                "com.android.email",
+                "android",
+                "com.android.systemui",
+                "com.android.settings",
+                "com.android.exchange",
+                "com.smartisanos.appstore",
+                "com.android.bluetooth",
+                "com.smartisanos.recorder",
+                "com.android.calendar",
+                "com.smartisanos.cleaner",
+                "com.smartisanos.clock",
+                "com.smartisanos.cloudsync",
+                "com.android.server.telecom",
+                "com.redteamobile.roaming",
+                "com.smartisanos.screenrecorder",
+                "com.android.providers.downloads",
+                "com.android.gallery3d",
+                "com.android.musicfx",
+                "com.smartisanos.updater",
+                "com.android.desktop.systemui",
+                "com.smartisanos.textboom",
+                "com.ss.android.smartisan.browser",
+                "com.android.browser",
+                "com.smartisan.unionpush.proxy",
+                "com.smartisan.smpush",
+                "com.smartisanos.gamestore",
+                "com.smartisanos.boston.phone");
+
+        private RemoteViews applySmartisanCollapsedTemplate(StandardTemplateParams p) {
+            RemoteViews views = new BuilderRemoteViews(mContext.getApplicationInfo(),
+                    R.layout.smartisan_notification_template_material_base);
+            views.setIntTag(R.id.status_bar_latest_event_content,
+                    R.id.smartisan_notification_template, 1);
+            bindSmartisanNotificationIcons(views);
+            views.setBoolean(R.id.expand_button, "setExpanded", false);
+            views.setInt(R.id.expand_button, "setDefaultTextColor", 0x99000000);
+            views.setViewVisibility(R.id.profile_badge, View.GONE);
+            views.setImageViewBitmap(R.id.profile_badge, null);
+            bindProfileBadge(views, p);
+            views.setViewVisibility(R.id.time, View.GONE);
+            views.setViewVisibility(R.id.chronometer, View.GONE);
+            views.setViewVisibility(R.id.time_divider, View.GONE);
+            // Stop any chronometer left running when the RemoteViews is reapplied.
+            views.setBoolean(R.id.chronometer, "setStarted", false);
+            bindHeaderChronometerAndTime(views, p, p.hasTitle());
+            for (int id : new int[] {R.id.time, R.id.chronometer, R.id.time_divider}) {
+                views.setTextColor(id, 0x66000000);
+            }
+            mN.mUsesStandardHeader = true;
+
+            CharSequence text = p.mText;
+            CharSequence subText = p.mHideSubText ? null : p.mSubText;
+            CharSequence info = mN.extras.getCharSequence(EXTRA_INFO_TEXT);
+            if (TextUtils.isEmpty(info) && mN.number > 0) {
+                int max = mContext.getResources().getInteger(
+                        R.integer.status_bar_notification_info_maxnum);
+                info = mN.number > max ? mContext.getString(
+                        R.string.status_bar_notification_info_overflow)
+                        : java.text.NumberFormat.getIntegerInstance().format(mN.number);
+            }
+            boolean hasSubText = !TextUtils.isEmpty(subText);
+            boolean showProgress = !hasSubText && !p.mHideProgress
+                    && (mN.extras.getInt(EXTRA_PROGRESS_MAX, 0) > 0
+                    || mN.extras.getBoolean(EXTRA_PROGRESS_INDETERMINATE));
+            boolean hasText2 = hasSubText && !TextUtils.isEmpty(text);
+            boolean hasLine2 = hasText2 || showProgress;
+            CharSequence line3Text = hasSubText ? subText : text;
+            boolean hasLine3 = !TextUtils.isEmpty(line3Text) || !TextUtils.isEmpty(info);
+            int line3Color = hasLine2 && hasLine3 ? 0x33000000 : 0xff9a9a9a;
+            bindSmartisanNotificationText(views, R.id.title, p.mTitle, 0x99000000);
+            bindSmartisanNotificationText(views, R.id.text2,
+                    hasText2 ? text : null, 0xff9a9a9a);
+            bindSmartisanNotificationText(views, R.id.text, line3Text, line3Color);
+            bindSmartisanNotificationText(views, R.id.info, info, line3Color);
+            views.setViewVisibility(R.id.line2, hasLine2 ? View.VISIBLE : View.GONE);
+            views.setViewVisibility(R.id.line3, hasLine3 ? View.VISIBLE : View.GONE);
+            views.setViewVisibility(R.id.progress, showProgress ? View.VISIBLE : View.GONE);
+            if (showProgress) {
+                views.setProgressBar(R.id.progress, mN.extras.getInt(EXTRA_PROGRESS_MAX, 0),
+                        mN.extras.getInt(EXTRA_PROGRESS, 0),
+                        mN.extras.getBoolean(EXTRA_PROGRESS_INDETERMINATE));
+            }
+            float density = mContext.getResources().getDisplayMetrics().density;
+            views.setViewPadding(R.id.notification_header_line, 0,
+                    hasLine2 || hasLine3 ? 0 : Math.round(10.4f * density), 0, 0);
+            // The original compact two-content-line variant also enlarges its time to 12.5dp.
+            for (int id : new int[] {R.id.time, R.id.chronometer}) {
+                views.setTextViewTextSize(id, TypedValue.COMPLEX_UNIT_DIP,
+                        hasLine2 && hasLine3 || id == R.id.chronometer ? 12.5f : 12f);
+            }
+            return views;
+        }
+
+        private void bindSmartisanNotificationText(RemoteViews views, int id,
+                CharSequence text, int color) {
+            views.setTextViewText(id, ensureColorSpanContrastOrStripStyling(
+                    processLegacyText(text), Color.WHITE));
+            views.setTextColor(id, color);
+            views.setViewVisibility(id, TextUtils.isEmpty(text) ? View.GONE : View.VISIBLE);
+        }
+
+        private void bindSmartisanNotificationIcons(RemoteViews views) {
+            Icon smallIcon = mN.getSmallIcon();
+            if (smallIcon == null && mN.icon != 0) {
+                smallIcon = Icon.createWithResource(mContext, mN.icon);
+            }
+            Icon largeIcon = mN.getLargeIcon();
+            if (largeIcon == null && mN.largeIcon != null) {
+                largeIcon = Icon.createWithBitmap(mN.largeIcon);
+            }
+            Icon icon = largeIcon != null ? largeIcon : smallIcon;
+            int appIcon = mContext.getApplicationInfo().icon;
+            if (appIcon != 0 && !SMARTISAN_NOTIFICATION_ICON_PACKAGES.contains(
+                    mContext.getPackageName())) {
+                icon = Icon.createWithResource(mContext, appIcon);
+            }
+            views.setImageViewIcon(R.id.icon, roundSmartisanNotificationBitmap(icon));
+            views.setInt(R.id.icon, "setImageLevel", mN.iconLevel);
+            // A15's original setter also tints artwork. SOS only stored this metadata.
+            views.setInt(R.id.icon, "setOriginalIconColorWithoutTint",
+                    !isLegacy() || getColorUtil().isGrayscaleIcon(mContext, icon) ? 0x99000000 : 1);
+            views.setViewVisibility(R.id.icon, icon == null ? View.INVISIBLE : View.VISIBLE);
+            views.setImageViewIcon(R.id.right_icon, largeIcon == null ? null
+                    : roundSmartisanNotificationBitmap(smallIcon));
+            views.setViewVisibility(R.id.right_icon,
+                    largeIcon != null && smallIcon != null ? View.VISIBLE : View.GONE);
+        }
+
+        private static Icon roundSmartisanNotificationBitmap(Icon icon) {
+            if (icon == null || icon.getType() != Icon.TYPE_BITMAP || icon.getBitmap() == null) {
+                return icon;
+            }
+            Bitmap source = icon.getBitmap();
+            Bitmap rounded = Bitmap.createBitmap(source.getWidth(), source.getHeight(),
+                    Bitmap.Config.ARGB_8888);
+            Canvas canvas = new Canvas(rounded);
+            Paint paint = new Paint(Paint.ANTI_ALIAS_FLAG);
+            Rect bounds = new Rect(0, 0, source.getWidth(), source.getHeight());
+            // The official implementation uses nine physical bitmap pixels.
+            canvas.drawRoundRect(new RectF(bounds), 9f, 9f, paint);
+            paint.setXfermode(new PorterDuffXfermode(PorterDuff.Mode.SRC_IN));
+            canvas.drawBitmap(source, bounds, bounds, paint);
+            return Icon.createWithBitmap(rounded);
         }
 
         private static void setHeaderlessVerticalMargins(RemoteViews contentView,

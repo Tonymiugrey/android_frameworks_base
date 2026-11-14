@@ -1,0 +1,49 @@
+{
+  "source_version": "R2 SOS 8.5.3, layout cross-check R1 SOS 7.2.0.3",
+  "source_resources": "sources/references/analysis/darwin-8.5.3/dialog-values-audit-20261113/decoded-framework/res/",
+  "source_classes": [
+    "android.app.Notification$Builder",
+    "android.app.NotificationSmtEx$BuilderSmtEx",
+    "android.app.NotificationSmtBase"
+  ],
+  "dex_evidence": "sources/references/analysis/darwin-8.5.3/notification-content-20261114/independent/",
+  "scope": "Unstyled ordinary collapsed notifications via Builder.createContentView. Expanded, styled, public and custom templates remain on the migration checklist.",
+  "official_values": {
+    "header_height_dp": 60,
+    "primary_icon_dp": 36,
+    "primary_icon_margin_dp": 12,
+    "secondary_icon_dp": 14,
+    "title_size_dp": 13.5,
+    "title_color": "#99000000",
+    "body_size_dp": 12.5,
+    "body_color": "#ff9a9a9a",
+    "compact_third_line_color": "#33000000",
+    "time_color": "#66000000",
+    "content_margins_dp": [
+      60,
+      30.8,
+      12,
+      10
+    ],
+    "title_only_header_padding_top_dp": 10.4,
+    "bitmap_corner_radius_pixels": 9
+  },
+  "adaptations": [
+    "Separate prefixed layouts and NORMAL/no-Style dispatch preserve A15 heads-up inflation.",
+    "RelativeLayout positions replace the old custom header measurement. Weighted title yields width to time. Bare chevron keeps the original 22dp vector size.",
+    "A15 expand-button child contracts and an invisible alternate expand target are retained. Native header tolerates an absent NotificationTopLineView.",
+    "Direct Chronometer supports deterministic reapply, stop/start and fixed light text colors.",
+    "A15 user profile badge binding and span contrast handling are retained. Profile badge occupies the header trailing bottom area.",
+    "Original determinate progress NinePatches are retained. Indeterminate animation currently uses the A15 horizontal ProgressBar implementation.",
+    "CachingIconView stores icon color metadata separately from tinting. Source Notification Icon objects are not mutated.",
+    "Native-tagged contracted content measures available height instead of the A15 small-height cap."
+  ],
+  "opensos_reference": "sources/references/OpenSmartisanOS/android_frameworks_base/core/res/res/layout/smartisan_notification_template_header.xml and smartisan_notification_expand_button.xml",
+  "differences_from_opensos": [
+    "Official whitelist includes com.android.mms.",
+    "Application artwork overrides the primary large icon too.",
+    "Bitmap corner rounding is nine physical pixels.",
+    "Header and body measurements follow the original wrap-content contract, without a blanket 106dp collapsed minimum."
+  ],
+  "runtime_validation": "Requires matched framework/SystemUI on device. Existing phone framework does not execute these new Builder methods."
+}

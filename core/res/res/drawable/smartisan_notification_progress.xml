@@ -1,0 +1,11 @@
+<?xml version="1.0" encoding="utf-8"?>
+<layer-list
+  xmlns:android="http://schemas.android.com/apk/res/android">
+    <item android:id="@id/background" android:drawable="@drawable/smartisan_notification_thin_progress_track_smartisanos" />
+    <item android:id="@id/progress" android:start="1.0dp" android:end="1.0dp">
+        <scale android:drawable="@drawable/smartisan_notification_thin_progress_smartisanos" android:scaleWidth="100%" />
+    </item>
+    <item android:id="@id/secondaryProgress">
+        <scale android:drawable="@drawable/smartisan_notification_thin_secondary_progress_smartisanos" android:scaleWidth="100%" />
+    </item>
+</layer-list>

@@ -305,6 +305,11 @@ public class NotificationContentView extends FrameLayout implements Notification
                 size = Math.min(size, layoutParams.height);
                 useExactly = true;
             }
+            // SOS contracted templates wrap their two/three content lines in the available height.
+            if (!useExactly && Integer.valueOf(1).equals(mContractedChild.getTag(
+                    com.android.internal.R.id.smartisan_notification_template))) {
+                size = Math.max(maxSize, mSmallHeight);
+            }
             if (shouldContractedBeFixedSize() || useExactly) {
                 heightSpec = MeasureSpec.makeMeasureSpec(size, MeasureSpec.EXACTLY);
             } else {

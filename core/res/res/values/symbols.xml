@@ -5909,4 +5909,15 @@
   <java-symbol type="style" name="Animation.SmartisanUi.Dialog" />
   <java-symbol type="bool" name="config_smartisanScrollPhysicsEnabled" />
   <java-symbol type="bool" name="config_smartisanStatusBarScrollToTopEnabled" />
+  <java-symbol type="bool" name="config_smartisanNotificationTemplatesEnabled" />
+  <java-symbol type="layout" name="smartisan_notification_template_material_base" />
+  <java-symbol type="id" name="smartisan_notification_template" />
+  <java-symbol type="id" name="notification_header_line" />
+  <java-symbol type="id" name="info" />
+  <java-symbol type="id" name="line2" />
+  <java-symbol type="id" name="line3" />
+  <java-symbol type="drawable" name="smartisan_ic_expand_notification" />
+  <java-symbol type="drawable" name="smartisan_ic_collapse_notification" />
+  <java-symbol type="integer" name="status_bar_notification_info_maxnum" />
+  <java-symbol type="string" name="status_bar_notification_info_overflow" />
 </resources>

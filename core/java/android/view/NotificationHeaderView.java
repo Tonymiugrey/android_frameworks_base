@@ -158,7 +158,9 @@ public class NotificationHeaderView extends RelativeLayout {
      * @param extraMarginEnd extra margin in px
      */
     public void setTopLineExtraMarginEnd(int extraMarginEnd) {
-        mTopLineView.setHeaderTextMarginEnd(extraMarginEnd);
+        if (mTopLineView != null) {
+            mTopLineView.setHeaderTextMarginEnd(extraMarginEnd);
+        }
     }
 
     /**
@@ -276,11 +278,13 @@ public class NotificationHeaderView extends RelativeLayout {
                     break;
                 case MotionEvent.ACTION_UP:
                     if (mTrackGesture) {
-                        float topLineX = mTopLineView.getX();
-                        float topLineY = mTopLineView.getY();
-                        if (mTopLineView.onTouchUp(x - topLineX, y - topLineY,
-                                mDownX - topLineX, mDownY - topLineY)) {
-                            break;
+                        if (mTopLineView != null) {
+                            float topLineX = mTopLineView.getX();
+                            float topLineY = mTopLineView.getY();
+                            if (mTopLineView.onTouchUp(x - topLineX, y - topLineY,
+                                    mDownX - topLineX, mDownY - topLineY)) {
+                                break;
+                            }
                         }
                         mExpandButton.performClick();
                     }
@@ -302,6 +306,9 @@ public class NotificationHeaderView extends RelativeLayout {
                 if (r.contains((int) x, (int) y)) {
                     return true;
                 }
+            }
+            if (mTopLineView == null) {
+                return false;
             }
             float topLineX = x - mTopLineView.getX();
             float topLineY = y - mTopLineView.getY();

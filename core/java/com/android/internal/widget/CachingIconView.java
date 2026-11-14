@@ -373,6 +373,12 @@ public class CachingIconView extends ImageView {
         applyGrayTint(mContext, drawable, grayedOut, mIconColor);
     }
 
+    /** Stores SOS icon metadata while preserving the original colored artwork. */
+    @RemotableViewMethod
+    public void setOriginalIconColorWithoutTint(int color) {
+        mIconColor = color;
+    }
+
     public int getOriginalIconColor() {
         return mIconColor;
     }
