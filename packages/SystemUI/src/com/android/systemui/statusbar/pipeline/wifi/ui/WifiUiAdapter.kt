@@ -21,12 +21,17 @@ import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.repeatOnLifecycle
 import com.android.systemui.dagger.SysUISingleton
 import com.android.systemui.lifecycle.repeatWhenAttached
+import com.android.systemui.res.R
 import com.android.systemui.statusbar.phone.StatusBarLocation
 import com.android.systemui.statusbar.phone.ui.StatusBarIconController
 import com.android.systemui.statusbar.pipeline.wifi.ui.model.WifiIcon
 import com.android.systemui.statusbar.pipeline.wifi.ui.viewmodel.LocationBasedWifiViewModel
 import com.android.systemui.statusbar.pipeline.wifi.ui.viewmodel.LocationBasedWifiViewModel.Companion.viewModelForLocation
 import com.android.systemui.statusbar.pipeline.wifi.ui.viewmodel.WifiViewModel
+import com.android.systemui.statusbar.pipeline.wifi.ui.viewmodel.WifiViewModelCommon
+import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.distinctUntilChanged
+import kotlinx.coroutines.flow.map
 import javax.inject.Inject
 import com.android.app.tracing.coroutines.launchTraced as launch
 
@@ -58,13 +63,17 @@ constructor(
         location: StatusBarLocation,
     ): LocationBasedWifiViewModel {
         val locationViewModel = viewModelForLocation(wifiViewModel, location)
+        val visibility = iconVisibility(
+            locationViewModel,
+            statusBarIconGroup.resources.getBoolean(R.bool.config_smartisanStatusBar),
+        )
 
         statusBarIconGroup.repeatWhenAttached {
             repeatOnLifecycle(Lifecycle.State.STARTED) {
                 launch {
-                    locationViewModel.wifiIcon.collect { wifiIcon ->
+                    visibility.collect { visible ->
                         // Only notify the icon controller if we want to *render* the new icon.
-                        if (wifiIcon is WifiIcon.Visible) {
+                        if (visible) {
                             iconController.setNewWifiIcon()
                         }
                     }
@@ -73,5 +82,14 @@ constructor(
         }
 
         return locationViewModel
+    }
+
+    companion object {
+        internal fun iconVisibility(model: WifiViewModelCommon, smartisan: Boolean): Flow<Boolean> =
+            if (smartisan) {
+                model.smartisanWifiState.map { it.visible }.distinctUntilChanged()
+            } else {
+                model.wifiIcon.map { it is WifiIcon.Visible }
+            }
     }
 }

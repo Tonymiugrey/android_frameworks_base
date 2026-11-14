@@ -58,6 +58,9 @@ object WifiViewBinder {
         view: ViewGroup,
         viewModel: LocationBasedWifiViewModel,
     ): ModernStatusBarViewBinding {
+        if (view.resources.getBoolean(R.bool.config_smartisanStatusBar)) {
+            return SmartisanWifiViewBinder.bind(view, viewModel)
+        }
         val groupView = view.requireViewById<ViewGroup>(R.id.wifi_group)
         val iconView = view.requireViewById<ImageView>(R.id.wifi_signal)
         val dotView = view.requireViewById<StatusBarIconView>(R.id.status_bar_dot)

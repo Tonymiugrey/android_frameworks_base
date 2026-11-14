@@ -17,6 +17,16 @@
 package com.android.systemui.statusbar.pipeline.wifi.ui.viewmodel
 
 import android.content.Context
+import android.database.ContentObserver
+import android.provider.Settings
+import com.android.settingslib.AccessibilityContentDescriptions.WIFI_CONNECTION_STRENGTH
+import com.android.settingslib.AccessibilityContentDescriptions.WIFI_NO_CONNECTION
+import com.android.systemui.res.R
+import com.android.systemui.statusbar.pipeline.wifi.ui.model.SmartisanWifiState
+import com.android.systemui.statusbar.pipeline.wifi.ui.model.delaySmartisanWifiWarning
+import com.android.systemui.utils.coroutines.flow.conflatedCallbackFlow
+import kotlinx.coroutines.channels.awaitClose
+import kotlinx.coroutines.flow.MutableStateFlow
 import com.android.systemui.Flags.statusBarStaticInoutIndicators
 import com.android.systemui.dagger.SysUISingleton
 import com.android.systemui.dagger.qualifiers.Application
@@ -66,6 +76,61 @@ constructor(
     @Application private val scope: CoroutineScope,
     wifiConstants: WifiConstants,
 ) : WifiViewModelCommon {
+    override val smartisanWifiState: StateFlow<SmartisanWifiState> =
+        if (context.resources.getBoolean(R.bool.config_smartisanStatusBar)) {
+            createSmartisanState(interactor, connectivityConstants.hasDataCapabilities)
+        } else {
+            MutableStateFlow(SmartisanWifiState())
+        }
+
+    private fun readAvoidBadWifi(): Boolean =
+        Settings.Global.getString(context.contentResolver, Settings.Global.NETWORK_AVOID_BAD_WIFI) == "1"
+
+    private fun createSmartisanState(
+        interactor: WifiInteractor,
+        hasDataCapabilities: Boolean,
+    ): StateFlow<SmartisanWifiState> {
+        val avoidBadWifi = conflatedCallbackFlow {
+            val resolver = context.contentResolver
+            val observer = object : ContentObserver(null) {
+                override fun onChange(selfChange: Boolean) {
+                    trySend(readAvoidBadWifi())
+                }
+            }
+            resolver.registerContentObserver(
+                Settings.Global.getUriFor(Settings.Global.NETWORK_AVOID_BAD_WIFI), false, observer,
+            )
+            trySend(readAvoidBadWifi())
+            awaitClose { resolver.unregisterContentObserver(observer) }
+        }.stateIn(scope, SharingStarted.Eagerly, readAvoidBadWifi())
+
+        val delayedWarning = combine(
+            interactor.isEnabled, interactor.isForceHidden, interactor.wifiNetwork,
+            interactor.isUsingMobileData, avoidBadWifi,
+        ) { enabled, hidden, network, mobile, avoid ->
+            enabled && !hidden && network is WifiNetworkModel.Active && mobile && avoid
+        }.delaySmartisanWifiWarning().stateIn(scope, SharingStarted.Eagerly, false)
+
+        val policy = combine(
+            interactor.defaultConnections, interactor.isUsingMobileData,
+            avoidBadWifi, delayedWarning,
+        ) { connections, mobile, avoid, delayed ->
+            Triple(connections.isValidated, mobile, delayed && mobile && avoid)
+        }
+        return combine(
+            interactor.isEnabled, interactor.isForceHidden, interactor.wifiNetwork,
+            interactor.activity, policy,
+        ) { enabled, hidden, network, activity, currentPolicy ->
+            val (validated, usingMobileData, warning) = currentPolicy
+            SmartisanWifiState.fromInputs(
+                enabled, hidden, hasDataCapabilities, network,
+                validated, usingMobileData, warning, activity,
+                { level -> context.getString(WIFI_CONNECTION_STRENGTH[level]) },
+                context.getString(WIFI_NO_CONNECTION),
+            )
+        }.stateIn(scope, SharingStarted.Eagerly, SmartisanWifiState())
+    }
+
     override val wifiIcon: StateFlow<WifiIcon> =
         combine(
                 interactor.isEnabled,

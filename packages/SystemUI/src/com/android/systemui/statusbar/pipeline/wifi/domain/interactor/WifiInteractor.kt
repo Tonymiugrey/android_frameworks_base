@@ -20,6 +20,7 @@ import com.android.systemui.dagger.SysUISingleton
 import com.android.systemui.dagger.qualifiers.Application
 import com.android.systemui.statusbar.pipeline.shared.data.model.ConnectivitySlot
 import com.android.systemui.statusbar.pipeline.shared.data.model.DataActivityModel
+import com.android.systemui.statusbar.pipeline.shared.data.model.DefaultConnectionModel
 import com.android.systemui.statusbar.pipeline.shared.data.repository.ConnectivityRepository
 import com.android.systemui.statusbar.pipeline.wifi.data.repository.WifiRepository
 import com.android.systemui.statusbar.pipeline.wifi.shared.model.WifiNetworkModel
@@ -40,6 +41,9 @@ import kotlinx.coroutines.flow.stateIn
  * use.
  */
 interface WifiInteractor {
+    val defaultConnections: StateFlow<DefaultConnectionModel>
+    val isUsingMobileData: StateFlow<Boolean>
+
     /**
      * The SSID (service set identifier) of the wifi network. Null if we don't have a network, or
      * have a network but no valid SSID.
@@ -73,6 +77,8 @@ constructor(
     wifiRepository: WifiRepository,
     @Application scope: CoroutineScope,
 ) : WifiInteractor {
+    override val defaultConnections = connectivityRepository.defaultConnections
+    override val isUsingMobileData = connectivityRepository.isUsingMobileData
 
     override val ssid: Flow<String?> =
         wifiRepository.wifiNetwork.map { info ->

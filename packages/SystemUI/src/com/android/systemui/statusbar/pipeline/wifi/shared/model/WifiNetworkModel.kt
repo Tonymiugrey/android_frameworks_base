@@ -16,6 +16,7 @@
 
 package com.android.systemui.statusbar.pipeline.wifi.shared.model
 
+import android.net.wifi.ScanResult
 import android.net.wifi.WifiInfo
 import android.net.wifi.WifiManager
 import android.net.wifi.WifiManager.UNKNOWN_SSID
@@ -249,6 +250,9 @@ sealed class WifiNetworkModel : Diffable<WifiNetworkModel> {
 
         /** Connection-specific RSSI, unavailable for legacy or simulated inputs. */
         val rssi: Int,
+
+        /** Standard of this connection, used by the original Wi-Fi 6 overlay. */
+        val wifiStandard: Int,
     ) : WifiNetworkModel() {
         companion object {
             /**
@@ -263,11 +267,12 @@ sealed class WifiNetworkModel : Diffable<WifiNetworkModel> {
                 ssid: String? = null,
                 hotspotDeviceType: HotspotDeviceType = HotspotDeviceType.NONE,
                 rssi: Int = WifiInfo.INVALID_RSSI,
+                wifiStandard: Int = ScanResult.WIFI_STANDARD_UNKNOWN,
             ): WifiNetworkModel {
                 if (!level.isValid()) {
                     return Inactive(getInvalidLevelErrorString(level))
                 }
-                return Active(isValidated, level, ssid, hotspotDeviceType, rssi)
+                return Active(isValidated, level, ssid, hotspotDeviceType, rssi, wifiStandard)
             }
 
             private fun Int.isValid(): Boolean {

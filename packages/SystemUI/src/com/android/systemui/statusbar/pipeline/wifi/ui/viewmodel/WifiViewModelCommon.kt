@@ -17,6 +17,7 @@
 package com.android.systemui.statusbar.pipeline.wifi.ui.viewmodel
 
 import com.android.systemui.statusbar.pipeline.wifi.ui.model.WifiIcon
+import com.android.systemui.statusbar.pipeline.wifi.ui.model.SmartisanWifiState
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.StateFlow
 
@@ -25,6 +26,8 @@ import kotlinx.coroutines.flow.StateFlow
  * [LocationBasedWifiViewModel].
  */
 interface WifiViewModelCommon {
+    val smartisanWifiState: StateFlow<SmartisanWifiState>
+
     /** The wifi icon that should be displayed. */
     val wifiIcon: StateFlow<WifiIcon>
 

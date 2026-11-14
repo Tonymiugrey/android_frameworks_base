@@ -56,6 +56,7 @@ import kotlinx.coroutines.channels.awaitClose
 import kotlinx.coroutines.flow.SharedFlow
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.onEach
@@ -67,6 +68,9 @@ import kotlinx.coroutines.flow.stateIn
  * types of connectivity (wifi, mobile, ethernet, etc.)
  */
 interface ConnectivityRepository {
+    /** Original SystemUI warning policy uses the connected legacy active-network type. */
+    val isUsingMobileData: StateFlow<Boolean>
+
     /** Observable for the current set of connectivity icons that should be force-hidden. */
     val forceHiddenSlots: StateFlow<Set<ConnectivitySlot>>
 
@@ -177,6 +181,22 @@ constructor(
             /* A note for logging: we use -2 here since -1 == INVALID_SUBSCRIPTION_ID */
             .onEach { logger.logVcnSubscriptionId(it ?: -2) }
             .stateIn(scope, SharingStarted.Eagerly, null)
+
+    override val isUsingMobileData: StateFlow<Boolean> =
+        if (context.resources.getBoolean(R.bool.config_smartisanStatusBar)) {
+            defaultNetworkCapabilities
+                .map { readUsingMobileData() }
+                .distinctUntilChanged()
+                .stateIn(scope, SharingStarted.Eagerly, readUsingMobileData())
+        } else {
+            MutableStateFlow(false)
+        }
+
+    @Suppress("DEPRECATION")
+    private fun readUsingMobileData(): Boolean {
+        val active = connectivityManager.activeNetworkInfo
+        return active?.isConnected == true && active.type == ConnectivityManager.TYPE_MOBILE
+    }
 
     @SuppressLint("MissingPermission")
     override val defaultConnections: StateFlow<DefaultConnectionModel> =

@@ -18,6 +18,8 @@ package com.android.systemui.statusbar.pipeline.wifi.ui.view
 
 import android.annotation.SuppressLint
 import android.content.Context
+import android.content.res.Configuration
+import kotlinx.coroutines.flow.MutableStateFlow
 import android.util.AttributeSet
 import android.view.LayoutInflater
 import android.view.ViewGroup
@@ -37,6 +39,27 @@ class ModernStatusBarWifiView(
     context: Context,
     attrs: AttributeSet?,
 ) : ModernStatusBarView(context, attrs) {
+    internal val smartisanColorIcon = MutableStateFlow(false)
+    internal val smartisanConfiguration = MutableStateFlow(0)
+
+    fun setColorIcon(enabled: Boolean) {
+        smartisanColorIcon.value = enabled
+    }
+
+    override fun onConfigurationChanged(newConfig: Configuration) {
+        super.onConfigurationChanged(newConfig)
+        val canvas = findViewById<ViewGroup>(R.id.smartisan_wifi_canvas) ?: return
+        val params = canvas.layoutParams as ViewGroup.MarginLayoutParams
+        params.height = resources.getDimensionPixelSize(R.dimen.smartisan_original_status_bar_icon_size)
+        params.leftMargin = resources.getDimensionPixelSize(R.dimen.smartisan_original_wifi_margin_left)
+        params.rightMargin = resources.getDimensionPixelSize(R.dimen.smartisan_original_wifi_margin_right)
+        canvas.layoutParams = params
+        for (id in intArrayOf(R.id.wifi_signal, R.id.smartisan_wifi_activity, R.id.smartisan_wifi_six)) {
+            requireViewById<ImageView>(id).setImageDrawable(null)
+        }
+        smartisanConfiguration.value++
+    }
+
 
     override fun toString(): String {
         return "ModernStatusBarWifiView(" +
@@ -58,11 +81,13 @@ class ModernStatusBarWifiView(
             slot: String,
             wifiViewModel: LocationBasedWifiViewModel,
         ): ModernStatusBarWifiView {
-            return (LayoutInflater.from(context).inflate(R.layout.new_status_bar_wifi_group, null)
+            val smartisan = context.resources.getBoolean(R.bool.config_smartisanStatusBar)
+            val layout = if (smartisan) R.layout.smartisan_status_bar_wifi else R.layout.new_status_bar_wifi_group
+            return (LayoutInflater.from(context).inflate(layout, null)
                     as ModernStatusBarWifiView)
                 .also {
                     // Flag-specific configuration
-                    if (newStatusBarIcons()) {
+                    if (!smartisan && newStatusBarIcons()) {
                         // The newer asset does not embed whitespace around it, and is therefore
                         // rectangular. Use wrap_content for the width in this case
                         val iconView = it.requireViewById<ImageView>(R.id.wifi_signal)

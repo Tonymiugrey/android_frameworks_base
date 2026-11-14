@@ -1,0 +1,38 @@
+<?xml version="1.0" encoding="utf-8"?>
+<com.android.systemui.statusbar.pipeline.wifi.ui.view.ModernStatusBarWifiView
+    xmlns:android="http://schemas.android.com/apk/res/android"
+    android:id="@+id/wifi_combo"
+    android:theme="@style/SmartisanWifiIconTheme"
+    android:layout_width="wrap_content"
+    android:layout_height="match_parent"
+    android:layoutDirection="ltr">
+    <com.android.keyguard.AlphaOptimizedLinearLayout
+        android:id="@+id/wifi_group"
+        android:layout_width="wrap_content"
+        android:layout_height="match_parent"
+        android:gravity="center_vertical">
+        <FrameLayout
+            android:id="@+id/smartisan_wifi_canvas"
+            android:layout_width="wrap_content"
+            android:layout_height="@dimen/smartisan_original_status_bar_icon_size"
+            android:layout_marginLeft="@dimen/smartisan_original_wifi_margin_left"
+            android:layout_marginRight="@dimen/smartisan_original_wifi_margin_right">
+            <ImageView
+                android:id="@+id/wifi_signal"
+                android:layout_width="wrap_content"
+                android:layout_height="match_parent"
+                android:scaleType="centerInside" />
+            <ImageView
+                android:id="@+id/smartisan_wifi_activity"
+                android:layout_gravity="center|bottom"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:visibility="gone" />
+            <ImageView
+                android:id="@+id/smartisan_wifi_six"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:visibility="gone" />
+        </FrameLayout>
+    </com.android.keyguard.AlphaOptimizedLinearLayout>
+</com.android.systemui.statusbar.pipeline.wifi.ui.view.ModernStatusBarWifiView>

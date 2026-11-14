@@ -1,0 +1,15 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- Original framework-smartisanos-res feature_cmcc, false in the R2 reference. -->
+    <bool name="config_smartisanWifiActivity">false</bool>
+    <dimen name="smartisan_original_wifi_margin_left">6px</dimen>
+    <dimen name="smartisan_original_wifi_margin_right">7px</dimen>
+    <attr name="smartisan_original_wifi_backgroundColor" format="color" />
+    <attr name="smartisan_original_wifi_fillColor" format="color" />
+    <attr name="smartisan_original_wifi_singleToneColor" format="color" />
+    <style name="SmartisanWifiIconTheme">
+        <item name="smartisan_original_wifi_backgroundColor">#4dffffff</item>
+        <item name="smartisan_original_wifi_fillColor">#ffffffff</item>
+        <item name="smartisan_original_wifi_singleToneColor">#ffffffff</item>
+    </style>
+</resources>

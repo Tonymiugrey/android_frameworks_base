@@ -23,6 +23,7 @@ import kotlinx.coroutines.flow.StateFlow
 
 /** Fake implementation of [ConnectivityRepository] exposing set methods for all the flows. */
 class FakeConnectivityRepository : ConnectivityRepository {
+    override val isUsingMobileData = MutableStateFlow(false)
     private val _forceHiddenIcons: MutableStateFlow<Set<ConnectivitySlot>> =
         MutableStateFlow(emptySet())
     override val forceHiddenSlots: StateFlow<Set<ConnectivitySlot>> = _forceHiddenIcons
@@ -43,6 +44,7 @@ class FakeConnectivityRepository : ConnectivityRepository {
      */
     @JvmOverloads
     fun setMobileConnected(default: Boolean = true, validated: Boolean = true) {
+        isUsingMobileData.value = default
         defaultConnections.value =
             DefaultConnectionModel(
                 mobile = DefaultConnectionModel.Mobile(default),
@@ -53,6 +55,7 @@ class FakeConnectivityRepository : ConnectivityRepository {
     /** Similar convenience method for ethernet */
     @JvmOverloads
     fun setEthernetConnected(default: Boolean = true, validated: Boolean = true) {
+        isUsingMobileData.value = false
         defaultConnections.value =
             DefaultConnectionModel(
                 ethernet = DefaultConnectionModel.Ethernet(default),
@@ -62,6 +65,7 @@ class FakeConnectivityRepository : ConnectivityRepository {
 
     @JvmOverloads
     fun setWifiConnected(default: Boolean = true, validated: Boolean = true) {
+        isUsingMobileData.value = false
         defaultConnections.value =
             DefaultConnectionModel(
                 wifi = DefaultConnectionModel.Wifi(default),

@@ -395,6 +395,7 @@ constructor(
             ssid = this.title,
             hotspotDeviceType = hotspotDeviceType,
             rssi = this.rssi,
+            wifiStandard = this.connectedInfo?.wifiStandard ?: ScanResult.WIFI_STANDARD_UNKNOWN,
         )
     }
 

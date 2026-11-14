@@ -1,0 +1,741 @@
+{
+  "source_version": "R2 SOS 8.5.3",
+  "source_sha256": "3920c9ecce431f45633ac7b732550e4e9adc61cc05bcd54083e0b0437fa4f128",
+  "resources": [
+    {
+      "source": "sources/references/analysis/darwin-8.5.3/statusbar-ui-20261114/decoded-complete/res/drawable/stat_sys_wifi_signal_0.xml",
+      "destination": "res/drawable/smartisan_original_stat_sys_wifi_signal_0.xml",
+      "source_sha256": "c8cd8d2179bac8cfdc466bf515a62658cf63c647ee8b31ddb123915dcd2ca375",
+      "sha256": "7c59560201802a04e598880f495669827887b21c9327e3757d7e0d7f489f7489",
+      "transform": "private-theme-attribute-remap"
+    },
+    {
+      "source": "sources/references/analysis/darwin-8.5.3/statusbar-ui-20261114/decoded-complete/res/drawable/stat_sys_wifi_signal_0_fully.xml",
+      "destination": "res/drawable/smartisan_original_stat_sys_wifi_signal_0_fully.xml",
+      "source_sha256": "dff6290346bb314fcc0953c031f66339eec4210c02e0d7f58485b0355355cc45",
+      "sha256": "ed0d295929f59a0f209fdb36dfd82f05fc348245a519e4a9a5e6f286cd13bfe2",
+      "transform": "private-theme-attribute-remap"
+    },
+    {
+      "source": "sources/references/analysis/darwin-8.5.3/statusbar-ui-20261114/decoded-complete/res/drawable/stat_sys_wifi_signal_1.xml",
+      "destination": "res/drawable/smartisan_original_stat_sys_wifi_signal_1.xml",
+      "source_sha256": "0b01787f0850b26cb90007f9216ee71d50fd224c8a8b79a6e7fe84b1eed4e96d",
+      "sha256": "ec996e68b2c562d6ab8741a916c3459119bcb32e83ab61f0a9ad44a287b42ed1",
+      "transform": "private-theme-attribute-remap"
+    },
+    {
+      "source": "sources/references/analysis/darwin-8.5.3/statusbar-ui-20261114/decoded-complete/res/drawable/stat_sys_wifi_signal_1_fully.xml",
+      "destination": "res/drawable/smartisan_original_stat_sys_wifi_signal_1_fully.xml",
+      "source_sha256": "7cfd9cc5a3a6c1721b6e4883f95df55e9e4401063237b9ee1855952f3d6082ae",
+      "sha256": "de1920842d5b13dd90cfd69243fd616a72b98c09c520fa7b54eafdf509cd50ee",
+      "transform": "private-theme-attribute-remap"
+    },
+    {
+      "source": "sources/references/analysis/darwin-8.5.3/statusbar-ui-20261114/decoded-complete/res/drawable/stat_sys_wifi_signal_2.xml",
+      "destination": "res/drawable/smartisan_original_stat_sys_wifi_signal_2.xml",
+      "source_sha256": "b94d7d981eb1c4acfd2d335e7c84813b9c75f7acd51881c432faa7346764e6f9",
+      "sha256": "63679230b5ed8ed1e503aae1ee9276d8e4488a566633d16f828ed2482aee4e97",
+      "transform": "private-theme-attribute-remap"
+    },
+    {
+      "source": "sources/references/analysis/darwin-8.5.3/statusbar-ui-20261114/decoded-complete/res/drawable/stat_sys_wifi_signal_2_fully.xml",
+      "destination": "res/drawable/smartisan_original_stat_sys_wifi_signal_2_fully.xml",
+      "source_sha256": "c6e2e3527f8aead9116f4bc48430483569145f24fbcf0b7ac4ed02bf3b222a9b",
+      "sha256": "6b01bd94750985994edd2c84cc0804cd3faaccb93f2a41a20ec826406a008008",
+      "transform": "private-theme-attribute-remap"
+    },
+    {
+      "source": "sources/references/analysis/darwin-8.5.3/statusbar-ui-20261114/decoded-complete/res/drawable/stat_sys_wifi_signal_3.xml",
+      "destination": "res/drawable/smartisan_original_stat_sys_wifi_signal_3.xml",
+      "source_sha256": "ad2cb97153fb8e64957629d4b882f5efb3f02963c3ef8eea4064db8bbc43ce52",
+      "sha256": "03728fdce87d5611caf8e8d3e367cb787c171567bc367ac2f9d5697eba7c79d0",
+      "transform": "private-theme-attribute-remap"
+    },
+    {
+      "source": "sources/references/analysis/darwin-8.5.3/statusbar-ui-20261114/decoded-complete/res/drawable/stat_sys_wifi_signal_3_fully.xml",
+      "destination": "res/drawable/smartisan_original_stat_sys_wifi_signal_3_fully.xml",
+      "source_sha256": "286ee428ac96c03abbd5ee53ae6db5b41b34888f9ee1bc62412b020829a18325",
+      "sha256": "e00da63166cf9b879d7546cd993cf5be51171bf06c7aab6b9cbfd98b964fcc94",
+      "transform": "private-theme-attribute-remap"
+    },
+    {
+      "source": "sources/references/analysis/darwin-8.5.3/statusbar-ui-20261114/decoded-complete/res/drawable/stat_sys_wifi_signal_4.xml",
+      "destination": "res/drawable/smartisan_original_stat_sys_wifi_signal_4.xml",
+      "source_sha256": "626ba532bd687116a221a2cf14d53a1289c733e5ec2dee4a0b40f477babb85d9",
+      "sha256": "f964ad15961ce7d81e6c124974a53a6615934138c4addb007b2154c6001b21ab",
+      "transform": "private-theme-attribute-remap"
+    },
+    {
+      "source": "sources/references/analysis/darwin-8.5.3/statusbar-ui-20261114/decoded-complete/res/drawable/stat_sys_wifi_signal_4_fully.xml",
+      "destination": "res/drawable/smartisan_original_stat_sys_wifi_signal_4_fully.xml",
+      "source_sha256": "6bab9281ba9b8bf0293799a6a49caa33984ffe06affb890e1df31b2e8489e5cd",
+      "sha256": "e70aa93595d4e2075d11a93248cca57ed9f0e19308a649fe9adba01e4cd4ccf4",
+      "transform": "private-theme-attribute-remap"
+    },
+    {
+      "source": "sources/references/analysis/darwin-8.5.3/statusbar-ui-20261114/decoded-complete/res/drawable/stat_sys_wifi_signal_null.xml",
+      "destination": "res/drawable/smartisan_original_stat_sys_wifi_signal_null.xml",
+      "source_sha256": "ba5f51fda27a5758ec8410ea9d54a352cff8ca7347db681cf0fd2c40ad32fdd4",
+      "sha256": "5c7ce8b2fd407573496bdf8c0e356de9ba6ec8606c6915d18f4573b7375ee093",
+      "transform": "private-theme-attribute-remap"
+    },
+    {
+      "source": "sources/references/analysis/darwin-8.5.3/statusbar-ui-20261114/decoded-complete/res/drawable-400dpi/colored_stat_sys_wifi_signal_0.png",
+      "destination": "res/drawable-400dpi/smartisan_original_colored_stat_sys_wifi_signal_0.png",
+      "source_sha256": "7e022b4334bc0bdc6ad260aae1005c1170f96b0a6207f16e06a0fd20105c8eae",
+      "sha256": "7e022b4334bc0bdc6ad260aae1005c1170f96b0a6207f16e06a0fd20105c8eae",
+      "transform": "byte-identical"
+    },
+    {
+      "source": "sources/references/analysis/darwin-8.5.3/statusbar-ui-20261114/decoded-complete/res/drawable-400dpi/colored_stat_sys_wifi_signal_0_fully.png",
+      "destination": "res/drawable-400dpi/smartisan_original_colored_stat_sys_wifi_signal_0_fully.png",
+      "source_sha256": "8e90a6264f5de2e9e5bc775504f613f6bd08abb406d3729578363476ce863083",
+      "sha256": "8e90a6264f5de2e9e5bc775504f613f6bd08abb406d3729578363476ce863083",
+      "transform": "byte-identical"
+    },
+    {
+      "source": "sources/references/analysis/darwin-8.5.3/statusbar-ui-20261114/decoded-complete/res/drawable-400dpi/colored_stat_sys_wifi_signal_1.png",
+      "destination": "res/drawable-400dpi/smartisan_original_colored_stat_sys_wifi_signal_1.png",
+      "source_sha256": "08708c02461899785b6482e8f396634b7b74ea1ddffaba2bd1c1b02cf5e7eb73",
+      "sha256": "08708c02461899785b6482e8f396634b7b74ea1ddffaba2bd1c1b02cf5e7eb73",
+      "transform": "byte-identical"
+    },
+    {
+      "source": "sources/references/analysis/darwin-8.5.3/statusbar-ui-20261114/decoded-complete/res/drawable-400dpi/colored_stat_sys_wifi_signal_1_fully.png",
+      "destination": "res/drawable-400dpi/smartisan_original_colored_stat_sys_wifi_signal_1_fully.png",
+      "source_sha256": "26e4722b49febae9e58f937cd95dc82aabffc666d7a8f0a139d50d02bb24943c",
+      "sha256": "26e4722b49febae9e58f937cd95dc82aabffc666d7a8f0a139d50d02bb24943c",
+      "transform": "byte-identical"
+    },
+    {
+      "source": "sources/references/analysis/darwin-8.5.3/statusbar-ui-20261114/decoded-complete/res/drawable-400dpi/colored_stat_sys_wifi_signal_2.png",
+      "destination": "res/drawable-400dpi/smartisan_original_colored_stat_sys_wifi_signal_2.png",
+      "source_sha256": "6188a414a84e8e791b74a963ee4582afdeafe904cc14f285c8e629a43ab3ffb8",
+      "sha256": "6188a414a84e8e791b74a963ee4582afdeafe904cc14f285c8e629a43ab3ffb8",
+      "transform": "byte-identical"
+    },
+    {
+      "source": "sources/references/analysis/darwin-8.5.3/statusbar-ui-20261114/decoded-complete/res/drawable-400dpi/colored_stat_sys_wifi_signal_2_fully.png",
+      "destination": "res/drawable-400dpi/smartisan_original_colored_stat_sys_wifi_signal_2_fully.png",
+      "source_sha256": "1b32158f82530acaeb1f3cfb699073ea0fced92969a57b821879aedf068c4901",
+      "sha256": "1b32158f82530acaeb1f3cfb699073ea0fced92969a57b821879aedf068c4901",
+      "transform": "byte-identical"
+    },
+    {
+      "source": "sources/references/analysis/darwin-8.5.3/statusbar-ui-20261114/decoded-complete/res/drawable-400dpi/colored_stat_sys_wifi_signal_3.png",
+      "destination": "res/drawable-400dpi/smartisan_original_colored_stat_sys_wifi_signal_3.png",
+      "source_sha256": "8b2f54e244a0a752d061ee93d621fae1e9c075257f902639d891025eedc9c9cb",
+      "sha256": "8b2f54e244a0a752d061ee93d621fae1e9c075257f902639d891025eedc9c9cb",
+      "transform": "byte-identical"
+    },
+    {
+      "source": "sources/references/analysis/darwin-8.5.3/statusbar-ui-20261114/decoded-complete/res/drawable-400dpi/colored_stat_sys_wifi_signal_3_fully.png",
+      "destination": "res/drawable-400dpi/smartisan_original_colored_stat_sys_wifi_signal_3_fully.png",
+      "source_sha256": "330fbeb44e5b3d3e6eea2aed4b6d8dcdb0550e3509890fc5f56a2645fd4df22a",
+      "sha256": "330fbeb44e5b3d3e6eea2aed4b6d8dcdb0550e3509890fc5f56a2645fd4df22a",
+      "transform": "byte-identical"
+    },
+    {
+      "source": "sources/references/analysis/darwin-8.5.3/statusbar-ui-20261114/decoded-complete/res/drawable-400dpi/colored_stat_sys_wifi_signal_4.png",
+      "destination": "res/drawable-400dpi/smartisan_original_colored_stat_sys_wifi_signal_4.png",
+      "source_sha256": "20fa7fef1dec20e4bf7f90c0164a610ee751cfd53500ebeb4877eba90492e2ad",
+      "sha256": "20fa7fef1dec20e4bf7f90c0164a610ee751cfd53500ebeb4877eba90492e2ad",
+      "transform": "byte-identical"
+    },
+    {
+      "source": "sources/references/analysis/darwin-8.5.3/statusbar-ui-20261114/decoded-complete/res/drawable-400dpi/colored_stat_sys_wifi_signal_4_fully.png",
+      "destination": "res/drawable-400dpi/smartisan_original_colored_stat_sys_wifi_signal_4_fully.png",
+      "source_sha256": "51866921cb736f813c2bd72a801f20b4410e3b06b62ca865c0df033931e18996",
+      "sha256": "51866921cb736f813c2bd72a801f20b4410e3b06b62ca865c0df033931e18996",
+      "transform": "byte-identical"
+    },
+    {
+      "source": "sources/references/analysis/darwin-8.5.3/statusbar-ui-20261114/decoded-complete/res/drawable-400dpi/colored_stat_sys_wifi_signal_warning.png",
+      "destination": "res/drawable-400dpi/smartisan_original_colored_stat_sys_wifi_signal_warning.png",
+      "source_sha256": "f5e899acc2906ecc6da43d4d2b6fdf77edf6208ba04eb3d363f86e89b68ad3f9",
+      "sha256": "f5e899acc2906ecc6da43d4d2b6fdf77edf6208ba04eb3d363f86e89b68ad3f9",
+      "transform": "byte-identical"
+    },
+    {
+      "source": "sources/references/analysis/darwin-8.5.3/statusbar-ui-20261114/decoded-complete/res/drawable-400dpi/stat_sys_wifi_in.png",
+      "destination": "res/drawable-400dpi/smartisan_original_stat_sys_wifi_in.png",
+      "source_sha256": "7c20f8972b1a92a73029fd749d48cd32e6edcf8d42ff9e73676426c0a14051af",
+      "sha256": "7c20f8972b1a92a73029fd749d48cd32e6edcf8d42ff9e73676426c0a14051af",
+      "transform": "byte-identical"
+    },
+    {
+      "source": "sources/references/analysis/darwin-8.5.3/statusbar-ui-20261114/decoded-complete/res/drawable-400dpi/stat_sys_wifi_inout.png",
+      "destination": "res/drawable-400dpi/smartisan_original_stat_sys_wifi_inout.png",
+      "source_sha256": "2afd4e5a4e3e401c1d36bcc9dce68d2f33b7e4e33420453b154a85b45d86ec93",
+      "sha256": "2afd4e5a4e3e401c1d36bcc9dce68d2f33b7e4e33420453b154a85b45d86ec93",
+      "transform": "byte-identical"
+    },
+    {
+      "source": "sources/references/analysis/darwin-8.5.3/statusbar-ui-20261114/decoded-complete/res/drawable-400dpi/stat_sys_wifi_inout_null.png",
+      "destination": "res/drawable-400dpi/smartisan_original_stat_sys_wifi_inout_null.png",
+      "source_sha256": "fc148d33e9889560ac58c4210a94bc5b19e4a136254b1fc40122f6195ec3a445",
+      "sha256": "fc148d33e9889560ac58c4210a94bc5b19e4a136254b1fc40122f6195ec3a445",
+      "transform": "byte-identical"
+    },
+    {
+      "source": "sources/references/analysis/darwin-8.5.3/statusbar-ui-20261114/decoded-complete/res/drawable-400dpi/stat_sys_wifi_out.png",
+      "destination": "res/drawable-400dpi/smartisan_original_stat_sys_wifi_out.png",
+      "source_sha256": "6fe37ee90ddc45308978ad1e04daf6595f86e2c3e1108e4e19643a9f72347d9d",
+      "sha256": "6fe37ee90ddc45308978ad1e04daf6595f86e2c3e1108e4e19643a9f72347d9d",
+      "transform": "byte-identical"
+    },
+    {
+      "source": "sources/references/analysis/darwin-8.5.3/statusbar-ui-20261114/decoded-complete/res/drawable-400dpi/stat_sys_wifi_signal_0.png",
+      "destination": "res/drawable-400dpi/smartisan_original_stat_sys_wifi_signal_0.png",
+      "source_sha256": "c4ccc7d04fcc85e9d081848fd43e649d4ca236ccb6d8795b68c6a311402b96a0",
+      "sha256": "c4ccc7d04fcc85e9d081848fd43e649d4ca236ccb6d8795b68c6a311402b96a0",
+      "transform": "byte-identical"
+    },
+    {
+      "source": "sources/references/analysis/darwin-8.5.3/statusbar-ui-20261114/decoded-complete/res/drawable-400dpi/stat_sys_wifi_signal_0_fully.png",
+      "destination": "res/drawable-400dpi/smartisan_original_stat_sys_wifi_signal_0_fully.png",
+      "source_sha256": "c4ccc7d04fcc85e9d081848fd43e649d4ca236ccb6d8795b68c6a311402b96a0",
+      "sha256": "c4ccc7d04fcc85e9d081848fd43e649d4ca236ccb6d8795b68c6a311402b96a0",
+      "transform": "byte-identical"
+    },
+    {
+      "source": "sources/references/analysis/darwin-8.5.3/statusbar-ui-20261114/decoded-complete/res/drawable-400dpi/stat_sys_wifi_signal_1.png",
+      "destination": "res/drawable-400dpi/smartisan_original_stat_sys_wifi_signal_1.png",
+      "source_sha256": "1398901180dcbe9e369dd03e4a219112eb5c07d34d9caa3a4cb259579e26500e",
+      "sha256": "1398901180dcbe9e369dd03e4a219112eb5c07d34d9caa3a4cb259579e26500e",
+      "transform": "byte-identical"
+    },
+    {
+      "source": "sources/references/analysis/darwin-8.5.3/statusbar-ui-20261114/decoded-complete/res/drawable-400dpi/stat_sys_wifi_signal_1_fully.png",
+      "destination": "res/drawable-400dpi/smartisan_original_stat_sys_wifi_signal_1_fully.png",
+      "source_sha256": "1398901180dcbe9e369dd03e4a219112eb5c07d34d9caa3a4cb259579e26500e",
+      "sha256": "1398901180dcbe9e369dd03e4a219112eb5c07d34d9caa3a4cb259579e26500e",
+      "transform": "byte-identical"
+    },
+    {
+      "source": "sources/references/analysis/darwin-8.5.3/statusbar-ui-20261114/decoded-complete/res/drawable-400dpi/stat_sys_wifi_signal_2.png",
+      "destination": "res/drawable-400dpi/smartisan_original_stat_sys_wifi_signal_2.png",
+      "source_sha256": "7eec7b93c3d4b9c454bcdf6fd6956cafe0838900d0428b839e5830737174f30e",
+      "sha256": "7eec7b93c3d4b9c454bcdf6fd6956cafe0838900d0428b839e5830737174f30e",
+      "transform": "byte-identical"
+    },
+    {
+      "source": "sources/references/analysis/darwin-8.5.3/statusbar-ui-20261114/decoded-complete/res/drawable-400dpi/stat_sys_wifi_signal_2_fully.png",
+      "destination": "res/drawable-400dpi/smartisan_original_stat_sys_wifi_signal_2_fully.png",
+      "source_sha256": "7eec7b93c3d4b9c454bcdf6fd6956cafe0838900d0428b839e5830737174f30e",
+      "sha256": "7eec7b93c3d4b9c454bcdf6fd6956cafe0838900d0428b839e5830737174f30e",
+      "transform": "byte-identical"
+    },
+    {
+      "source": "sources/references/analysis/darwin-8.5.3/statusbar-ui-20261114/decoded-complete/res/drawable-400dpi/stat_sys_wifi_signal_3.png",
+      "destination": "res/drawable-400dpi/smartisan_original_stat_sys_wifi_signal_3.png",
+      "source_sha256": "268ca7cf66b44efdef06849cbbcadc6ce41f1b93404ad57e5222edea568ec27a",
+      "sha256": "268ca7cf66b44efdef06849cbbcadc6ce41f1b93404ad57e5222edea568ec27a",
+      "transform": "byte-identical"
+    },
+    {
+      "source": "sources/references/analysis/darwin-8.5.3/statusbar-ui-20261114/decoded-complete/res/drawable-400dpi/stat_sys_wifi_signal_3_fully.png",
+      "destination": "res/drawable-400dpi/smartisan_original_stat_sys_wifi_signal_3_fully.png",
+      "source_sha256": "268ca7cf66b44efdef06849cbbcadc6ce41f1b93404ad57e5222edea568ec27a",
+      "sha256": "268ca7cf66b44efdef06849cbbcadc6ce41f1b93404ad57e5222edea568ec27a",
+      "transform": "byte-identical"
+    },
+    {
+      "source": "sources/references/analysis/darwin-8.5.3/statusbar-ui-20261114/decoded-complete/res/drawable-400dpi/stat_sys_wifi_signal_4.png",
+      "destination": "res/drawable-400dpi/smartisan_original_stat_sys_wifi_signal_4.png",
+      "source_sha256": "56d1107d206b3ac13a81670a05cde5843995b263e5651cba5a0fdd0b9aa5440c",
+      "sha256": "56d1107d206b3ac13a81670a05cde5843995b263e5651cba5a0fdd0b9aa5440c",
+      "transform": "byte-identical"
+    },
+    {
+      "source": "sources/references/analysis/darwin-8.5.3/statusbar-ui-20261114/decoded-complete/res/drawable-400dpi/stat_sys_wifi_signal_4_fully.png",
+      "destination": "res/drawable-400dpi/smartisan_original_stat_sys_wifi_signal_4_fully.png",
+      "source_sha256": "56d1107d206b3ac13a81670a05cde5843995b263e5651cba5a0fdd0b9aa5440c",
+      "sha256": "56d1107d206b3ac13a81670a05cde5843995b263e5651cba5a0fdd0b9aa5440c",
+      "transform": "byte-identical"
+    },
+    {
+      "source": "sources/references/analysis/darwin-8.5.3/statusbar-ui-20261114/decoded-complete/res/drawable-400dpi/stat_sys_wifi_signal_null.png",
+      "destination": "res/drawable-400dpi/smartisan_original_stat_sys_wifi_signal_null.png",
+      "source_sha256": "c4ccc7d04fcc85e9d081848fd43e649d4ca236ccb6d8795b68c6a311402b96a0",
+      "sha256": "c4ccc7d04fcc85e9d081848fd43e649d4ca236ccb6d8795b68c6a311402b96a0",
+      "transform": "byte-identical"
+    },
+    {
+      "source": "sources/references/analysis/darwin-8.5.3/statusbar-ui-20261114/decoded-complete/res/drawable-400dpi/stat_sys_wifi_signal_warning.png",
+      "destination": "res/drawable-400dpi/smartisan_original_stat_sys_wifi_signal_warning.png",
+      "source_sha256": "b8a47d10f0b7242a7487a648ad773bd384dd151a04308b721c6d6fab5c8aace1",
+      "sha256": "b8a47d10f0b7242a7487a648ad773bd384dd151a04308b721c6d6fab5c8aace1",
+      "transform": "byte-identical"
+    },
+    {
+      "source": "sources/references/analysis/darwin-8.5.3/statusbar-ui-20261114/decoded-complete/res/drawable-400dpi-2142x1080/colored_stat_sys_wifi_signal_0.png",
+      "destination": "res/drawable-400dpi-2142x1080/smartisan_original_colored_stat_sys_wifi_signal_0.png",
+      "source_sha256": "7c172b326f2b63c099e89059eab19b2b38de9b1c822185cff617a0fd21cdb6b2",
+      "sha256": "7c172b326f2b63c099e89059eab19b2b38de9b1c822185cff617a0fd21cdb6b2",
+      "transform": "byte-identical"
+    },
+    {
+      "source": "sources/references/analysis/darwin-8.5.3/statusbar-ui-20261114/decoded-complete/res/drawable-400dpi-2142x1080/colored_stat_sys_wifi_signal_0_fully.png",
+      "destination": "res/drawable-400dpi-2142x1080/smartisan_original_colored_stat_sys_wifi_signal_0_fully.png",
+      "source_sha256": "202fefd82ebfd6a97d2487289098bc0ab36372bfa02a1df6bb9dbb9187cdf4cc",
+      "sha256": "202fefd82ebfd6a97d2487289098bc0ab36372bfa02a1df6bb9dbb9187cdf4cc",
+      "transform": "byte-identical"
+    },
+    {
+      "source": "sources/references/analysis/darwin-8.5.3/statusbar-ui-20261114/decoded-complete/res/drawable-400dpi-2142x1080/colored_stat_sys_wifi_signal_1.png",
+      "destination": "res/drawable-400dpi-2142x1080/smartisan_original_colored_stat_sys_wifi_signal_1.png",
+      "source_sha256": "15a1faed8cf64ad8d382f14770bd801bdf0a6addfb7e23fab85c561b3ae46f38",
+      "sha256": "15a1faed8cf64ad8d382f14770bd801bdf0a6addfb7e23fab85c561b3ae46f38",
+      "transform": "byte-identical"
+    },
+    {
+      "source": "sources/references/analysis/darwin-8.5.3/statusbar-ui-20261114/decoded-complete/res/drawable-400dpi-2142x1080/colored_stat_sys_wifi_signal_1_fully.png",
+      "destination": "res/drawable-400dpi-2142x1080/smartisan_original_colored_stat_sys_wifi_signal_1_fully.png",
+      "source_sha256": "15a1faed8cf64ad8d382f14770bd801bdf0a6addfb7e23fab85c561b3ae46f38",
+      "sha256": "15a1faed8cf64ad8d382f14770bd801bdf0a6addfb7e23fab85c561b3ae46f38",
+      "transform": "byte-identical"
+    },
+    {
+      "source": "sources/references/analysis/darwin-8.5.3/statusbar-ui-20261114/decoded-complete/res/drawable-400dpi-2142x1080/colored_stat_sys_wifi_signal_2.png",
+      "destination": "res/drawable-400dpi-2142x1080/smartisan_original_colored_stat_sys_wifi_signal_2.png",
+      "source_sha256": "a8a1213ac2b6cdda4cd5aff779a3881999a09884a50b3f256cd4ca2e39ec1e13",
+      "sha256": "a8a1213ac2b6cdda4cd5aff779a3881999a09884a50b3f256cd4ca2e39ec1e13",
+      "transform": "byte-identical"
+    },
+    {
+      "source": "sources/references/analysis/darwin-8.5.3/statusbar-ui-20261114/decoded-complete/res/drawable-400dpi-2142x1080/colored_stat_sys_wifi_signal_2_fully.png",
+      "destination": "res/drawable-400dpi-2142x1080/smartisan_original_colored_stat_sys_wifi_signal_2_fully.png",
+      "source_sha256": "14f9402afbf4ff3e4e88e96319a54cc0d3849c17f942927dde19ca01c109068d",
+      "sha256": "14f9402afbf4ff3e4e88e96319a54cc0d3849c17f942927dde19ca01c109068d",
+      "transform": "byte-identical"
+    },
+    {
+      "source": "sources/references/analysis/darwin-8.5.3/statusbar-ui-20261114/decoded-complete/res/drawable-400dpi-2142x1080/colored_stat_sys_wifi_signal_3.png",
+      "destination": "res/drawable-400dpi-2142x1080/smartisan_original_colored_stat_sys_wifi_signal_3.png",
+      "source_sha256": "4bdb17454c6e0a64dddde1aa65e4cd8f59f5450b0924f4a85a5eba939ebe1647",
+      "sha256": "4bdb17454c6e0a64dddde1aa65e4cd8f59f5450b0924f4a85a5eba939ebe1647",
+      "transform": "byte-identical"
+    },
+    {
+      "source": "sources/references/analysis/darwin-8.5.3/statusbar-ui-20261114/decoded-complete/res/drawable-400dpi-2142x1080/colored_stat_sys_wifi_signal_3_fully.png",
+      "destination": "res/drawable-400dpi-2142x1080/smartisan_original_colored_stat_sys_wifi_signal_3_fully.png",
+      "source_sha256": "48232dcb8af4cbb6431526c30c0ca81d35903fabb417ab1f596132d73e60efe1",
+      "sha256": "48232dcb8af4cbb6431526c30c0ca81d35903fabb417ab1f596132d73e60efe1",
+      "transform": "byte-identical"
+    },
+    {
+      "source": "sources/references/analysis/darwin-8.5.3/statusbar-ui-20261114/decoded-complete/res/drawable-400dpi-2142x1080/colored_stat_sys_wifi_signal_4.png",
+      "destination": "res/drawable-400dpi-2142x1080/smartisan_original_colored_stat_sys_wifi_signal_4.png",
+      "source_sha256": "c5042fcdb2f0ced8144f6cfe23dd8b2fc481f39bd087c4be26a37bc5ed1bbfc3",
+      "sha256": "c5042fcdb2f0ced8144f6cfe23dd8b2fc481f39bd087c4be26a37bc5ed1bbfc3",
+      "transform": "byte-identical"
+    },
+    {
+      "source": "sources/references/analysis/darwin-8.5.3/statusbar-ui-20261114/decoded-complete/res/drawable-400dpi-2142x1080/colored_stat_sys_wifi_signal_4_fully.png",
+      "destination": "res/drawable-400dpi-2142x1080/smartisan_original_colored_stat_sys_wifi_signal_4_fully.png",
+      "source_sha256": "6c9e04d14e6f8710703543ea99fdbbaddd9f031a97184c09519b34bea929015b",
+      "sha256": "6c9e04d14e6f8710703543ea99fdbbaddd9f031a97184c09519b34bea929015b",
+      "transform": "byte-identical"
+    },
+    {
+      "source": "sources/references/analysis/darwin-8.5.3/statusbar-ui-20261114/decoded-complete/res/drawable-400dpi-2142x1080/colored_stat_sys_wifi_signal_warning.png",
+      "destination": "res/drawable-400dpi-2142x1080/smartisan_original_colored_stat_sys_wifi_signal_warning.png",
+      "source_sha256": "ae558454f0052f3d60fcb81172d69b1e1b1096f118fe38e1d5cb0c51bd3387da",
+      "sha256": "ae558454f0052f3d60fcb81172d69b1e1b1096f118fe38e1d5cb0c51bd3387da",
+      "transform": "byte-identical"
+    },
+    {
+      "source": "sources/references/analysis/darwin-8.5.3/statusbar-ui-20261114/decoded-complete/res/drawable-400dpi-2142x1080/colored_stat_sys_wifi_signal_wifi6.png",
+      "destination": "res/drawable-400dpi-2142x1080/smartisan_original_colored_stat_sys_wifi_signal_wifi6.png",
+      "source_sha256": "6d737cbcb6675d91b43129461fa625a03b8b006303493a48773a6d711a357802",
+      "sha256": "6d737cbcb6675d91b43129461fa625a03b8b006303493a48773a6d711a357802",
+      "transform": "byte-identical"
+    },
+    {
+      "source": "sources/references/analysis/darwin-8.5.3/statusbar-ui-20261114/decoded-complete/res/drawable-400dpi-2142x1080/stat_sys_wifi_in.png",
+      "destination": "res/drawable-400dpi-2142x1080/smartisan_original_stat_sys_wifi_in.png",
+      "source_sha256": "2ea0d75db81286728d99f031a0cd4a3a6712810b871221eed1382950ba59a4a4",
+      "sha256": "2ea0d75db81286728d99f031a0cd4a3a6712810b871221eed1382950ba59a4a4",
+      "transform": "byte-identical"
+    },
+    {
+      "source": "sources/references/analysis/darwin-8.5.3/statusbar-ui-20261114/decoded-complete/res/drawable-400dpi-2142x1080/stat_sys_wifi_inout.png",
+      "destination": "res/drawable-400dpi-2142x1080/smartisan_original_stat_sys_wifi_inout.png",
+      "source_sha256": "66b3d9938a0687b5ef0bb70804214f4e2d7d22ad74da5a845ec20c45f9691b9e",
+      "sha256": "66b3d9938a0687b5ef0bb70804214f4e2d7d22ad74da5a845ec20c45f9691b9e",
+      "transform": "byte-identical"
+    },
+    {
+      "source": "sources/references/analysis/darwin-8.5.3/statusbar-ui-20261114/decoded-complete/res/drawable-400dpi-2142x1080/stat_sys_wifi_inout_null.png",
+      "destination": "res/drawable-400dpi-2142x1080/smartisan_original_stat_sys_wifi_inout_null.png",
+      "source_sha256": "76362a1739155f86b4eed532502eb9a9a168ba740f7403ef232682bb2ff13678",
+      "sha256": "76362a1739155f86b4eed532502eb9a9a168ba740f7403ef232682bb2ff13678",
+      "transform": "byte-identical"
+    },
+    {
+      "source": "sources/references/analysis/darwin-8.5.3/statusbar-ui-20261114/decoded-complete/res/drawable-400dpi-2142x1080/stat_sys_wifi_out.png",
+      "destination": "res/drawable-400dpi-2142x1080/smartisan_original_stat_sys_wifi_out.png",
+      "source_sha256": "ebc55976cd04b907af0bf8cc143c47e63de98934750deaefa6dc916aaecb84ad",
+      "sha256": "ebc55976cd04b907af0bf8cc143c47e63de98934750deaefa6dc916aaecb84ad",
+      "transform": "byte-identical"
+    },
+    {
+      "source": "sources/references/analysis/darwin-8.5.3/statusbar-ui-20261114/decoded-complete/res/drawable-400dpi-2142x1080/stat_sys_wifi_signal_0.png",
+      "destination": "res/drawable-400dpi-2142x1080/smartisan_original_stat_sys_wifi_signal_0.png",
+      "source_sha256": "7497b270b407fb60378df1ba2bdf13533631ae4f207071bdad36443e5c3eb4ad",
+      "sha256": "7497b270b407fb60378df1ba2bdf13533631ae4f207071bdad36443e5c3eb4ad",
+      "transform": "byte-identical"
+    },
+    {
+      "source": "sources/references/analysis/darwin-8.5.3/statusbar-ui-20261114/decoded-complete/res/drawable-400dpi-2142x1080/stat_sys_wifi_signal_0_fully.png",
+      "destination": "res/drawable-400dpi-2142x1080/smartisan_original_stat_sys_wifi_signal_0_fully.png",
+      "source_sha256": "7497b270b407fb60378df1ba2bdf13533631ae4f207071bdad36443e5c3eb4ad",
+      "sha256": "7497b270b407fb60378df1ba2bdf13533631ae4f207071bdad36443e5c3eb4ad",
+      "transform": "byte-identical"
+    },
+    {
+      "source": "sources/references/analysis/darwin-8.5.3/statusbar-ui-20261114/decoded-complete/res/drawable-400dpi-2142x1080/stat_sys_wifi_signal_1.png",
+      "destination": "res/drawable-400dpi-2142x1080/smartisan_original_stat_sys_wifi_signal_1.png",
+      "source_sha256": "008d00e823f00deb0e3c87b183e57998856bca18673955cb543d00aebc9713d8",
+      "sha256": "008d00e823f00deb0e3c87b183e57998856bca18673955cb543d00aebc9713d8",
+      "transform": "byte-identical"
+    },
+    {
+      "source": "sources/references/analysis/darwin-8.5.3/statusbar-ui-20261114/decoded-complete/res/drawable-400dpi-2142x1080/stat_sys_wifi_signal_1_fully.png",
+      "destination": "res/drawable-400dpi-2142x1080/smartisan_original_stat_sys_wifi_signal_1_fully.png",
+      "source_sha256": "008d00e823f00deb0e3c87b183e57998856bca18673955cb543d00aebc9713d8",
+      "sha256": "008d00e823f00deb0e3c87b183e57998856bca18673955cb543d00aebc9713d8",
+      "transform": "byte-identical"
+    },
+    {
+      "source": "sources/references/analysis/darwin-8.5.3/statusbar-ui-20261114/decoded-complete/res/drawable-400dpi-2142x1080/stat_sys_wifi_signal_2.png",
+      "destination": "res/drawable-400dpi-2142x1080/smartisan_original_stat_sys_wifi_signal_2.png",
+      "source_sha256": "bf16ebb94caa82104efb598e5678b28f12a1089f4be3bc3487142b97ec34cb2e",
+      "sha256": "bf16ebb94caa82104efb598e5678b28f12a1089f4be3bc3487142b97ec34cb2e",
+      "transform": "byte-identical"
+    },
+    {
+      "source": "sources/references/analysis/darwin-8.5.3/statusbar-ui-20261114/decoded-complete/res/drawable-400dpi-2142x1080/stat_sys_wifi_signal_2_fully.png",
+      "destination": "res/drawable-400dpi-2142x1080/smartisan_original_stat_sys_wifi_signal_2_fully.png",
+      "source_sha256": "bf16ebb94caa82104efb598e5678b28f12a1089f4be3bc3487142b97ec34cb2e",
+      "sha256": "bf16ebb94caa82104efb598e5678b28f12a1089f4be3bc3487142b97ec34cb2e",
+      "transform": "byte-identical"
+    },
+    {
+      "source": "sources/references/analysis/darwin-8.5.3/statusbar-ui-20261114/decoded-complete/res/drawable-400dpi-2142x1080/stat_sys_wifi_signal_3.png",
+      "destination": "res/drawable-400dpi-2142x1080/smartisan_original_stat_sys_wifi_signal_3.png",
+      "source_sha256": "311395743d6d97f265f32c74cac0a907f6d06c17699cbdc717a705487bb6c882",
+      "sha256": "311395743d6d97f265f32c74cac0a907f6d06c17699cbdc717a705487bb6c882",
+      "transform": "byte-identical"
+    },
+    {
+      "source": "sources/references/analysis/darwin-8.5.3/statusbar-ui-20261114/decoded-complete/res/drawable-400dpi-2142x1080/stat_sys_wifi_signal_3_fully.png",
+      "destination": "res/drawable-400dpi-2142x1080/smartisan_original_stat_sys_wifi_signal_3_fully.png",
+      "source_sha256": "311395743d6d97f265f32c74cac0a907f6d06c17699cbdc717a705487bb6c882",
+      "sha256": "311395743d6d97f265f32c74cac0a907f6d06c17699cbdc717a705487bb6c882",
+      "transform": "byte-identical"
+    },
+    {
+      "source": "sources/references/analysis/darwin-8.5.3/statusbar-ui-20261114/decoded-complete/res/drawable-400dpi-2142x1080/stat_sys_wifi_signal_4.png",
+      "destination": "res/drawable-400dpi-2142x1080/smartisan_original_stat_sys_wifi_signal_4.png",
+      "source_sha256": "e43f010ef32d64a51483ffa1d7dacca2354b488ad97b9f9a9d1b5fb3795b244b",
+      "sha256": "e43f010ef32d64a51483ffa1d7dacca2354b488ad97b9f9a9d1b5fb3795b244b",
+      "transform": "byte-identical"
+    },
+    {
+      "source": "sources/references/analysis/darwin-8.5.3/statusbar-ui-20261114/decoded-complete/res/drawable-400dpi-2142x1080/stat_sys_wifi_signal_4_fully.png",
+      "destination": "res/drawable-400dpi-2142x1080/smartisan_original_stat_sys_wifi_signal_4_fully.png",
+      "source_sha256": "e43f010ef32d64a51483ffa1d7dacca2354b488ad97b9f9a9d1b5fb3795b244b",
+      "sha256": "e43f010ef32d64a51483ffa1d7dacca2354b488ad97b9f9a9d1b5fb3795b244b",
+      "transform": "byte-identical"
+    },
+    {
+      "source": "sources/references/analysis/darwin-8.5.3/statusbar-ui-20261114/decoded-complete/res/drawable-400dpi-2142x1080/stat_sys_wifi_signal_null.png",
+      "destination": "res/drawable-400dpi-2142x1080/smartisan_original_stat_sys_wifi_signal_null.png",
+      "source_sha256": "7497b270b407fb60378df1ba2bdf13533631ae4f207071bdad36443e5c3eb4ad",
+      "sha256": "7497b270b407fb60378df1ba2bdf13533631ae4f207071bdad36443e5c3eb4ad",
+      "transform": "byte-identical"
+    },
+    {
+      "source": "sources/references/analysis/darwin-8.5.3/statusbar-ui-20261114/decoded-complete/res/drawable-400dpi-2142x1080/stat_sys_wifi_signal_warning.png",
+      "destination": "res/drawable-400dpi-2142x1080/smartisan_original_stat_sys_wifi_signal_warning.png",
+      "source_sha256": "69bc89c1769cb1f57c051fbdaed231846a3391e91e41db39b12ec51d1c52943f",
+      "sha256": "69bc89c1769cb1f57c051fbdaed231846a3391e91e41db39b12ec51d1c52943f",
+      "transform": "byte-identical"
+    },
+    {
+      "source": "sources/references/analysis/darwin-8.5.3/statusbar-ui-20261114/decoded-complete/res/drawable-400dpi-2142x1080/stat_sys_wifi_signal_wifi6.png",
+      "destination": "res/drawable-400dpi-2142x1080/smartisan_original_stat_sys_wifi_signal_wifi6.png",
+      "source_sha256": "cfcc76e76615a741ebde5b500aa070c1506500e4ceb75cf55a6e1288d8fe903c",
+      "sha256": "cfcc76e76615a741ebde5b500aa070c1506500e4ceb75cf55a6e1288d8fe903c",
+      "transform": "byte-identical"
+    },
+    {
+      "source": "sources/references/analysis/darwin-8.5.3/statusbar-ui-20261114/decoded-complete/res/drawable-hdpi/stat_sys_wifi_in.png",
+      "destination": "res/drawable-hdpi/smartisan_original_stat_sys_wifi_in.png",
+      "source_sha256": "e207816df9cfbba74ad913a83b4ea0d70a30793b322f39f859cac6df3504d99f",
+      "sha256": "e207816df9cfbba74ad913a83b4ea0d70a30793b322f39f859cac6df3504d99f",
+      "transform": "byte-identical"
+    },
+    {
+      "source": "sources/references/analysis/darwin-8.5.3/statusbar-ui-20261114/decoded-complete/res/drawable-hdpi/stat_sys_wifi_inout.png",
+      "destination": "res/drawable-hdpi/smartisan_original_stat_sys_wifi_inout.png",
+      "source_sha256": "a0f783dd20b47935dbc986ef9b766123499e386671c86f76420e557e450289ed",
+      "sha256": "a0f783dd20b47935dbc986ef9b766123499e386671c86f76420e557e450289ed",
+      "transform": "byte-identical"
+    },
+    {
+      "source": "sources/references/analysis/darwin-8.5.3/statusbar-ui-20261114/decoded-complete/res/drawable-hdpi/stat_sys_wifi_out.png",
+      "destination": "res/drawable-hdpi/smartisan_original_stat_sys_wifi_out.png",
+      "source_sha256": "b2e4e616c9dcf338d557f8ff01100173cc04b531892d9e5409625e46662078fd",
+      "sha256": "b2e4e616c9dcf338d557f8ff01100173cc04b531892d9e5409625e46662078fd",
+      "transform": "byte-identical"
+    },
+    {
+      "source": "sources/references/analysis/darwin-8.5.3/statusbar-ui-20261114/decoded-complete/res/drawable-mdpi/stat_sys_wifi_in.png",
+      "destination": "res/drawable-mdpi/smartisan_original_stat_sys_wifi_in.png",
+      "source_sha256": "94495406c40e30844d382a65d8a1c352a3e0aa25dca7505d0c87ff69f6dfcb93",
+      "sha256": "94495406c40e30844d382a65d8a1c352a3e0aa25dca7505d0c87ff69f6dfcb93",
+      "transform": "byte-identical"
+    },
+    {
+      "source": "sources/references/analysis/darwin-8.5.3/statusbar-ui-20261114/decoded-complete/res/drawable-mdpi/stat_sys_wifi_inout.png",
+      "destination": "res/drawable-mdpi/smartisan_original_stat_sys_wifi_inout.png",
+      "source_sha256": "8440b3e1dd6ae7314c1eb7554dfb5e3a5fb135bfc7c28b9ba2ff6bf8dfc99ccf",
+      "sha256": "8440b3e1dd6ae7314c1eb7554dfb5e3a5fb135bfc7c28b9ba2ff6bf8dfc99ccf",
+      "transform": "byte-identical"
+    },
+    {
+      "source": "sources/references/analysis/darwin-8.5.3/statusbar-ui-20261114/decoded-complete/res/drawable-mdpi/stat_sys_wifi_out.png",
+      "destination": "res/drawable-mdpi/smartisan_original_stat_sys_wifi_out.png",
+      "source_sha256": "4e6bd2f3acd69561d596aa869aa14ec9715830879eb640cab5c228bc6f8adede",
+      "sha256": "4e6bd2f3acd69561d596aa869aa14ec9715830879eb640cab5c228bc6f8adede",
+      "transform": "byte-identical"
+    },
+    {
+      "source": "sources/references/analysis/darwin-8.5.3/statusbar-ui-20261114/decoded-complete/res/drawable-xhdpi/stat_sys_wifi_in.png",
+      "destination": "res/drawable-xhdpi/smartisan_original_stat_sys_wifi_in.png",
+      "source_sha256": "d2dfdfe9ca934b290fcd36607f4d4b3c011c8bd937690ff96d7f11b347dcb650",
+      "sha256": "d2dfdfe9ca934b290fcd36607f4d4b3c011c8bd937690ff96d7f11b347dcb650",
+      "transform": "byte-identical"
+    },
+    {
+      "source": "sources/references/analysis/darwin-8.5.3/statusbar-ui-20261114/decoded-complete/res/drawable-xhdpi/stat_sys_wifi_inout.png",
+      "destination": "res/drawable-xhdpi/smartisan_original_stat_sys_wifi_inout.png",
+      "source_sha256": "8aa2faf1f628bf93e64d48f09a5e548a81de6982f84d896e65421f4038d8ea76",
+      "sha256": "8aa2faf1f628bf93e64d48f09a5e548a81de6982f84d896e65421f4038d8ea76",
+      "transform": "byte-identical"
+    },
+    {
+      "source": "sources/references/analysis/darwin-8.5.3/statusbar-ui-20261114/decoded-complete/res/drawable-xhdpi/stat_sys_wifi_out.png",
+      "destination": "res/drawable-xhdpi/smartisan_original_stat_sys_wifi_out.png",
+      "source_sha256": "4ae25b9d3e807e51d6129d7cea6bcf53b5abc109c100d693e2d4e74f34d7b13d",
+      "sha256": "4ae25b9d3e807e51d6129d7cea6bcf53b5abc109c100d693e2d4e74f34d7b13d",
+      "transform": "byte-identical"
+    },
+    {
+      "source": "sources/references/analysis/darwin-8.5.3/statusbar-ui-20261114/decoded-complete/res/drawable-xxhdpi/colored_stat_sys_wifi_signal_0.png",
+      "destination": "res/drawable-xxhdpi/smartisan_original_colored_stat_sys_wifi_signal_0.png",
+      "source_sha256": "7c172b326f2b63c099e89059eab19b2b38de9b1c822185cff617a0fd21cdb6b2",
+      "sha256": "7c172b326f2b63c099e89059eab19b2b38de9b1c822185cff617a0fd21cdb6b2",
+      "transform": "byte-identical"
+    },
+    {
+      "source": "sources/references/analysis/darwin-8.5.3/statusbar-ui-20261114/decoded-complete/res/drawable-xxhdpi/colored_stat_sys_wifi_signal_0_fully.png",
+      "destination": "res/drawable-xxhdpi/smartisan_original_colored_stat_sys_wifi_signal_0_fully.png",
+      "source_sha256": "202fefd82ebfd6a97d2487289098bc0ab36372bfa02a1df6bb9dbb9187cdf4cc",
+      "sha256": "202fefd82ebfd6a97d2487289098bc0ab36372bfa02a1df6bb9dbb9187cdf4cc",
+      "transform": "byte-identical"
+    },
+    {
+      "source": "sources/references/analysis/darwin-8.5.3/statusbar-ui-20261114/decoded-complete/res/drawable-xxhdpi/colored_stat_sys_wifi_signal_1.png",
+      "destination": "res/drawable-xxhdpi/smartisan_original_colored_stat_sys_wifi_signal_1.png",
+      "source_sha256": "15a1faed8cf64ad8d382f14770bd801bdf0a6addfb7e23fab85c561b3ae46f38",
+      "sha256": "15a1faed8cf64ad8d382f14770bd801bdf0a6addfb7e23fab85c561b3ae46f38",
+      "transform": "byte-identical"
+    },
+    {
+      "source": "sources/references/analysis/darwin-8.5.3/statusbar-ui-20261114/decoded-complete/res/drawable-xxhdpi/colored_stat_sys_wifi_signal_1_fully.png",
+      "destination": "res/drawable-xxhdpi/smartisan_original_colored_stat_sys_wifi_signal_1_fully.png",
+      "source_sha256": "15a1faed8cf64ad8d382f14770bd801bdf0a6addfb7e23fab85c561b3ae46f38",
+      "sha256": "15a1faed8cf64ad8d382f14770bd801bdf0a6addfb7e23fab85c561b3ae46f38",
+      "transform": "byte-identical"
+    },
+    {
+      "source": "sources/references/analysis/darwin-8.5.3/statusbar-ui-20261114/decoded-complete/res/drawable-xxhdpi/colored_stat_sys_wifi_signal_2.png",
+      "destination": "res/drawable-xxhdpi/smartisan_original_colored_stat_sys_wifi_signal_2.png",
+      "source_sha256": "a8a1213ac2b6cdda4cd5aff779a3881999a09884a50b3f256cd4ca2e39ec1e13",
+      "sha256": "a8a1213ac2b6cdda4cd5aff779a3881999a09884a50b3f256cd4ca2e39ec1e13",
+      "transform": "byte-identical"
+    },
+    {
+      "source": "sources/references/analysis/darwin-8.5.3/statusbar-ui-20261114/decoded-complete/res/drawable-xxhdpi/colored_stat_sys_wifi_signal_2_fully.png",
+      "destination": "res/drawable-xxhdpi/smartisan_original_colored_stat_sys_wifi_signal_2_fully.png",
+      "source_sha256": "14f9402afbf4ff3e4e88e96319a54cc0d3849c17f942927dde19ca01c109068d",
+      "sha256": "14f9402afbf4ff3e4e88e96319a54cc0d3849c17f942927dde19ca01c109068d",
+      "transform": "byte-identical"
+    },
+    {
+      "source": "sources/references/analysis/darwin-8.5.3/statusbar-ui-20261114/decoded-complete/res/drawable-xxhdpi/colored_stat_sys_wifi_signal_3.png",
+      "destination": "res/drawable-xxhdpi/smartisan_original_colored_stat_sys_wifi_signal_3.png",
+      "source_sha256": "4bdb17454c6e0a64dddde1aa65e4cd8f59f5450b0924f4a85a5eba939ebe1647",
+      "sha256": "4bdb17454c6e0a64dddde1aa65e4cd8f59f5450b0924f4a85a5eba939ebe1647",
+      "transform": "byte-identical"
+    },
+    {
+      "source": "sources/references/analysis/darwin-8.5.3/statusbar-ui-20261114/decoded-complete/res/drawable-xxhdpi/colored_stat_sys_wifi_signal_3_fully.png",
+      "destination": "res/drawable-xxhdpi/smartisan_original_colored_stat_sys_wifi_signal_3_fully.png",
+      "source_sha256": "48232dcb8af4cbb6431526c30c0ca81d35903fabb417ab1f596132d73e60efe1",
+      "sha256": "48232dcb8af4cbb6431526c30c0ca81d35903fabb417ab1f596132d73e60efe1",
+      "transform": "byte-identical"
+    },
+    {
+      "source": "sources/references/analysis/darwin-8.5.3/statusbar-ui-20261114/decoded-complete/res/drawable-xxhdpi/colored_stat_sys_wifi_signal_4.png",
+      "destination": "res/drawable-xxhdpi/smartisan_original_colored_stat_sys_wifi_signal_4.png",
+      "source_sha256": "c5042fcdb2f0ced8144f6cfe23dd8b2fc481f39bd087c4be26a37bc5ed1bbfc3",
+      "sha256": "c5042fcdb2f0ced8144f6cfe23dd8b2fc481f39bd087c4be26a37bc5ed1bbfc3",
+      "transform": "byte-identical"
+    },
+    {
+      "source": "sources/references/analysis/darwin-8.5.3/statusbar-ui-20261114/decoded-complete/res/drawable-xxhdpi/colored_stat_sys_wifi_signal_4_fully.png",
+      "destination": "res/drawable-xxhdpi/smartisan_original_colored_stat_sys_wifi_signal_4_fully.png",
+      "source_sha256": "6c9e04d14e6f8710703543ea99fdbbaddd9f031a97184c09519b34bea929015b",
+      "sha256": "6c9e04d14e6f8710703543ea99fdbbaddd9f031a97184c09519b34bea929015b",
+      "transform": "byte-identical"
+    },
+    {
+      "source": "sources/references/analysis/darwin-8.5.3/statusbar-ui-20261114/decoded-complete/res/drawable-xxhdpi/colored_stat_sys_wifi_signal_warning.png",
+      "destination": "res/drawable-xxhdpi/smartisan_original_colored_stat_sys_wifi_signal_warning.png",
+      "source_sha256": "ae558454f0052f3d60fcb81172d69b1e1b1096f118fe38e1d5cb0c51bd3387da",
+      "sha256": "ae558454f0052f3d60fcb81172d69b1e1b1096f118fe38e1d5cb0c51bd3387da",
+      "transform": "byte-identical"
+    },
+    {
+      "source": "sources/references/analysis/darwin-8.5.3/statusbar-ui-20261114/decoded-complete/res/drawable-xxhdpi/colored_stat_sys_wifi_signal_wifi6.png",
+      "destination": "res/drawable-xxhdpi/smartisan_original_colored_stat_sys_wifi_signal_wifi6.png",
+      "source_sha256": "6d737cbcb6675d91b43129461fa625a03b8b006303493a48773a6d711a357802",
+      "sha256": "6d737cbcb6675d91b43129461fa625a03b8b006303493a48773a6d711a357802",
+      "transform": "byte-identical"
+    },
+    {
+      "source": "sources/references/analysis/darwin-8.5.3/statusbar-ui-20261114/decoded-complete/res/drawable-xxhdpi/stat_sys_wifi_in.png",
+      "destination": "res/drawable-xxhdpi/smartisan_original_stat_sys_wifi_in.png",
+      "source_sha256": "2ea0d75db81286728d99f031a0cd4a3a6712810b871221eed1382950ba59a4a4",
+      "sha256": "2ea0d75db81286728d99f031a0cd4a3a6712810b871221eed1382950ba59a4a4",
+      "transform": "byte-identical"
+    },
+    {
+      "source": "sources/references/analysis/darwin-8.5.3/statusbar-ui-20261114/decoded-complete/res/drawable-xxhdpi/stat_sys_wifi_inout.png",
+      "destination": "res/drawable-xxhdpi/smartisan_original_stat_sys_wifi_inout.png",
+      "source_sha256": "66b3d9938a0687b5ef0bb70804214f4e2d7d22ad74da5a845ec20c45f9691b9e",
+      "sha256": "66b3d9938a0687b5ef0bb70804214f4e2d7d22ad74da5a845ec20c45f9691b9e",
+      "transform": "byte-identical"
+    },
+    {
+      "source": "sources/references/analysis/darwin-8.5.3/statusbar-ui-20261114/decoded-complete/res/drawable-xxhdpi/stat_sys_wifi_inout_null.png",
+      "destination": "res/drawable-xxhdpi/smartisan_original_stat_sys_wifi_inout_null.png",
+      "source_sha256": "76362a1739155f86b4eed532502eb9a9a168ba740f7403ef232682bb2ff13678",
+      "sha256": "76362a1739155f86b4eed532502eb9a9a168ba740f7403ef232682bb2ff13678",
+      "transform": "byte-identical"
+    },
+    {
+      "source": "sources/references/analysis/darwin-8.5.3/statusbar-ui-20261114/decoded-complete/res/drawable-xxhdpi/stat_sys_wifi_out.png",
+      "destination": "res/drawable-xxhdpi/smartisan_original_stat_sys_wifi_out.png",
+      "source_sha256": "ebc55976cd04b907af0bf8cc143c47e63de98934750deaefa6dc916aaecb84ad",
+      "sha256": "ebc55976cd04b907af0bf8cc143c47e63de98934750deaefa6dc916aaecb84ad",
+      "transform": "byte-identical"
+    },
+    {
+      "source": "sources/references/analysis/darwin-8.5.3/statusbar-ui-20261114/decoded-complete/res/drawable-xxhdpi/stat_sys_wifi_signal_0.png",
+      "destination": "res/drawable-xxhdpi/smartisan_original_stat_sys_wifi_signal_0.png",
+      "source_sha256": "7497b270b407fb60378df1ba2bdf13533631ae4f207071bdad36443e5c3eb4ad",
+      "sha256": "7497b270b407fb60378df1ba2bdf13533631ae4f207071bdad36443e5c3eb4ad",
+      "transform": "byte-identical"
+    },
+    {
+      "source": "sources/references/analysis/darwin-8.5.3/statusbar-ui-20261114/decoded-complete/res/drawable-xxhdpi/stat_sys_wifi_signal_0_fully.png",
+      "destination": "res/drawable-xxhdpi/smartisan_original_stat_sys_wifi_signal_0_fully.png",
+      "source_sha256": "7497b270b407fb60378df1ba2bdf13533631ae4f207071bdad36443e5c3eb4ad",
+      "sha256": "7497b270b407fb60378df1ba2bdf13533631ae4f207071bdad36443e5c3eb4ad",
+      "transform": "byte-identical"
+    },
+    {
+      "source": "sources/references/analysis/darwin-8.5.3/statusbar-ui-20261114/decoded-complete/res/drawable-xxhdpi/stat_sys_wifi_signal_1.png",
+      "destination": "res/drawable-xxhdpi/smartisan_original_stat_sys_wifi_signal_1.png",
+      "source_sha256": "008d00e823f00deb0e3c87b183e57998856bca18673955cb543d00aebc9713d8",
+      "sha256": "008d00e823f00deb0e3c87b183e57998856bca18673955cb543d00aebc9713d8",
+      "transform": "byte-identical"
+    },
+    {
+      "source": "sources/references/analysis/darwin-8.5.3/statusbar-ui-20261114/decoded-complete/res/drawable-xxhdpi/stat_sys_wifi_signal_1_fully.png",
+      "destination": "res/drawable-xxhdpi/smartisan_original_stat_sys_wifi_signal_1_fully.png",
+      "source_sha256": "008d00e823f00deb0e3c87b183e57998856bca18673955cb543d00aebc9713d8",
+      "sha256": "008d00e823f00deb0e3c87b183e57998856bca18673955cb543d00aebc9713d8",
+      "transform": "byte-identical"
+    },
+    {
+      "source": "sources/references/analysis/darwin-8.5.3/statusbar-ui-20261114/decoded-complete/res/drawable-xxhdpi/stat_sys_wifi_signal_2.png",
+      "destination": "res/drawable-xxhdpi/smartisan_original_stat_sys_wifi_signal_2.png",
+      "source_sha256": "bf16ebb94caa82104efb598e5678b28f12a1089f4be3bc3487142b97ec34cb2e",
+      "sha256": "bf16ebb94caa82104efb598e5678b28f12a1089f4be3bc3487142b97ec34cb2e",
+      "transform": "byte-identical"
+    },
+    {
+      "source": "sources/references/analysis/darwin-8.5.3/statusbar-ui-20261114/decoded-complete/res/drawable-xxhdpi/stat_sys_wifi_signal_2_fully.png",
+      "destination": "res/drawable-xxhdpi/smartisan_original_stat_sys_wifi_signal_2_fully.png",
+      "source_sha256": "bf16ebb94caa82104efb598e5678b28f12a1089f4be3bc3487142b97ec34cb2e",
+      "sha256": "bf16ebb94caa82104efb598e5678b28f12a1089f4be3bc3487142b97ec34cb2e",
+      "transform": "byte-identical"
+    },
+    {
+      "source": "sources/references/analysis/darwin-8.5.3/statusbar-ui-20261114/decoded-complete/res/drawable-xxhdpi/stat_sys_wifi_signal_3.png",
+      "destination": "res/drawable-xxhdpi/smartisan_original_stat_sys_wifi_signal_3.png",
+      "source_sha256": "311395743d6d97f265f32c74cac0a907f6d06c17699cbdc717a705487bb6c882",
+      "sha256": "311395743d6d97f265f32c74cac0a907f6d06c17699cbdc717a705487bb6c882",
+      "transform": "byte-identical"
+    },
+    {
+      "source": "sources/references/analysis/darwin-8.5.3/statusbar-ui-20261114/decoded-complete/res/drawable-xxhdpi/stat_sys_wifi_signal_3_fully.png",
+      "destination": "res/drawable-xxhdpi/smartisan_original_stat_sys_wifi_signal_3_fully.png",
+      "source_sha256": "311395743d6d97f265f32c74cac0a907f6d06c17699cbdc717a705487bb6c882",
+      "sha256": "311395743d6d97f265f32c74cac0a907f6d06c17699cbdc717a705487bb6c882",
+      "transform": "byte-identical"
+    },
+    {
+      "source": "sources/references/analysis/darwin-8.5.3/statusbar-ui-20261114/decoded-complete/res/drawable-xxhdpi/stat_sys_wifi_signal_4.png",
+      "destination": "res/drawable-xxhdpi/smartisan_original_stat_sys_wifi_signal_4.png",
+      "source_sha256": "e43f010ef32d64a51483ffa1d7dacca2354b488ad97b9f9a9d1b5fb3795b244b",
+      "sha256": "e43f010ef32d64a51483ffa1d7dacca2354b488ad97b9f9a9d1b5fb3795b244b",
+      "transform": "byte-identical"
+    },
+    {
+      "source": "sources/references/analysis/darwin-8.5.3/statusbar-ui-20261114/decoded-complete/res/drawable-xxhdpi/stat_sys_wifi_signal_4_fully.png",
+      "destination": "res/drawable-xxhdpi/smartisan_original_stat_sys_wifi_signal_4_fully.png",
+      "source_sha256": "e43f010ef32d64a51483ffa1d7dacca2354b488ad97b9f9a9d1b5fb3795b244b",
+      "sha256": "e43f010ef32d64a51483ffa1d7dacca2354b488ad97b9f9a9d1b5fb3795b244b",
+      "transform": "byte-identical"
+    },
+    {
+      "source": "sources/references/analysis/darwin-8.5.3/statusbar-ui-20261114/decoded-complete/res/drawable-xxhdpi/stat_sys_wifi_signal_null.png",
+      "destination": "res/drawable-xxhdpi/smartisan_original_stat_sys_wifi_signal_null.png",
+      "source_sha256": "7497b270b407fb60378df1ba2bdf13533631ae4f207071bdad36443e5c3eb4ad",
+      "sha256": "7497b270b407fb60378df1ba2bdf13533631ae4f207071bdad36443e5c3eb4ad",
+      "transform": "byte-identical"
+    },
+    {
+      "source": "sources/references/analysis/darwin-8.5.3/statusbar-ui-20261114/decoded-complete/res/drawable-xxhdpi/stat_sys_wifi_signal_warning.png",
+      "destination": "res/drawable-xxhdpi/smartisan_original_stat_sys_wifi_signal_warning.png",
+      "source_sha256": "69bc89c1769cb1f57c051fbdaed231846a3391e91e41db39b12ec51d1c52943f",
+      "sha256": "69bc89c1769cb1f57c051fbdaed231846a3391e91e41db39b12ec51d1c52943f",
+      "transform": "byte-identical"
+    },
+    {
+      "source": "sources/references/analysis/darwin-8.5.3/statusbar-ui-20261114/decoded-complete/res/drawable-xxhdpi/stat_sys_wifi_signal_wifi6.png",
+      "destination": "res/drawable-xxhdpi/smartisan_original_stat_sys_wifi_signal_wifi6.png",
+      "source_sha256": "cfcc76e76615a741ebde5b500aa070c1506500e4ceb75cf55a6e1288d8fe903c",
+      "sha256": "cfcc76e76615a741ebde5b500aa070c1506500e4ceb75cf55a6e1288d8fe903c",
+      "transform": "byte-identical"
+    }
+  ]
+}
