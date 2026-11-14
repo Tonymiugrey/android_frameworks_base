@@ -12,6 +12,7 @@ import android.os.CancellationSignal;
 
 import androidx.test.ext.junit.runners.AndroidJUnit4;
 import androidx.test.filters.SmallTest;
+import androidx.test.platform.app.InstrumentationRegistry;
 
 import com.android.internal.widget.LockPatternUtils;
 
@@ -23,6 +24,18 @@ import java.util.concurrent.atomic.AtomicInteger;
 @SmallTest
 @RunWith(AndroidJUnit4.class)
 public class SmartisanShutdownAuthenticationTest {
+    @Test
+    public void systemPromptSurvivesPanelDismissalAndRequiresCredential() {
+        Context context = InstrumentationRegistry.getInstrumentation().getTargetContext();
+        SmartisanShutdownAuthentication auth = new SmartisanShutdownAuthentication(
+                context, mLocks, mUser::get, mShutdowns::incrementAndGet);
+        BiometricPrompt prompt = auth.createPrompt();
+        assertTrue(prompt.isAllowBackgroundAuthentication());
+        assertEquals(android.hardware.biometrics.BiometricManager.Authenticators.DEVICE_CREDENTIAL,
+                prompt.getAllowedAuthenticators());
+        assertEquals(0, mShutdowns.get());
+    }
+
     private final AtomicInteger mUser = new AtomicInteger(10);
     private final AtomicInteger mShutdowns = new AtomicInteger();
     private final AtomicInteger mCancelled = new AtomicInteger();

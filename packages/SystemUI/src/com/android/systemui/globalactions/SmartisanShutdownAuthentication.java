@@ -91,10 +91,16 @@ class SmartisanShutdownAuthentication {
     @VisibleForTesting
     protected void authenticateUser(int userId, CancellationSignal request,
             BiometricPrompt.AuthenticationCallback callback) {
-        new BiometricPrompt.Builder(mContext)
+        createPrompt().authenticateUser(request, mContext.getMainExecutor(), callback, userId);
+    }
+
+    @VisibleForTesting
+    BiometricPrompt createPrompt() {
+        return new BiometricPrompt.Builder(mContext)
                 .setTitle(mContext.getString(R.string.global_action_power_off))
                 .setAllowedAuthenticators(Authenticators.DEVICE_CREDENTIAL)
-                .build()
-                .authenticateUser(request, mContext.getMainExecutor(), callback, userId);
+                // SystemUI has no foreground Activity after the power panel is dismissed.
+                .setAllowBackgroundAuthentication(true)
+                .build();
     }
 }
