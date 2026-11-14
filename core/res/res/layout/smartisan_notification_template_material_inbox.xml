@@ -1,0 +1,101 @@
+<?xml version="1.0" encoding="utf-8"?>
+<FrameLayout
+    xmlns:android="http://schemas.android.com/apk/res/android"
+    android:id="@id/status_bar_latest_event_content"
+    android:tag="inbox"
+    android:layout_width="match_parent"
+    android:layout_height="wrap_content">
+    <include layout="@layout/smartisan_notification_template_header" />
+    <com.android.internal.widget.RemeasuringLinearLayout
+        android:layout_gravity="top"
+        android:orientation="vertical"
+        android:id="@id/notification_action_list_margin_target"
+        android:clipToPadding="false"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:layout_marginTop="30.8dp"
+        android:layout_marginBottom="10dp">
+        <LinearLayout
+            android:layout_gravity="top"
+            android:orientation="vertical"
+            android:id="@id/notification_main_column"
+            android:paddingBottom="10dp"
+            android:clipToPadding="false"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:minHeight="39dp"
+            android:paddingStart="60dp"
+            android:layout_weight="1">
+            <include layout="@layout/smartisan_notification_template_part_line2" />
+            <TextView
+                android:textAppearance="@style/TextAppearance.Smartisan.Notification.Info"
+                android:ellipsize="end"
+                android:id="@id/inbox_text0"
+                android:visibility="gone"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:singleLine="true" />
+            <TextView
+                android:textAppearance="@style/TextAppearance.Smartisan.Notification.Info"
+                android:ellipsize="end"
+                android:id="@id/inbox_text1"
+                android:visibility="gone"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:singleLine="true" />
+            <TextView
+                android:textAppearance="@style/TextAppearance.Smartisan.Notification.Info"
+                android:ellipsize="end"
+                android:id="@id/inbox_text2"
+                android:visibility="gone"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:singleLine="true" />
+            <TextView
+                android:textAppearance="@style/TextAppearance.Smartisan.Notification.Info"
+                android:ellipsize="end"
+                android:id="@id/inbox_text3"
+                android:visibility="gone"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:singleLine="true" />
+            <TextView
+                android:textAppearance="@style/TextAppearance.Smartisan.Notification.Info"
+                android:ellipsize="end"
+                android:id="@id/inbox_text4"
+                android:visibility="gone"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:singleLine="true" />
+            <TextView
+                android:textAppearance="@style/TextAppearance.Smartisan.Notification.Info"
+                android:ellipsize="end"
+                android:id="@id/inbox_text5"
+                android:visibility="gone"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:singleLine="true" />
+            <TextView
+                android:textAppearance="@style/TextAppearance.Smartisan.Notification.Info"
+                android:ellipsize="end"
+                android:id="@id/inbox_text6"
+                android:visibility="gone"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:singleLine="true" />
+        </LinearLayout>
+        <ViewStub
+            android:id="@id/notification_material_reply_container"
+            android:layout="@layout/notification_material_reply_text"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content" />
+        <include
+            layout="@layout/notification_template_smart_reply_container"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginStart="60dp"
+            android:layout_marginEnd="12dp"
+            android:layout_marginTop="10dp" />
+        <include layout="@layout/notification_material_action_list" />
+    </com.android.internal.widget.RemeasuringLinearLayout>
+</FrameLayout>

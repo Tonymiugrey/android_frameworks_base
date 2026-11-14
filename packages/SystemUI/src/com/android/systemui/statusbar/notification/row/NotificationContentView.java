@@ -276,7 +276,10 @@ public class NotificationContentView extends FrameLayout implements Notification
         }
         int maxChildHeight = 0;
         if (mExpandedChild != null) {
-            int notificationMaxHeight = mNotificationMaxHeight;
+            int notificationMaxHeight = Integer.valueOf(1).equals(mExpandedChild.getTag(
+                    com.android.internal.R.id.smartisan_notification_template))
+                    ? NotificationUtils.getFontScaledHeight(mContext,
+                            R.dimen.smartisan_notification_max_height) : mNotificationMaxHeight;
             if (mExpandedSmartReplyView != null) {
                 notificationMaxHeight += mExpandedSmartReplyView.getHeightUpperLimit();
             }
@@ -308,7 +311,9 @@ public class NotificationContentView extends FrameLayout implements Notification
             // SOS contracted templates wrap their two/three content lines in the available height.
             if (!useExactly && Integer.valueOf(1).equals(mContractedChild.getTag(
                     com.android.internal.R.id.smartisan_notification_template))) {
-                size = Math.max(maxSize, mSmallHeight);
+                size = Math.min(Math.max(maxSize, mSmallHeight),
+                        NotificationUtils.getFontScaledHeight(mContext,
+                                R.dimen.smartisan_notification_max_height));
             }
             if (shouldContractedBeFixedSize() || useExactly) {
                 heightSpec = MeasureSpec.makeMeasureSpec(size, MeasureSpec.EXACTLY);

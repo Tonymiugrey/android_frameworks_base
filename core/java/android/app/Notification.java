@@ -815,7 +815,11 @@ public class Notification implements Parcelable
     }
 
     private static boolean isStandardLayout(int layoutId) {
-        if (layoutId == R.layout.smartisan_notification_template_material_base) {
+        if (layoutId == R.layout.smartisan_notification_template_material_base
+                || layoutId == R.layout.smartisan_notification_template_material_big_base
+                || layoutId == R.layout.smartisan_notification_template_material_big_text
+                || layoutId == R.layout.smartisan_notification_template_material_inbox
+                || layoutId == R.layout.smartisan_notification_template_material_big_picture) {
             return true;
         }
         if (Flags.notificationsRedesignTemplates()) {
@@ -4502,6 +4506,7 @@ public class Notification implements Parcelable
 
         private boolean mTintActionButtons;
         private boolean mInNightMode;
+        private boolean mGeneratingHeadsUpContent;
 
         /**
          * Constructs a new Builder with the defaults:
@@ -5936,11 +5941,10 @@ public class Notification implements Parcelable
 
         private RemoteViews applyStandardTemplate(int resId, StandardTemplateParams p,
                 TemplateBindResult result) {
-            if (mStyle == null && p.mViewType == StandardTemplateParams.VIEW_TYPE_NORMAL
-                    && resId == getCollapsedBaseLayoutResource()
-                    && mContext.getResources().getBoolean(
-                            R.bool.config_smartisanNotificationTemplatesEnabled)) {
-                return applySmartisanCollapsedTemplate(p);
+            int smartisanLayout = getSmartisanTemplateResource(resId, p);
+            p.mSmartisanTemplate = smartisanLayout != 0;
+            if (p.mSmartisanTemplate) {
+                return applySmartisanTemplate(smartisanLayout, p, result);
             }
             p.headerless(resId == getCollapsedBaseLayoutResource()
                     || resId == getHeadsUpBaseLayoutResource()
@@ -6017,9 +6021,42 @@ public class Notification implements Parcelable
                 "com.smartisanos.gamestore",
                 "com.smartisanos.boston.phone");
 
-        private RemoteViews applySmartisanCollapsedTemplate(StandardTemplateParams p) {
-            RemoteViews views = new BuilderRemoteViews(mContext.getApplicationInfo(),
-                    R.layout.smartisan_notification_template_material_base);
+        private int getSmartisanTemplateResource(int resId, StandardTemplateParams p) {
+            if (mGeneratingHeadsUpContent
+                    || (p.mViewType != StandardTemplateParams.VIEW_TYPE_NORMAL
+                    && p.mViewType != StandardTemplateParams.VIEW_TYPE_EXPANDED)
+                    || (mStyle != null && mStyle.getClass() != BigTextStyle.class
+                    && mStyle.getClass() != InboxStyle.class
+                    && mStyle.getClass() != BigPictureStyle.class)
+                    || !mContext.getResources().getBoolean(
+                            R.bool.config_smartisanNotificationTemplatesEnabled)) {
+                return 0;
+            }
+            if (resId == getCollapsedBaseLayoutResource()) {
+                return R.layout.smartisan_notification_template_material_base;
+            }
+            if (resId == getExpandedBaseLayoutResource()) {
+                return R.layout.smartisan_notification_template_material_big_base;
+            }
+            if (resId == getBigTextLayoutResource()) {
+                return R.layout.smartisan_notification_template_material_big_text;
+            }
+            if (resId == getInboxLayoutResource()) {
+                return R.layout.smartisan_notification_template_material_inbox;
+            }
+            if (resId == getBigPictureLayoutResource()) {
+                return R.layout.smartisan_notification_template_material_big_picture;
+            }
+            return 0;
+        }
+
+        private RemoteViews applySmartisanTemplate(int layoutId, StandardTemplateParams p,
+                TemplateBindResult result) {
+            RemoteViews views = new BuilderRemoteViews(mContext.getApplicationInfo(), layoutId);
+            if (result != null) {
+                // The primary artwork sits in the SOS header, outside the body text column.
+                result.setRightIconState(false, 0, 0, 0, 0);
+            }
             views.setIntTag(R.id.status_bar_latest_event_content,
                     R.id.smartisan_notification_template, 1);
             bindSmartisanNotificationIcons(views);
@@ -6039,8 +6076,16 @@ public class Notification implements Parcelable
             }
             mN.mUsesStandardHeader = true;
 
-            CharSequence text = p.mText;
+            boolean bigText = layoutId
+                    == R.layout.smartisan_notification_template_material_big_text;
+            boolean separateBody = bigText
+                    || layoutId == R.layout.smartisan_notification_template_material_inbox;
+            CharSequence text = separateBody ? null : p.mText;
             CharSequence subText = p.mHideSubText ? null : p.mSubText;
+            if (!p.mHideSubText && subText == null && mStyle != null
+                    && mStyle.mSummaryTextSet && mStyle.hasSummaryInHeader()) {
+                subText = mStyle.mSummaryText;
+            }
             CharSequence info = mN.extras.getCharSequence(EXTRA_INFO_TEXT);
             if (TextUtils.isEmpty(info) && mN.number > 0) {
                 int max = mContext.getResources().getInteger(
@@ -6050,17 +6095,22 @@ public class Notification implements Parcelable
                         : java.text.NumberFormat.getIntegerInstance().format(mN.number);
             }
             boolean hasSubText = !TextUtils.isEmpty(subText);
-            boolean showProgress = !hasSubText && !p.mHideProgress
+            boolean showProgress = (!hasSubText || separateBody) && !p.mHideProgress
                     && (mN.extras.getInt(EXTRA_PROGRESS_MAX, 0) > 0
                     || mN.extras.getBoolean(EXTRA_PROGRESS_INDETERMINATE));
-            boolean hasText2 = hasSubText && !TextUtils.isEmpty(text);
+            boolean hasText2 = hasSubText && (separateBody || !TextUtils.isEmpty(text));
             boolean hasLine2 = hasText2 || showProgress;
             CharSequence line3Text = hasSubText ? subText : text;
-            boolean hasLine3 = !TextUtils.isEmpty(line3Text) || !TextUtils.isEmpty(info);
+            boolean hasLine3 = !separateBody
+                    && (!TextUtils.isEmpty(line3Text) || !TextUtils.isEmpty(info));
             int line3Color = hasLine2 && hasLine3 ? 0x33000000 : 0xff9a9a9a;
             bindSmartisanNotificationText(views, R.id.title, p.mTitle, 0x99000000);
+            CharSequence secondLineText = separateBody ? subText : text;
             bindSmartisanNotificationText(views, R.id.text2,
-                    hasText2 ? text : null, 0xff9a9a9a);
+                    hasText2 ? secondLineText : null, 0xff9a9a9a);
+            if (bigText) {
+                bindSmartisanNotificationText(views, R.id.big_text, p.mText, 0xff9a9a9a);
+            }
             bindSmartisanNotificationText(views, R.id.text, line3Text, line3Color);
             bindSmartisanNotificationText(views, R.id.info, info, line3Color);
             views.setViewVisibility(R.id.line2, hasLine2 ? View.VISIBLE : View.GONE);
@@ -6073,7 +6123,8 @@ public class Notification implements Parcelable
             }
             float density = mContext.getResources().getDisplayMetrics().density;
             views.setViewPadding(R.id.notification_header_line, 0,
-                    hasLine2 || hasLine3 ? 0 : Math.round(10.4f * density), 0, 0);
+                    layoutId == R.layout.smartisan_notification_template_material_base
+                            && !hasLine2 && !hasLine3 ? Math.round(10.4f * density) : 0, 0, 0);
             // The original compact two-content-line variant also enlarges its time to 12.5dp.
             for (int id : new int[] {R.id.time, R.id.chronometer}) {
                 views.setTextViewTextSize(id, TypedValue.COMPLEX_UNIT_DIP,
@@ -6160,7 +6211,7 @@ public class Notification implements Parcelable
          */
         @VisibleForTesting
         public @ColorInt int getPrimaryTextColor(StandardTemplateParams p) {
-            return getColors(p).getPrimaryTextColor();
+            return p.mSmartisanTemplate ? 0x99000000 : getColors(p).getPrimaryTextColor();
         }
 
         /**
@@ -6170,7 +6221,7 @@ public class Notification implements Parcelable
          */
         @VisibleForTesting
         public @ColorInt int getSecondaryTextColor(StandardTemplateParams p) {
-            return getColors(p).getSecondaryTextColor();
+            return p.mSmartisanTemplate ? 0xff9a9a9a : getColors(p).getSecondaryTextColor();
         }
 
         private void setTextViewColorSecondary(RemoteViews contentView, @IdRes int id,
@@ -6179,7 +6230,8 @@ public class Notification implements Parcelable
         }
 
         private Colors getColors(StandardTemplateParams p) {
-            mColors.resolvePalette(mContext, mN.color, isBackgroundColorized(p), mInNightMode);
+            mColors.resolvePalette(mContext, p.mSmartisanTemplate ? COLOR_DEFAULT : mN.color,
+                    isBackgroundColorized(p), !p.mSmartisanTemplate && mInNightMode);
             return mColors;
         }
 
@@ -6496,7 +6548,7 @@ public class Notification implements Parcelable
          * internal coloring logic can still render the notification normally.
          */
         private boolean isBackgroundColorized(StandardTemplateParams p) {
-            return p.allowColorization && mN.isColorized();
+            return !p.mSmartisanTemplate && p.allowColorization && mN.isColorized();
         }
 
         private boolean isCallActionColorCustomizable() {
@@ -6695,6 +6747,11 @@ public class Notification implements Parcelable
                 }
             }
 
+            if (p.mSmartisanTemplate) {
+                big.setViewLayoutMargin(R.id.notification_action_list_margin_target,
+                        RemoteViews.MARGIN_BOTTOM, numActions > 0 && !p.mHideActions ? 0 : 10,
+                        TypedValue.COMPLEX_UNIT_DIP);
+            }
             return big;
         }
 
@@ -6960,6 +7017,16 @@ public class Notification implements Parcelable
          * @hide
          */
         public RemoteViews createHeadsUpContentView(boolean increasedHeight) {
+            boolean previous = mGeneratingHeadsUpContent;
+            mGeneratingHeadsUpContent = true;
+            try {
+                return createHeadsUpContentViewInternal(increasedHeight);
+            } finally {
+                mGeneratingHeadsUpContent = previous;
+            }
+        }
+
+        private RemoteViews createHeadsUpContentViewInternal(boolean increasedHeight) {
             if (useExistingRemoteView(mN.headsUpContentView)) {
                 return fullyCustomViewRequiresDecoration(false /* fromStyle */)
                         ? minimallyDecoratedHeadsUpContentView(mN.headsUpContentView)
@@ -7131,6 +7198,7 @@ public class Notification implements Parcelable
 
         private RemoteViews generateActionButton(Action action, boolean emphasizedMode,
                 StandardTemplateParams p) {
+            final boolean nightMode = !p.mSmartisanTemplate && mInNightMode;
             final boolean tombstone = (action.actionIntent == null);
             final RemoteViews button = new BuilderRemoteViews(mContext.getApplicationInfo(),
                     getActionButtonLayoutResource(emphasizedMode, tombstone));
@@ -7148,7 +7216,7 @@ public class Notification implements Parcelable
                 if (tombstone) {
                     buttonFillColor = setAlphaComponentByFloatDimen(mContext,
                             ContrastColorUtil.resolveSecondaryColor(
-                                    mContext, getColors(p).getBackgroundColor(), mInNightMode),
+                                    mContext, getColors(p).getBackgroundColor(), nightMode),
                             R.dimen.notification_action_disabled_container_alpha);
                 }
                 if (Flags.cleanUpSpansAndNewLines()) {
@@ -7191,11 +7259,11 @@ public class Notification implements Parcelable
                     button.setTextViewText(R.id.action0, label);
                 }
                 int textColor = ContrastColorUtil.resolvePrimaryColor(mContext,
-                        buttonFillColor, mInNightMode);
+                        buttonFillColor, nightMode);
                 if (tombstone) {
                     textColor = setAlphaComponentByFloatDimen(mContext,
                             ContrastColorUtil.resolveSecondaryColor(
-                                    mContext, getColors(p).getBackgroundColor(), mInNightMode),
+                                    mContext, getColors(p).getBackgroundColor(), nightMode),
                             R.dimen.notification_action_disabled_content_alpha);
                 }
                 button.setTextColor(R.id.action0, textColor);
@@ -7827,7 +7895,7 @@ public class Notification implements Parcelable
         }
 
         private @ColorInt int getBackgroundColor(StandardTemplateParams p) {
-            return getColors(p).getBackgroundColor();
+            return p.mSmartisanTemplate ? Color.WHITE : getColors(p).getBackgroundColor();
         }
 
         private boolean textColorsNeedInversion() {
@@ -8696,6 +8764,9 @@ public class Notification implements Parcelable
                                 mBuilder.processLegacyText(mSummaryText), p));
                 mBuilder.setTextViewColorSecondary(contentView, R.id.text, p);
                 contentView.setViewVisibility(R.id.text, View.VISIBLE);
+                if (p.mSmartisanTemplate) {
+                    contentView.setViewVisibility(R.id.line3, View.VISIBLE);
+                }
             }
 
             if (mBigLargeIconSet) {
@@ -10345,8 +10416,10 @@ public class Notification implements Parcelable
             }
 
             int i=0;
-            int topPadding = mBuilder.mContext.getResources().getDimensionPixelSize(
-                    R.dimen.notification_inbox_item_top_padding);
+            float density = mBuilder.mContext.getResources().getDisplayMetrics().density;
+            int topPadding = p.mSmartisanTemplate ? Math.round(5f * density)
+                    : mBuilder.mContext.getResources().getDimensionPixelSize(
+                            R.dimen.notification_inbox_item_top_padding);
             boolean first = true;
             int onlyViewId = 0;
             int maxRows = rowIds.length;
@@ -10396,8 +10469,9 @@ public class Notification implements Parcelable
             }
             if (onlyViewId != 0) {
                 // We only have 1 entry, lets make it look like the normal Text of a Bigtext
-                topPadding = mBuilder.mContext.getResources().getDimensionPixelSize(
-                        R.dimen.notification_text_margin_top);
+                topPadding = p.mSmartisanTemplate ? Math.round(0.5f * density)
+                        : mBuilder.mContext.getResources().getDimensionPixelSize(
+                                R.dimen.notification_text_margin_top);
                 contentView.setViewPadding(onlyViewId, 0, topPadding, 0, 0);
             }
 
@@ -14728,6 +14802,7 @@ public class Notification implements Parcelable
 
         int mViewType = VIEW_TYPE_UNSPECIFIED;
         boolean mHeaderless;
+        boolean mSmartisanTemplate;
         boolean mHideAppName;
         boolean mHideTitle;
         boolean mHideSubText;
@@ -14753,6 +14828,7 @@ public class Notification implements Parcelable
         final StandardTemplateParams reset() {
             mViewType = VIEW_TYPE_UNSPECIFIED;
             mHeaderless = false;
+            mSmartisanTemplate = false;
             mHideAppName = false;
             mHideTitle = false;
             mHideSubText = false;

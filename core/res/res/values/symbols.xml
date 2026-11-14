@@ -5920,4 +5920,8 @@
   <java-symbol type="drawable" name="smartisan_ic_collapse_notification" />
   <java-symbol type="integer" name="status_bar_notification_info_maxnum" />
   <java-symbol type="string" name="status_bar_notification_info_overflow" />
+  <java-symbol type="layout" name="smartisan_notification_template_material_big_base" />
+  <java-symbol type="layout" name="smartisan_notification_template_material_big_text" />
+  <java-symbol type="layout" name="smartisan_notification_template_material_inbox" />
+  <java-symbol type="layout" name="smartisan_notification_template_material_big_picture" />
 </resources>

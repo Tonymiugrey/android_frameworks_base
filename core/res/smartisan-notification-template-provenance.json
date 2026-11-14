@@ -4,10 +4,11 @@
   "source_classes": [
     "android.app.Notification$Builder",
     "android.app.NotificationSmtEx$BuilderSmtEx",
-    "android.app.NotificationSmtBase"
+    "android.app.NotificationSmtBase",
+    "android.app.Notification$BigTextStyle"
   ],
   "dex_evidence": "sources/references/analysis/darwin-8.5.3/notification-content-20261114/independent/",
-  "scope": "Unstyled ordinary collapsed notifications via Builder.createContentView. Expanded, styled, public and custom templates remain on the migration checklist.",
+  "scope": "Ordinary and BigText/Inbox/BigPicture collapsed and expanded templates. Messaging, media, call, public and custom templates remain pending.",
   "official_values": {
     "header_height_dp": 60,
     "primary_icon_dp": 36,
@@ -26,17 +27,32 @@
       10
     ],
     "title_only_header_padding_top_dp": 10.4,
-    "bitmap_corner_radius_pixels": 9
+    "bitmap_corner_radius_pixels": 9,
+    "expanded_max_height_dp": 373,
+    "expanded_min_content_height_dp": 39,
+    "inbox_row_top_padding_dp": 5,
+    "inbox_single_row_top_padding_dp": 0.5,
+    "big_picture_vertical_margins_dp": [
+      13,
+      16
+    ],
+    "indeterminate_animation_frames": 8,
+    "indeterminate_frame_duration_ms": 50
   },
   "adaptations": [
-    "Separate prefixed layouts and NORMAL/no-Style dispatch preserve A15 heads-up inflation.",
     "RelativeLayout positions replace the old custom header measurement. Weighted title yields width to time. Bare chevron keeps the original 22dp vector size.",
     "A15 expand-button child contracts and an invisible alternate expand target are retained. Native header tolerates an absent NotificationTopLineView.",
     "Direct Chronometer supports deterministic reapply, stop/start and fixed light text colors.",
     "A15 user profile badge binding and span contrast handling are retained. Profile badge occupies the header trailing bottom area.",
-    "Original determinate progress NinePatches are retained. Indeterminate animation currently uses the A15 horizontal ProgressBar implementation.",
     "CachingIconView stores icon color metadata separately from tinting. Source Notification Icon objects are not mutated.",
-    "Native-tagged contracted content measures available height instead of the A15 small-height cap."
+    "Native-tagged contracted content measures available height instead of the A15 small-height cap.",
+    "Five layout dispatches cover normal and expanded views, with per-parameter native light palette and reset behavior.",
+    "Builder outer heads-up generation context is saved/restored to protect BigText styles that internally reuse EXPANDED.",
+    "Modern notification summary/subtext remains readable in the second body line for BigText/Inbox. Their progress can coexist with this metadata.",
+    "Modern reply history, smart reply, pending intents, remote inputs and snooze/bubble controls retain A15 hosts after the body column. A15 60dp action strip remains pending original 48dp appearance migration.",
+    "BigPicture uses the current asynchronous image widget and original weighted center-crop geometry. Its summary restores the parent line visibility.",
+    "Native expanded base measurement limit is original 373dp with existing A15 accessibility font scaling. Smart reply and emphasized-action extras retain A15 allocation; HUN height remains on the platform path.",
+    "The body column keeps original LinearLayout minimum-height/padding semantics. RemeasuringLinearLayout is used for the outer action/reply column only."
   ],
   "opensos_reference": "sources/references/OpenSmartisanOS/android_frameworks_base/core/res/res/layout/smartisan_notification_template_header.xml and smartisan_notification_expand_button.xml",
   "differences_from_opensos": [
@@ -45,5 +61,7 @@
     "Bitmap corner rounding is nine physical pixels.",
     "Header and body measurements follow the original wrap-content contract, without a blanket 106dp collapsed minimum."
   ],
-  "runtime_validation": "Requires matched framework/SystemUI on device. Existing phone framework does not execute these new Builder methods."
+  "runtime_validation": "Requires matched framework/SystemUI on device. Existing phone framework does not execute these new Builder methods.",
+  "indeterminate_animation": "Original eight repeat-tiled bitmap frames, total 400ms loop; native indeterminate tint explicitly cleared.",
+  "tests": "SmartisanNotificationTemplateTest covers four expanded inflations/actions/summary, collapsed reapply and BigText heads-up isolation. Compiled for paired-framework execution; device runtime pending."
 }

@@ -4,6 +4,8 @@
     android:layout_width="match_parent"
     android:layout_height="match_parent"
     android:progressDrawable="@drawable/smartisan_notification_progress"
+    android:indeterminateDrawable="@drawable/smartisan_notification_indeterminate"
+    android:indeterminateTint="@null"
     android:progressTint="@null"
     android:secondaryProgressTint="@null"
     android:progressBackgroundTint="@null"

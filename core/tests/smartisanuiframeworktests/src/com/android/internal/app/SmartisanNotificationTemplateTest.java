@@ -1,0 +1,135 @@
+/* Copyright (C) 2026 Smartisan OS Modern. Licensed under the Apache License, Version 2.0. */
+package com.android.internal.app;
+
+import static org.junit.Assert.assertEquals;
+import static org.junit.Assert.assertNotNull;
+import static org.junit.Assert.assertTrue;
+
+import android.app.Notification;
+import android.content.Context;
+import android.graphics.Bitmap;
+import android.view.View;
+import android.widget.ProgressBar;
+import android.widget.RemoteViews;
+import android.widget.TextView;
+
+import androidx.test.annotation.UiThreadTest;
+import androidx.test.ext.junit.runners.AndroidJUnit4;
+import androidx.test.filters.SmallTest;
+
+import com.android.internal.R;
+
+import org.junit.Test;
+import org.junit.runner.RunWith;
+
+/** Requires the paired framework implementation and framework resources. */
+@SmallTest
+@RunWith(AndroidJUnit4.class)
+public class SmartisanNotificationTemplateTest {
+    private Context context(boolean enabled) {
+        return SmartisanTestContexts.withFlag(R.bool.config_smartisanNotificationTemplatesEnabled,
+                enabled, android.R.style.Theme_DeviceDefault_Light);
+    }
+
+    private Notification.Builder builder(Context context) {
+        return new Notification.Builder(context, "template-test")
+                .setSmallIcon(android.R.drawable.ic_dialog_info)
+                .setContentTitle("通知标题")
+                .setContentText("通知正文")
+                .setShowWhen(true)
+                .setWhen(1700000000000L)
+                .addAction(new Notification.Action.Builder(null, "打开", null).build());
+    }
+
+    private View inflate(RemoteViews views, Context context) {
+        assertNotNull(views);
+        View result = views.apply(context, null);
+        int width = Math.round(360 * context.getResources().getDisplayMetrics().density);
+        int height = Math.round(373 * context.getResources().getDisplayMetrics().density);
+        result.measure(View.MeasureSpec.makeMeasureSpec(width, View.MeasureSpec.EXACTLY),
+                View.MeasureSpec.makeMeasureSpec(height, View.MeasureSpec.AT_MOST));
+        result.layout(0, 0, result.getMeasuredWidth(), result.getMeasuredHeight());
+        assertTrue(result.getMeasuredHeight() > 0);
+        return result;
+    }
+
+    @Test
+    @UiThreadTest
+    public void expandedTemplatesInflateWithTheirContentAndActions() {
+        Context context = context(true);
+        Notification.Builder builder = builder(context);
+        View basic = inflate(builder.createBigContentView(), context);
+        assertEquals("big", basic.getTag());
+        assertEquals(View.VISIBLE, basic.findViewById(R.id.actions).getVisibility());
+
+        Notification.BigTextStyle textStyle = new Notification.BigTextStyle()
+                .bigText("展开后的完整长文本");
+        builder.setStyle(textStyle);
+        View bigText = inflate(builder.createBigContentView(), context);
+        assertEquals("bigText", bigText.getTag());
+        assertEquals("展开后的完整长文本",
+                ((TextView) bigText.findViewById(R.id.big_text)).getText().toString());
+
+        float density = context.getResources().getDisplayMetrics().density;
+        assertTrue(bigText.findViewById(R.id.notification_main_column).getMeasuredHeight()
+                >= Math.round(39 * density));
+        textStyle.setSummaryText("展开附加说明");
+        View withSummary = inflate(builder.createBigContentView(), context);
+        assertEquals("展开附加说明",
+                ((TextView) withSummary.findViewById(R.id.text2)).getText().toString());
+
+        builder.setStyle(new Notification.InboxStyle().addLine("第一条").addLine("第二条"));
+        View inbox = inflate(builder.createBigContentView(), context);
+        assertEquals("inbox", inbox.getTag());
+        TextView inboxLine = inbox.findViewById(R.id.inbox_text1);
+        assertEquals("第二条", inboxLine.getText().toString());
+        assertEquals(0xff9a9a9a, inboxLine.getCurrentTextColor());
+
+        Bitmap picture = Bitmap.createBitmap(400, 240, Bitmap.Config.ARGB_8888);
+        builder.setContentText(null).setStyle(new Notification.BigPictureStyle()
+                .bigPicture(picture).setSummaryText("图片摘要"));
+        View bigPicture = inflate(builder.createBigContentView(), context);
+        assertEquals("bigPicture", bigPicture.getTag());
+        assertEquals(View.VISIBLE, bigPicture.findViewById(R.id.line3).getVisibility());
+        assertEquals("图片摘要",
+                ((TextView) bigPicture.findViewById(R.id.text)).getText().toString());
+        assertTrue(bigPicture.findViewById(R.id.big_picture).getHeight() > 0);
+    }
+
+    @Test
+    @UiThreadTest
+    public void reapplyClearsSubtextAndProgressAndKeepsTextReadable() {
+        Context context = context(true);
+        Notification.Builder builder = builder(context).setSubText("附加说明");
+        View view = inflate(builder.createContentView(), context);
+        assertEquals(View.VISIBLE, view.findViewById(R.id.text2).getVisibility());
+        builder.setSubText(null).setProgress(100, 40, false);
+        builder.createContentView().reapply(context, view);
+        assertEquals(View.GONE, view.findViewById(R.id.text2).getVisibility());
+        ProgressBar progress = view.findViewById(R.id.progress);
+        assertEquals(40, progress.getProgress());
+        builder.setProgress(0, 0, false).setContentText(null).setShowWhen(false);
+        builder.createContentView().reapply(context, view);
+        assertEquals(View.GONE, progress.getVisibility());
+        assertEquals(View.GONE, view.findViewById(R.id.line3).getVisibility());
+        assertEquals(View.GONE, view.findViewById(R.id.time).getVisibility());
+        assertEquals(0x99000000, ((TextView) view.findViewById(R.id.title)).getCurrentTextColor());
+    }
+
+    @Test
+    @UiThreadTest
+    public void increasedBigTextHeadsUpKeepsPlatformLayoutAndRestoresBuilderContext() {
+        Context enabled = context(true);
+        Context disabled = context(false);
+        Notification.Builder nativeBuilder = builder(enabled)
+                .setStyle(new Notification.BigTextStyle().bigText("长文本横幅"));
+        Notification.Builder platformBuilder = builder(disabled)
+                .setStyle(new Notification.BigTextStyle().bigText("长文本横幅"));
+        RemoteViews headsUp = nativeBuilder.createHeadsUpContentView(true);
+        assertEquals(platformBuilder.createHeadsUpContentView(true).getLayoutId(),
+                headsUp.getLayoutId());
+        assertTrue(headsUp.getLayoutId() != R.layout.smartisan_notification_template_material_big_text);
+        assertEquals(R.layout.smartisan_notification_template_material_big_text,
+                nativeBuilder.createBigContentView().getLayoutId());
+    }
+}
