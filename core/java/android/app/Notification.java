@@ -821,7 +821,8 @@ public class Notification implements Parcelable
                 || layoutId == R.layout.smartisan_notification_template_material_inbox
                 || layoutId == R.layout.smartisan_notification_template_material_big_picture
                 || layoutId == R.layout.smartisan_notification_template_material_media
-                || layoutId == R.layout.smartisan_notification_template_material_big_media) {
+                || layoutId == R.layout.smartisan_notification_template_material_big_media
+                || layoutId == R.layout.smartisan_notification_template_material_messaging) {
             return true;
         }
         if (Flags.notificationsRedesignTemplates()) {
@@ -6036,6 +6037,9 @@ public class Notification implements Parcelable
                             R.bool.config_smartisanNotificationTemplatesEnabled)) {
                 return 0;
             }
+            if (resId == R.layout.smartisan_notification_template_material_messaging) {
+                return resId;
+            }
             if (resId == getCollapsedBaseLayoutResource()) {
                 return R.layout.smartisan_notification_template_material_base;
             }
@@ -9730,6 +9734,17 @@ public class Notification implements Parcelable
          */
         @NonNull
         private RemoteViews makeMessagingView(int viewType) {
+            if (getClass() == MessagingStyle.class
+                    && mConversationType == CONVERSATION_TYPE_LEGACY
+                    && viewType != StandardTemplateParams.VIEW_TYPE_HEADS_UP
+                    && !mBuilder.mGeneratingHeadsUpContent
+                    && mBuilder.mContext.getResources().getBoolean(
+                            R.bool.config_smartisanNotificationTemplatesEnabled)
+                    && mHistoricMessages.isEmpty()
+                    && mMessages.stream().noneMatch(message -> message.getDataUri() != null
+                            || message.getDataMimeType() != null)) {
+                return makeSmartisanTextMessagingView(viewType);
+            }
             boolean isCollapsed = viewType != StandardTemplateParams.VIEW_TYPE_EXPANDED;
             boolean hideRightIcons = viewType != StandardTemplateParams.VIEW_TYPE_NORMAL;
             boolean isConversationLayout = mConversationType != CONVERSATION_TYPE_LEGACY;
@@ -9818,6 +9833,38 @@ public class Notification implements Parcelable
             contentView.setBundle(R.id.status_bar_latest_event_content, "setData",
                     mBuilder.mN.extras);
             return contentView;
+        }
+
+        private RemoteViews makeSmartisanTextMessagingView(int viewType) {
+            StandardTemplateParams p = mBuilder.mParams.reset()
+                    .viewType(viewType)
+                    .hideProgress(true)
+                    .title(!TextUtils.isEmpty(super.mBigContentTitle)
+                            ? super.mBigContentTitle : mConversationTitle)
+                    .text(null);
+            RemoteViews views = mBuilder.applyStandardTemplateWithActions(
+                    R.layout.smartisan_notification_template_material_messaging, p, null);
+            int[] rows = {R.id.inbox_text0, R.id.inbox_text1, R.id.inbox_text2,
+                    R.id.inbox_text3, R.id.inbox_text4, R.id.inbox_text5, R.id.inbox_text6};
+            int first = Math.max(0, mMessages.size() - rows.length);
+            BidiFormatter bidi = BidiFormatter.getInstance();
+            for (int index = 0; index < rows.length; index++) {
+                CharSequence line = null;
+                if (first + index < mMessages.size()) {
+                    Message message = mMessages.get(first + index);
+                    Person sender = message.getSenderPerson();
+                    CharSequence name = sender == null || TextUtils.isEmpty(sender.getName())
+                            ? mUser.getName() : sender.getName();
+                    line = new SpannableStringBuilder()
+                            .append(bidi.unicodeWrap(name == null ? "" : name),
+                                    new ForegroundColorSpan(Color.BLACK), 0)
+                            .append("  ")
+                            .append(bidi.unicodeWrap(message.getText() == null
+                                    ? "" : message.getText()));
+                }
+                mBuilder.bindSmartisanNotificationText(views, rows[index], line, 0x66000000);
+            }
+            return views;
         }
 
         private CharSequence getKey(Person person) {

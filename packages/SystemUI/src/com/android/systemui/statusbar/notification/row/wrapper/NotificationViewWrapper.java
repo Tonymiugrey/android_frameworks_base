@@ -67,6 +67,10 @@ public abstract class NotificationViewWrapper implements TransformableView {
             } else if ("media".equals(v.getTag()) || "bigMediaNarrow".equals(v.getTag())) {
                 return new NotificationMediaTemplateViewWrapper(ctx, v, row);
             } else if ("messaging".equals(v.getTag())) {
+                if (v.getTag(com.android.internal.R.id.smartisan_notification_template) != null
+                        && !(v instanceof com.android.internal.widget.MessagingLayout)) {
+                    return new NotificationTemplateViewWrapper(ctx, v, row);
+                }
                 return new NotificationMessagingTemplateViewWrapper(ctx, v, row);
             } else if ("conversation".equals(v.getTag())) {
                 return new NotificationConversationTemplateViewWrapper(ctx, v, row);

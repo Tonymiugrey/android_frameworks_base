@@ -295,8 +295,8 @@ public class SmartisanNotificationTemplateTest {
         String groupText = ((TextView) group.findViewById(R.id.text)).getText().toString();
         assertTrue(groupText.contains("联系人"));
         assertTrue(groupText.contains("收到的内容"));
-        assertTrue(inflate(nativeBuilder.createBigContentView(), context)
-                instanceof com.android.internal.widget.MessagingLayout);
+        assertEquals(R.layout.smartisan_notification_template_material_messaging,
+                nativeBuilder.createBigContentView().getLayoutId());
         assertTrue(inflate(nativeBuilder.createHeadsUpContentView(), context)
                 instanceof com.android.internal.widget.MessagingLayout);
         Notification.Builder disabled = new Notification.Builder(context(false), "message-test")
@@ -307,6 +307,44 @@ public class SmartisanNotificationTemplateTest {
         nativeBuilder.setStyle(new Notification.MessagingStyle(user));
         View empty = inflate(nativeBuilder.createContentView(), context);
         assertEquals(View.GONE, empty.findViewById(R.id.title).getVisibility());
+    }
+
+
+    @Test
+    @UiThreadTest
+    public void expandedTextMessagesUseSevenBoundedRowsAndReapplyClearsOldContent() {
+        Context context = context(true);
+        android.app.Person user = new android.app.Person.Builder().setName("我").build();
+        android.app.Person sender = new android.app.Person.Builder().setName("联系人").build();
+        Notification.MessagingStyle style = new Notification.MessagingStyle(user);
+        for (int index = 0; index < 8; index++) {
+            style.addMessage("消息" + index + " 长内容用于检查换行和最大高度", index, sender);
+        }
+        Notification.Builder builder = new Notification.Builder(context, "message-expanded")
+                .setSmallIcon(android.R.drawable.ic_dialog_info).setStyle(style);
+        View expanded = inflate(builder.createBigContentView(), context);
+        assertEquals("messaging", expanded.getTag());
+        assertTrue(!(expanded instanceof com.android.internal.widget.MessagingLayout));
+        assertTrue(((TextView) expanded.findViewById(R.id.inbox_text0)).getText()
+                .toString().contains("消息1"));
+        assertTrue(((TextView) expanded.findViewById(R.id.inbox_text6)).getText()
+                .toString().contains("消息7"));
+        assertTrue(expanded.findViewById(R.id.notification_messaging).getMeasuredHeight()
+                <= Math.round(165f * context.getResources().getDisplayMetrics().density));
+        builder.setStyle(new Notification.MessagingStyle(user).addMessage("新消息", 9, sender));
+        builder.createBigContentView().reapply(context, expanded);
+        assertEquals(View.GONE, expanded.findViewById(R.id.inbox_text6).getVisibility());
+        assertEquals("", ((TextView) expanded.findViewById(R.id.inbox_text6)).getText().toString());
+        Notification.MessagingStyle imageStyle = new Notification.MessagingStyle(user)
+                .addMessage(new Notification.MessagingStyle.Message("图片", 10, sender)
+                        .setData("image/png", android.net.Uri.parse("content://test/image")));
+        builder.setStyle(imageStyle);
+        assertTrue(builder.createBigContentView().getLayoutId()
+                != R.layout.smartisan_notification_template_material_messaging);
+        builder.setStyle(new Notification.MessagingStyle(user).addMessage("会话", 11, sender)
+                .setConversationType(Notification.MessagingStyle.CONVERSATION_TYPE_NORMAL));
+        assertTrue(builder.createBigContentView().getLayoutId()
+                != R.layout.smartisan_notification_template_material_messaging);
     }
 
 }

@@ -10,7 +10,7 @@
     "android.app.Notification$MediaStyle"
   ],
   "dex_evidence": "sources/references/analysis/darwin-8.5.3/notification-content-20261114/independent/",
-  "scope": "Ordinary, BigText/Inbox/BigPicture, MediaStyle and normal compact MessagingStyle templates. Expanded messaging, call, public and custom templates remain pending.",
+  "scope": "Ordinary, BigText/Inbox/BigPicture, MediaStyle, compact MessagingStyle and expanded legacy plain-text messaging. Image/history and modern conversation visuals, call, public and custom templates remain pending.",
   "official_values": {
     "header_height_dp": 60,
     "primary_icon_dp": 36,
@@ -65,7 +65,7 @@
   ],
   "runtime_validation": "Requires matched framework/SystemUI on device. Existing phone framework does not execute these new Builder methods.",
   "indeterminate_animation": "Original eight repeat-tiled bitmap frames, total 400ms loop; native indeterminate tint explicitly cleared.",
-  "tests": "Six SmartisanNotificationTemplateTest methods, including normal compact MessagingStyle and retained expanded/heads-up root contracts. Device execution requires paired framework.",
+  "tests": "Seven SmartisanNotificationTemplateTest methods, including bounded message rows and reapply. Paired framework required for execution.",
   "action_list_evidence": "sources/references/analysis/darwin-8.5.3/notification-content-20261114/original-action-list/action-list.dexdump.txt and original Builder.generateActionButton non-emphasized tint branch",
   "action_geometry": {
     "height_dp": 48,
@@ -91,9 +91,31 @@
     "compact_time_and_subtext": "Preserved independently of compact action count, matching original reset params"
   },
   "messaging_compact": {
-    "scope": "Normal compact only; expanded/increased-height and conversation layouts pending",
+    "scope": "Normal compact; legacy text expanded/increased-height covered by messaging_expanded_text. Image/history and modern conversation presentation pending.",
     "source": "original-messaging-style/messaging-style.dexdump.txt makeContentView 0035,0065",
     "selection": "Latest incoming message, conversation title or sender; group body prefixes sender in black with two spaces",
     "compatibility": "Missing sender uses current user name, empty message list remains valid; heads-up stays platform"
+  },
+  "messaging_expanded_text": {
+    "scope": "Legacy conversation type with text-only current messages and no historic messages, expanded and increased-height",
+    "rows": 7,
+    "message_area_max_dp": 165,
+    "spacing_dp": 6,
+    "text_size_sp": 14,
+    "line_height_sp": 20,
+    "body_color": "#66000000",
+    "sender_color": "#ff000000",
+    "sources": [
+      "Original smartisan_notification_template_material_messaging.xml",
+      "Widget.Material.Notification.MessagingText -> Notification.Text ->14sp,20sp,#66000000",
+      "OpenSOS makeLegacyMessagingView direct row binding"
+    ],
+    "adaptations": [
+      "MessagingLinearLayout subclass enforces original XML max height",
+      "Native plain root uses normal template wrapper to avoid MessagingLayout cast",
+      "Existing modern reply/actions preserved",
+      "Images, historic messages, modern conversations and heads-up keep working platform data hosts pending native visual alignment",
+      "Existing MessagingTextMessage supplies MessagingChild layout/draw contract with original text styling"
+    ]
   }
 }
