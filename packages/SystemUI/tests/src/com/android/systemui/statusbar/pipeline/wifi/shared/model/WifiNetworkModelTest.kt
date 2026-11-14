@@ -17,6 +17,7 @@
 package com.android.systemui.statusbar.pipeline.wifi.shared.model
 
 import android.net.wifi.WifiManager.UNKNOWN_SSID
+import android.net.wifi.WifiInfo
 import android.telephony.SubscriptionManager.INVALID_SUBSCRIPTION_ID
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import androidx.test.filters.SmallTest
@@ -32,6 +33,21 @@ import org.junit.runner.RunWith
 @SmallTest
 @RunWith(AndroidJUnit4::class)
 class WifiNetworkModelTest : SysuiTestCase() {
+    @Test
+    fun active_legacyInput_hasUnavailableRssi() {
+        val result = WifiNetworkModel.Active.of(level = 2) as WifiNetworkModel.Active
+        assertThat(result.rssi).isEqualTo(WifiInfo.INVALID_RSSI)
+    }
+
+    @Test
+    fun active_rssiChangesWithinSameLevel_producesDistinctSnapshot() {
+        val first = WifiNetworkModel.Active.of(level = 2, rssi = -75)
+        val second = WifiNetworkModel.Active.of(level = 2, rssi = -71)
+        assertThat((first as WifiNetworkModel.Active).rssi).isEqualTo(-75)
+        assertThat((second as WifiNetworkModel.Active).rssi).isEqualTo(-71)
+        assertThat(first).isNotEqualTo(second)
+    }
+
     @Test
     fun active_levelsInValidRange_createsActive() {
         (MIN_VALID_LEVEL..MAX_VALID_LEVEL).forEach { level ->

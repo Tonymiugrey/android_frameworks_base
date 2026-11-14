@@ -394,6 +394,7 @@ constructor(
             level = this.level,
             ssid = this.title,
             hotspotDeviceType = hotspotDeviceType,
+            rssi = this.rssi,
         )
     }
 
