@@ -28,6 +28,7 @@ import com.android.compose.animation.scene.SceneKey
 import com.android.keyguard.logging.ScrimLogger
 import com.android.systemui.battery.BatteryMeterView
 import com.android.systemui.battery.BatteryMeterViewController
+import com.android.systemui.battery.SmartisanBatteryStateController
 import com.android.systemui.biometrics.AuthRippleView
 import com.android.systemui.dagger.SysUISingleton
 import com.android.systemui.dagger.qualifiers.Main
@@ -253,6 +254,7 @@ abstract class ShadeViewProviderModule {
             contentResolver: ContentResolver,
             featureFlags: FeatureFlags,
             batteryController: BatteryController,
+            smartisanBatteryStateController: SmartisanBatteryStateController,
         ): BatteryMeterViewController {
             return BatteryMeterViewController(
                 batteryMeterView,
@@ -264,6 +266,7 @@ abstract class ShadeViewProviderModule {
                 contentResolver,
                 featureFlags,
                 batteryController,
+                smartisanBatteryStateController,
             )
         }
 

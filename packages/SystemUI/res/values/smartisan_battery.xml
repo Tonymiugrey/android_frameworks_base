@@ -1,0 +1,14 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <dimen name="smartisan_original_status_bar_battery_icon_width">19.0dp</dimen>
+    <dimen name="smartisan_original_status_bar_battery_icon_height">15.0dp</dimen>
+    <dimen name="smartisan_original_status_bar_icon_size">22.0dp</dimen>
+    <integer name="smartisan_original_config_battery_charge_drawable_frame_duration">400</integer>
+    <item type="id" name="smartisan_original_frame" />
+    <item type="id" name="smartisan_original_content" />
+    <item type="id" name="smartisan_original_stat_sys_battery_charge_anim" />
+    <item type="id" name="smartisan_original_battery_graphic" />
+    <item type="id" name="smartisan_original_battery_numeric" />
+    <item type="id" name="smartisan_original_battery_charge_level" />
+    <item type="id" name="smartisan_original_battery_charge_background" />
+</resources>

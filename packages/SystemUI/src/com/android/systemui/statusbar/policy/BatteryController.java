@@ -74,6 +74,11 @@ public interface BatteryController extends DemoMode,
      */
     boolean isPluggedIn();
 
+    /** True when the battery service reports a fully charged battery. */
+    default boolean isCharged() {
+        return false;
+    }
+
     /**
      * Returns {@code true} if the device is currently plugged in via wireless charger.
      */

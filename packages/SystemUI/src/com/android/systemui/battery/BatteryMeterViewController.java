@@ -57,6 +57,7 @@ public class BatteryMeterViewController extends ViewController<BatteryMeterView>
     private final ContentResolver mContentResolver;
     private final FeatureFlags mFeatureFlags;
     private final BatteryController mBatteryController;
+    private final SmartisanBatteryStateController mSmartisanBatteryStateController;
 
     private final String mSlotBattery;
     private final SettingObserver mSettingObserver;
@@ -149,7 +150,8 @@ public class BatteryMeterViewController extends ViewController<BatteryMeterView>
             @Main Handler mainHandler,
             ContentResolver contentResolver,
             FeatureFlags featureFlags,
-            BatteryController batteryController) {
+            BatteryController batteryController,
+            SmartisanBatteryStateController smartisanBatteryStateController) {
         super(view);
         mLocation = location;
         mUserTracker = userTracker;
@@ -159,17 +161,29 @@ public class BatteryMeterViewController extends ViewController<BatteryMeterView>
         mContentResolver = contentResolver;
         mFeatureFlags = featureFlags;
         mBatteryController = batteryController;
+        mSmartisanBatteryStateController = smartisanBatteryStateController;
 
-        mView.setBatteryEstimateFetcher(mBatteryController::getEstimatedTimeRemainingString);
+        if (!usesSmartisanBattery()) {
+            mView.setBatteryEstimateFetcher(mBatteryController::getEstimatedTimeRemainingString);
+        }
 
         mSlotBattery = getResources().getString(com.android.internal.R.string.status_bar_battery);
         mSettingObserver = new SettingObserver(mMainHandler);
+    }
+
+    private boolean usesSmartisanBattery() {
+        return mView instanceof SmartisanBatteryView
+                && ((SmartisanBatteryView) mView).isSmartisanStyle();
     }
 
     @Override
     protected void onViewAttached() {
         mConfigurationController.addCallback(mConfigurationListener);
         subscribeForTunerUpdates();
+        if (usesSmartisanBattery()) {
+            mSmartisanBatteryStateController.addListener((SmartisanBatteryView) mView);
+            return;
+        }
         mBatteryController.addCallback(mBatteryStateChangeCallback);
 
         registerShowBatteryPercentObserver(mUserTracker.getUserId());
@@ -183,6 +197,10 @@ public class BatteryMeterViewController extends ViewController<BatteryMeterView>
     protected void onViewDetached() {
         mConfigurationController.removeCallback(mConfigurationListener);
         unsubscribeFromTunerUpdates();
+        if (usesSmartisanBattery()) {
+            mSmartisanBatteryStateController.removeListener((SmartisanBatteryView) mView);
+            return;
+        }
         mBatteryController.removeCallback(mBatteryStateChangeCallback);
 
         mUserTracker.removeCallback(mUserChangedCallback);
@@ -266,6 +284,7 @@ public class BatteryMeterViewController extends ViewController<BatteryMeterView>
         private final ContentResolver mContentResolver;
         private final FeatureFlags mFeatureFlags;
         private final BatteryController mBatteryController;
+        private final SmartisanBatteryStateController mSmartisanBatteryStateController;
 
         @Inject
         public Factory(
@@ -275,7 +294,8 @@ public class BatteryMeterViewController extends ViewController<BatteryMeterView>
                 @Main Handler mainHandler,
                 ContentResolver contentResolver,
                 FeatureFlags featureFlags,
-                BatteryController batteryController
+                BatteryController batteryController,
+                SmartisanBatteryStateController smartisanBatteryStateController
         ) {
             mUserTracker = userTracker;
             mConfigurationController = configurationController;
@@ -284,6 +304,7 @@ public class BatteryMeterViewController extends ViewController<BatteryMeterView>
             mContentResolver = contentResolver;
             mFeatureFlags = featureFlags;
             mBatteryController = batteryController;
+            mSmartisanBatteryStateController = smartisanBatteryStateController;
         }
 
         /** */
@@ -297,7 +318,8 @@ public class BatteryMeterViewController extends ViewController<BatteryMeterView>
                     mMainHandler,
                     mContentResolver,
                     mFeatureFlags,
-                    mBatteryController
+                    mBatteryController,
+                    mSmartisanBatteryStateController
             );
         }
     }

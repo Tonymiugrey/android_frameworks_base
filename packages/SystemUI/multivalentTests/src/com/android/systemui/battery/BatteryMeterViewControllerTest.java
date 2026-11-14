@@ -142,7 +142,8 @@ public class BatteryMeterViewControllerTest extends SysuiTestCase {
                 mHandler,
                 mContentResolver,
                 mFakeFeatureFlags,
-                mBatteryController
+                mBatteryController,
+                null /* Smartisan state is unused by this legacy view fixture. */
         );
     }
 }

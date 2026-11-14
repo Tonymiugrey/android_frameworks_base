@@ -1,0 +1,6 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <dimen name="smartisan_original_status_bar_battery_icon_width">51.0px</dimen>
+    <dimen name="smartisan_original_status_bar_battery_icon_height">39.0px</dimen>
+    <dimen name="smartisan_original_status_bar_icon_size">39.0px</dimen>
+</resources>

@@ -1,0 +1,6 @@
+<?xml version="1.0" encoding="utf-8"?>
+<layer-list
+  xmlns:android="http://schemas.android.com/apk/res/android">
+    <item android:id="@id/smartisan_original_content" android:height="@dimen/smartisan_original_status_bar_battery_icon_height" android:width="@dimen/smartisan_original_status_bar_battery_icon_width" android:drawable="@drawable/smartisan_original_stat_sys_battery_charge_anim_3" />
+    <item android:id="@id/smartisan_original_frame" android:height="@dimen/smartisan_original_status_bar_battery_icon_height" android:width="@dimen/smartisan_original_status_bar_battery_icon_width" android:drawable="@drawable/smartisan_original_stat_sys_battery_frame" />
+</layer-list>

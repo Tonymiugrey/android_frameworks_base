@@ -69,6 +69,7 @@ import com.android.compose.windowsizeclass.LocalWindowSizeClass
 import com.android.settingslib.Utils
 import com.android.systemui.battery.BatteryMeterView
 import com.android.systemui.battery.BatteryMeterViewController
+import com.android.systemui.battery.SmartisanBatteryView
 import com.android.systemui.common.ui.compose.windowinsets.CutoutLocation
 import com.android.systemui.common.ui.compose.windowinsets.LocalDisplayCutout
 import com.android.systemui.common.ui.compose.windowinsets.LocalScreenCornerRadius
@@ -380,7 +381,7 @@ private fun BatteryIcon(
 ) {
     AndroidView(
         factory = { context ->
-            val batteryIcon = BatteryMeterView(context, null)
+            val batteryIcon = SmartisanBatteryView(context, null)
             batteryIcon.setPercentShowMode(BatteryMeterView.MODE_ON)
 
             val themedContext =

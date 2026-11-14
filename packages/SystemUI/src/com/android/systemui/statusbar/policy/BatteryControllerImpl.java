@@ -566,6 +566,14 @@ public class BatteryControllerImpl extends BroadcastReceiver implements BatteryC
     }
 
     @Override
+    public boolean isCharged() {
+        if (mDemoModeController.isInDemoMode()) {
+            return mPluggedIn && mLevel == 100;
+        }
+        return mCharged;
+    }
+
+    @Override
     public boolean isChargingSourceDock() {
         return mPluggedChargingSource == BatteryManager.BATTERY_PLUGGED_DOCK;
     }

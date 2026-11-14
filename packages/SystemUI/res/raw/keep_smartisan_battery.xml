@@ -1,0 +1,4 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Preserve the original battery family, including name-selected levels and color variants. -->
+<resources xmlns:tools="http://schemas.android.com/tools"
+    tools:keep="@drawable/smartisan_original_*battery*" />
