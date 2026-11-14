@@ -16,6 +16,9 @@
 
 package com.android.systemui.statusbar.pipeline.mobile.ui.view
 
+import android.content.res.Configuration
+import android.view.ViewGroup
+import kotlinx.coroutines.flow.MutableStateFlow
 import android.content.Context
 import android.util.AttributeSet
 import android.view.LayoutInflater
@@ -32,6 +35,32 @@ class ModernStatusBarMobileView(
     context: Context,
     attrs: AttributeSet?,
 ) : ModernStatusBarView(context, attrs) {
+
+    internal val smartisanColorIcon = MutableStateFlow(false)
+    internal val smartisanConfiguration = MutableStateFlow(0)
+
+    fun setColorIcon(enabled: Boolean) {
+        smartisanColorIcon.value = enabled
+    }
+
+    override fun onConfigurationChanged(newConfig: Configuration) {
+        super.onConfigurationChanged(newConfig)
+        val canvas = findViewById<ViewGroup>(R.id.smartisan_mobile_canvas) ?: return
+        val params = canvas.layoutParams as ViewGroup.MarginLayoutParams
+        params.height = resources.getDimensionPixelSize(R.dimen.smartisan_original_status_bar_icon_size)
+        params.leftMargin = resources.getDimensionPixelSize(R.dimen.smartisan_original_mobile_margin_left)
+        params.rightMargin = resources.getDimensionPixelSize(R.dimen.smartisan_original_mobile_margin_right)
+        canvas.layoutParams = params
+        val roam = requireViewById<ImageView>(R.id.smartisan_mobile_roam)
+        val roamParams = roam.layoutParams as ViewGroup.MarginLayoutParams
+        roamParams.leftMargin = resources.getDimensionPixelSize(R.dimen.smartisan_original_mobile_roam_margin_left)
+        roam.layoutParams = roamParams
+        for (id in intArrayOf(R.id.mobile_signal, R.id.mobile_type,
+            R.id.smartisan_mobile_activity, R.id.smartisan_mobile_roam)) {
+            requireViewById<ImageView>(id).setImageDrawable(null)
+        }
+        smartisanConfiguration.value++
+    }
 
     var subId: Int = -1
 
@@ -57,12 +86,16 @@ class ModernStatusBarMobileView(
             slot: String,
             viewModel: LocationBasedMobileViewModel,
         ): ModernStatusBarMobileView {
+            val smartisan = context.resources.getBoolean(R.bool.config_smartisanStatusBar) &&
+                viewModel.smartisanMobileState != null
+            val layout = if (smartisan) R.layout.smartisan_status_bar_mobile
+                else R.layout.status_bar_mobile_signal_group_new
             return (LayoutInflater.from(context)
-                    .inflate(R.layout.status_bar_mobile_signal_group_new, null)
+                    .inflate(layout, null)
                     as ModernStatusBarMobileView)
                 .also {
                     // Flag-specific configuration
-                    if (newStatusBarIcons()) {
+                    if (!smartisan && newStatusBarIcons()) {
                         // New icon (with no embedded whitespace) is slightly shorter
                         // (but actually taller)
                         val iconView = it.requireViewById<ImageView>(R.id.mobile_signal)

@@ -16,6 +16,8 @@
 
 package com.android.systemui.statusbar.pipeline.mobile.ui.viewmodel
 
+import com.android.systemui.statusbar.pipeline.mobile.ui.model.SmartisanMobileState
+
 import androidx.annotation.VisibleForTesting
 import com.android.systemui.coroutines.newTracingContext
 import com.android.systemui.dagger.SysUISingleton
@@ -37,6 +39,7 @@ import kotlinx.coroutines.cancel
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.flatMapLatest
+import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.flowOf
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.mapLatest
@@ -60,6 +63,7 @@ constructor(
     private val constants: ConnectivityConstants,
     private val flags: FeatureFlagsClassic,
     @Application private val scope: CoroutineScope,
+    private val smartisanStateFactory: SmartisanMobileStateFactory,
 ) {
     @VisibleForTesting
     val reuseCache = mutableMapOf<Int, Pair<MobileIconViewModel, CoroutineScope>>()
@@ -91,7 +95,15 @@ constructor(
     val firstMobileSubShowingNetworkTypeIcon: StateFlow<Boolean> =
         firstMobileSubViewModel
             .flatMapLatest { firstMobileSubViewModel ->
-                firstMobileSubViewModel?.networkTypeIcon?.map { it != null } ?: flowOf(false)
+                val native = firstMobileSubViewModel?.smartisanMobileState
+                if (native != null) {
+                    combine(native, firstMobileSubViewModel.networkTypeIcon) { state, platformType ->
+                        if (state.radio.platformSignal != null) platformType != null
+                        else state.rat != SmartisanMobileState.Rat.NONE
+                    }
+                } else {
+                    firstMobileSubViewModel?.networkTypeIcon?.map { it != null } ?: flowOf(false)
+                }
             }
             .stateIn(scope, SharingStarted.WhileSubscribed(), false)
 
@@ -117,14 +129,16 @@ constructor(
     private fun createViewModel(subId: Int): Pair<MobileIconViewModel, CoroutineScope> {
         // Create a child scope so we can cancel it
         val vmScope = scope.createChildScope(newTracingContext("MobileIconViewModel"))
+        val iconInteractor = interactor.getMobileConnectionInteractorForSubId(subId)
         val vm =
             MobileIconViewModel(
                 subId,
-                interactor.getMobileConnectionInteractorForSubId(subId),
+                iconInteractor,
                 airplaneModeInteractor,
                 constants,
                 flags,
                 vmScope,
+                smartisanStateFactory.create(subId, iconInteractor, vmScope),
             )
 
         return Pair(vm, vmScope)

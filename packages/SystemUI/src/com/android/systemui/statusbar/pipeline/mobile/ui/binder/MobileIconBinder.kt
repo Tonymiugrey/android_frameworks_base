@@ -64,6 +64,11 @@ object MobileIconBinder {
         @StatusBarIconView.VisibleState initialVisibilityState: Int = STATE_HIDDEN,
         logger: MobileViewLogger,
     ): ModernStatusBarViewBinding {
+        if (view is com.android.systemui.statusbar.pipeline.mobile.ui.view.ModernStatusBarMobileView &&
+            view.findViewById<View>(R.id.smartisan_mobile_canvas) != null &&
+            viewModel.smartisanMobileState != null) {
+            return SmartisanMobileViewBinder.bind(view, viewModel, initialVisibilityState, logger)
+        }
         val mobileGroupView = view.requireViewById<ViewGroup>(R.id.mobile_group)
         val activityContainer = view.requireViewById<View>(R.id.inout_container)
         val activityIn = view.requireViewById<ImageView>(R.id.mobile_in)

@@ -16,6 +16,8 @@
 
 package com.android.systemui.statusbar.pipeline.mobile.ui.viewmodel
 
+import com.android.systemui.statusbar.pipeline.mobile.ui.model.SmartisanMobileState
+
 import com.android.settingslib.AccessibilityContentDescriptions
 import com.android.systemui.Flags.statusBarStaticInoutIndicators
 import com.android.systemui.common.shared.model.ContentDescription
@@ -46,6 +48,9 @@ import kotlinx.coroutines.flow.stateIn
 
 /** Common interface for all of the location-based mobile icon view models. */
 interface MobileIconViewModelCommon {
+    val smartisanMobileState: StateFlow<SmartisanMobileState>?
+        get() = null
+
     val subscriptionId: Int
     /** True if this view should be visible at all. */
     val isVisible: StateFlow<Boolean>
@@ -82,6 +87,7 @@ class MobileIconViewModel(
     constants: ConnectivityConstants,
     flags: FeatureFlagsClassic,
     scope: CoroutineScope,
+    override val smartisanMobileState: StateFlow<SmartisanMobileState>? = null,
 ) : MobileIconViewModelCommon {
     private val cellProvider by lazy {
         CellularIconViewModel(

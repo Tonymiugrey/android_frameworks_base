@@ -33,5 +33,6 @@ val Kosmos.mobileIconsViewModel: MobileIconsViewModel by
             constants = mock(),
             flags = featureFlagsClassic,
             scope = applicationCoroutineScope,
+            smartisanStateFactory = mock(),
         )
     }

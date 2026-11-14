@@ -1,0 +1,47 @@
+<?xml version="1.0" encoding="utf-8"?>
+<com.android.systemui.statusbar.pipeline.mobile.ui.view.ModernStatusBarMobileView
+    xmlns:android="http://schemas.android.com/apk/res/android"
+    android:theme="@style/SmartisanMobileIconTheme"
+    android:layout_width="wrap_content"
+    android:layout_height="match_parent"
+    android:layoutDirection="ltr">
+    <com.android.keyguard.AlphaOptimizedLinearLayout
+        android:id="@+id/mobile_group"
+        android:layout_width="wrap_content"
+        android:layout_height="match_parent"
+        android:gravity="center_vertical">
+        <FrameLayout
+            android:id="@+id/smartisan_mobile_canvas"
+            android:layout_width="wrap_content"
+            android:layout_height="@dimen/smartisan_original_status_bar_icon_size"
+            android:layout_marginLeft="@dimen/smartisan_original_mobile_margin_left"
+            android:layout_marginRight="@dimen/smartisan_original_mobile_margin_right">
+            <FrameLayout
+                android:layout_gravity="left"
+                android:layout_width="wrap_content"
+                android:layout_height="match_parent">
+                <ImageView
+                    android:id="@+id/mobile_signal"
+                    android:layout_gravity="center"
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content" />
+                <ImageView
+                    android:id="@+id/mobile_type"
+                    android:layout_gravity="center"
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content" />
+                <ImageView
+                    android:id="@+id/smartisan_mobile_activity"
+                    android:layout_gravity="right|bottom"
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content" />
+            </FrameLayout>
+            <ImageView
+                android:id="@+id/smartisan_mobile_roam"
+                android:layout_width="wrap_content"
+                android:layout_height="match_parent"
+                android:layout_marginLeft="@dimen/smartisan_original_mobile_roam_margin_left"
+                android:visibility="gone" />
+        </FrameLayout>
+    </com.android.keyguard.AlphaOptimizedLinearLayout>
+</com.android.systemui.statusbar.pipeline.mobile.ui.view.ModernStatusBarMobileView>

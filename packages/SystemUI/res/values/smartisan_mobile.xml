@@ -1,0 +1,18 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- Retail R1/R2 framework-smartisanos-res carrier flags. -->
+    <bool name="config_smartisanMobileCt">false</bool>
+    <bool name="config_smartisanMobileCmcc">false</bool>
+    <bool name="config_smartisanMobileCu">false</bool>
+    <dimen name="smartisan_original_mobile_margin_left">6px</dimen>
+    <dimen name="smartisan_original_mobile_margin_right">7px</dimen>
+    <dimen name="smartisan_original_mobile_roam_margin_left">18.669983dp</dimen>
+    <attr name="smartisan_original_mobile_backgroundColor" format="color" />
+    <attr name="smartisan_original_mobile_fillColor" format="color" />
+    <attr name="smartisan_original_mobile_singleToneColor" format="color" />
+    <style name="SmartisanMobileIconTheme">
+        <item name="smartisan_original_mobile_backgroundColor">#4dffffff</item>
+        <item name="smartisan_original_mobile_fillColor">#ffffffff</item>
+        <item name="smartisan_original_mobile_singleToneColor">#ffffffff</item>
+    </style>
+</resources>

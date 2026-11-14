@@ -21,6 +21,7 @@ import android.testing.AndroidTestingRunner
 import android.testing.TestableLooper
 import android.testing.TestableLooper.RunWithLooper
 import android.testing.ViewUtils
+import android.view.ViewGroup
 import android.view.View
 import android.widget.FrameLayout
 import android.widget.ImageView
@@ -44,6 +45,9 @@ import com.android.systemui.statusbar.pipeline.shared.data.repository.FakeConnec
 import com.android.systemui.testKosmos
 import com.android.systemui.util.mockito.whenever
 import com.google.common.truth.Truth.assertThat
+import com.android.systemui.statusbar.pipeline.mobile.ui.model.SmartisanMobileRadio
+import com.android.systemui.statusbar.pipeline.mobile.ui.model.SmartisanMobileState
+import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.test.TestScope
 import kotlinx.coroutines.test.UnconfinedTestDispatcher
@@ -311,6 +315,78 @@ class ModernStatusBarMobileViewTest : SysuiTestCase() {
         assertThat(view.getNetTypeView().imageTintList).isEqualTo(contrast.colorState())
 
         ViewUtils.detachView(view)
+    }
+
+    private fun nativeView(states: MutableStateFlow<SmartisanMobileState>): ModernStatusBarMobileView {
+        context.orCreateTestableResources.addOverride(R.bool.config_smartisanStatusBar, true)
+        val common = MobileIconViewModel(1, interactor, airplaneModeInteractor, constants,
+            flags, testScope.backgroundScope, states)
+        return ModernStatusBarMobileView.constructAndBind(context, viewLogger, SLOT_NAME,
+            QsMobileIconViewModel(common))
+    }
+
+    @Test
+    fun smartisanUsesOriginalFixedLayersAndMargins() {
+        val states = MutableStateFlow(SmartisanMobileState(radio = SmartisanMobileRadio(true, true, 4)))
+        val view = nativeView(states)
+        val canvas = view.requireViewById<ViewGroup>(R.id.smartisan_mobile_canvas)
+        val params = canvas.layoutParams as ViewGroup.MarginLayoutParams
+        assertThat(params.leftMargin).isEqualTo(6)
+        assertThat(params.rightMargin).isEqualTo(7)
+        assertThat(params.height).isEqualTo(context.resources.getDimensionPixelSize(
+            R.dimen.smartisan_original_status_bar_icon_size))
+        assertThat(view.layoutDirection).isEqualTo(View.LAYOUT_DIRECTION_LTR)
+        assertThat(view.requireViewById<ImageView>(R.id.mobile_signal).parent)
+            .isSameInstanceAs(view.requireViewById<ImageView>(R.id.mobile_type).parent)
+    }
+
+    @Test
+    fun smartisanVisibilityRecoversAfterUnavailableAndHonorsForceHidden() = testScope.runTest {
+        val states = MutableStateFlow(SmartisanMobileState())
+        val view = nativeView(states)
+        ViewUtils.attachView(view)
+        try {
+            testableLooper.processAllMessages()
+            assertThat(view.visibility).isEqualTo(View.GONE)
+            states.value = SmartisanMobileState(radio = SmartisanMobileRadio(true, true, 4))
+            testableLooper.processAllMessages()
+            assertThat(view.visibility).isEqualTo(View.VISIBLE)
+            interactor.isForceHidden.value = true
+            testableLooper.processAllMessages()
+            assertThat(view.visibility).isEqualTo(View.GONE)
+            interactor.isForceHidden.value = false
+            testableLooper.processAllMessages()
+            assertThat(view.visibility).isEqualTo(View.VISIBLE)
+        } finally {
+            ViewUtils.detachView(view)
+        }
+    }
+
+    @Test
+    fun smartisanOverflowAndColorLayersFollowBinding() {
+        val states = MutableStateFlow(SmartisanMobileState(
+            radio = SmartisanMobileRadio(true, true, 4),
+            rat = SmartisanMobileState.Rat.FOUR_G,
+            activity = SmartisanMobileState.Activity.IN,
+        ))
+        val view = nativeView(states)
+        ViewUtils.attachView(view)
+        try {
+            view.setVisibleState(StatusBarIconView.STATE_DOT, false)
+            view.setStaticDrawableColor(0xff345678.toInt(), 0)
+            testableLooper.processAllMessages()
+            assertThat(view.getDotView().visibility).isEqualTo(View.VISIBLE)
+            assertThat(view.getGroupView().visibility).isEqualTo(View.INVISIBLE)
+            assertThat(view.getIconView().imageTintList).isEqualTo(0xff345678.toInt().colorState())
+            view.setColorIcon(true)
+            view.setVisibleState(StatusBarIconView.STATE_ICON, false)
+            testableLooper.processAllMessages()
+            assertThat(view.getIconView().imageTintList).isNull()
+            assertThat(view.getNetTypeView().imageTintList).isEqualTo(0xff345678.toInt().colorState())
+            assertThat(view.getGroupView().visibility).isEqualTo(View.VISIBLE)
+        } finally {
+            ViewUtils.detachView(view)
+        }
     }
 
     private fun View.getGroupView(): View {

@@ -92,6 +92,7 @@ class MobileIconsViewModelTest : SysuiTestCase() {
                 constants,
                 flags,
                 testScope.backgroundScope,
+                smartisanStateFactory = mock(),
             )
 
         interactor.filteredSubscriptions.value = listOf(SUB_1, SUB_2)

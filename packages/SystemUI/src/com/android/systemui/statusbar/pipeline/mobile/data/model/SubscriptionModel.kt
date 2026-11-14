@@ -24,7 +24,7 @@ import android.telephony.SubscriptionManager.ProfileClass
  * subscriptions themselves: subscriptionId and isOpportunistic. Any new fields that we need can be
  * added below and provided in the repository classes
  */
-data class SubscriptionModel(
+data class SubscriptionModel @JvmOverloads constructor(
     val subscriptionId: Int,
     /**
      * True if the subscription that this model represents has [SubscriptionInfo.isOpportunistic].
@@ -52,5 +52,8 @@ data class SubscriptionModel(
     val carrierName: String,
 
     /** Allow us to filter out PROVISIONING profiles. See [SubscriptionInfo.getProfileClass] */
-    @ProfileClass val profileClass: Int
+    @ProfileClass val profileClass: Int,
+
+    /** Logical SIM slot used by the original single-card and multi-card artwork. */
+    val simSlotIndex: Int = android.telephony.SubscriptionManager.INVALID_SIM_SLOT_INDEX,
 )
