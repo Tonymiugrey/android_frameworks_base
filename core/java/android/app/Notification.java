@@ -6229,6 +6229,7 @@ public class Notification implements Parcelable
          */
         @VisibleForTesting
         public @ColorInt int getPrimaryTextColor(StandardTemplateParams p) {
+            if (p.mSmartisanMessagingSurface) return 0x66000000;
             return p.mSmartisanTemplate ? 0x99000000 : getColors(p).getPrimaryTextColor();
         }
 
@@ -6239,6 +6240,7 @@ public class Notification implements Parcelable
          */
         @VisibleForTesting
         public @ColorInt int getSecondaryTextColor(StandardTemplateParams p) {
+            if (p.mSmartisanMessagingSurface) return 0x66000000;
             return p.mSmartisanTemplate ? 0xff9a9a9a : getColors(p).getSecondaryTextColor();
         }
 
@@ -6248,8 +6250,9 @@ public class Notification implements Parcelable
         }
 
         private Colors getColors(StandardTemplateParams p) {
+            boolean originalSurface = p.mSmartisanTemplate || p.mSmartisanMessagingSurface;
             mColors.resolvePalette(mContext, p.mSmartisanTemplate ? COLOR_DEFAULT : mN.color,
-                    isBackgroundColorized(p), !p.mSmartisanTemplate && mInNightMode);
+                    isBackgroundColorized(p), !originalSurface && mInNightMode);
             return mColors;
         }
 
@@ -6566,7 +6569,8 @@ public class Notification implements Parcelable
          * internal coloring logic can still render the notification normally.
          */
         private boolean isBackgroundColorized(StandardTemplateParams p) {
-            return !p.mSmartisanTemplate && p.allowColorization && mN.isColorized();
+            return !p.mSmartisanTemplate && !p.mSmartisanMessagingSurface
+                    && p.allowColorization && mN.isColorized();
         }
 
         private boolean isCallActionColorCustomizable() {
@@ -7927,7 +7931,8 @@ public class Notification implements Parcelable
         }
 
         private @ColorInt int getBackgroundColor(StandardTemplateParams p) {
-            return p.mSmartisanTemplate ? Color.WHITE : getColors(p).getBackgroundColor();
+            return p.mSmartisanTemplate || p.mSmartisanMessagingSurface
+                    ? Color.WHITE : getColors(p).getBackgroundColor();
         }
 
         private boolean textColorsNeedInversion() {
@@ -9785,6 +9790,10 @@ public class Notification implements Parcelable
                     .hideLeftIcon(isOneToOne)
                     .hideRightIcon(hideRightIcons || isOneToOne)
                     .headerTextSecondary(isHeaderless ? null : conversationTitle);
+            p.mSmartisanMessagingSurface = viewType != StandardTemplateParams.VIEW_TYPE_HEADS_UP
+                    && !mBuilder.mGeneratingHeadsUpContent
+                    && mBuilder.mContext.getResources().getBoolean(
+                            R.bool.config_smartisanNotificationTemplatesEnabled);
             RemoteViews contentView = mBuilder.applyStandardTemplateWithActions(
                     isConversationLayout
                             ? mBuilder.getConversationLayoutResource()
@@ -14912,6 +14921,7 @@ public class Notification implements Parcelable
         int mViewType = VIEW_TYPE_UNSPECIFIED;
         boolean mHeaderless;
         boolean mSmartisanTemplate;
+        boolean mSmartisanMessagingSurface;
         boolean mHideAppName;
         boolean mHideTitle;
         boolean mHideSubText;
@@ -14938,6 +14948,7 @@ public class Notification implements Parcelable
             mViewType = VIEW_TYPE_UNSPECIFIED;
             mHeaderless = false;
             mSmartisanTemplate = false;
+            mSmartisanMessagingSurface = false;
             mHideAppName = false;
             mHideTitle = false;
             mHideSubText = false;

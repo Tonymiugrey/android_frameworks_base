@@ -65,7 +65,7 @@
   ],
   "runtime_validation": "Requires matched framework/SystemUI on device. Existing phone framework does not execute these new Builder methods.",
   "indeterminate_animation": "Original eight repeat-tiled bitmap frames, total 400ms loop; native indeterminate tint explicitly cleared.",
-  "tests": "Seven SmartisanNotificationTemplateTest methods, including bounded message rows and reapply. Paired framework required for execution.",
+  "tests": "Eight SmartisanNotificationTemplateTest methods, paired framework required for execution.",
   "action_list_evidence": "sources/references/analysis/darwin-8.5.3/notification-content-20261114/original-action-list/action-list.dexdump.txt and original Builder.generateActionButton non-emphasized tint branch",
   "action_geometry": {
     "height_dp": 48,
@@ -117,5 +117,13 @@
       "Images, historic messages, modern conversations and heads-up keep working platform data hosts pending native visual alignment",
       "Existing MessagingTextMessage supplies MessagingChild layout/draw contract with original text styling"
     ]
+  },
+  "complex_messaging_palette": {
+    "scope": "MessagingLayout and ConversationLayout normal/expanded data hosts, excluding heads-up",
+    "primary_secondary": "#66000000, original light resources01060201 and01060204",
+    "background": "White original row surface, colorized background suppressed",
+    "application_color": "Retained for foreground palette accents",
+    "state": "Separate per-template surface flag reset with StandardTemplateParams; normal native templates preserve existing colors",
+    "tests": "Eighth framework test covers night configuration, conversation/history body and header colors, heads-up equality with disabled flag, and style-reset isolation"
   }
 }

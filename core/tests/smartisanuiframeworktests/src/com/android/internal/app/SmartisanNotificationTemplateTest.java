@@ -347,4 +347,57 @@ public class SmartisanNotificationTemplateTest {
                 != R.layout.smartisan_notification_template_material_messaging);
     }
 
+
+    @Test
+    @UiThreadTest
+    public void complexMessagingUsesOriginalLightPaletteAndHeadsUpKeepsPlatformPalette() {
+        android.content.res.Configuration nightConfig = new android.content.res.Configuration(
+                context(true).getResources().getConfiguration());
+        nightConfig.uiMode = (nightConfig.uiMode
+                & ~android.content.res.Configuration.UI_MODE_NIGHT_MASK)
+                | android.content.res.Configuration.UI_MODE_NIGHT_YES;
+        Context enabled = SmartisanTestContexts.withFlag(
+                R.bool.config_smartisanNotificationTemplatesEnabled, true,
+                android.R.style.Theme_DeviceDefault_Light, nightConfig);
+        Context disabled = SmartisanTestContexts.withFlag(
+                R.bool.config_smartisanNotificationTemplatesEnabled, false,
+                android.R.style.Theme_DeviceDefault_Light, nightConfig);
+        android.app.Person user = new android.app.Person.Builder().setName("我").build();
+        android.app.Person sender = new android.app.Person.Builder().setName("联系人").build();
+        Notification.MessagingStyle style = new Notification.MessagingStyle(user)
+                .addMessage("当前消息", 2, sender)
+                .setConversationType(Notification.MessagingStyle.CONVERSATION_TYPE_NORMAL);
+        Notification.Builder nativeBuilder = new Notification.Builder(enabled, "complex-message")
+                .setSmallIcon(android.R.drawable.ic_dialog_info).setStyle(style);
+        com.android.internal.widget.ConversationLayout conversation =
+                (com.android.internal.widget.ConversationLayout)
+                        inflate(nativeBuilder.createBigContentView(), enabled);
+        assertEquals(0x66000000, ((TextView) conversation.findViewById(
+                R.id.conversation_text)).getCurrentTextColor());
+        TextView message = (TextView) conversation.getMessagingGroups().get(0)
+                .getMessageContainer().getChildAt(0);
+        assertEquals(0x66000000, message.getCurrentTextColor());
+        Notification.Builder platformBuilder = new Notification.Builder(disabled, "complex-message")
+                .setSmallIcon(android.R.drawable.ic_dialog_info)
+                .setStyle(new Notification.MessagingStyle(user).addMessage("当前消息", 2, sender)
+                        .setConversationType(Notification.MessagingStyle.CONVERSATION_TYPE_NORMAL));
+        View nativeHeadsUp = inflate(nativeBuilder.createHeadsUpContentView(), enabled);
+        View platformHeadsUp = inflate(platformBuilder.createHeadsUpContentView(), disabled);
+        assertEquals(((TextView) platformHeadsUp.findViewById(R.id.conversation_text))
+                .getCurrentTextColor(), ((TextView) nativeHeadsUp.findViewById(
+                        R.id.conversation_text)).getCurrentTextColor());
+        nativeBuilder.setStyle(new Notification.MessagingStyle(user)
+                .addMessage("当前", 2, sender)
+                .addHistoricMessage(new Notification.MessagingStyle.Message("历史", 1, sender)));
+        com.android.internal.widget.MessagingLayout history =
+                (com.android.internal.widget.MessagingLayout)
+                        inflate(nativeBuilder.createBigContentView(), enabled);
+        assertEquals(0x66000000, ((TextView) history.getMessagingGroups().get(0)
+                .getMessageContainer().getChildAt(0)).getCurrentTextColor());
+        nativeBuilder.setStyle(new Notification.BigTextStyle().bigText("普通长文本"))
+                .setContentTitle("标题");
+        assertEquals(0x99000000, ((TextView) inflate(nativeBuilder.createBigContentView(), enabled)
+                .findViewById(R.id.title)).getCurrentTextColor());
+    }
+
 }

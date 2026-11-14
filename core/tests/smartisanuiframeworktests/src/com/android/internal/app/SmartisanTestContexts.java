@@ -3,6 +3,7 @@ package com.android.internal.app;
 
 import android.content.Context;
 import android.content.res.Resources;
+import android.content.res.Configuration;
 import android.view.ContextThemeWrapper;
 
 import androidx.test.InstrumentationRegistry;
@@ -10,7 +11,13 @@ import androidx.test.InstrumentationRegistry;
 final class SmartisanTestContexts {
     @SuppressWarnings("deprecation")
     static Context withFlag(int flag, boolean enabled, int theme) {
-        Context base = InstrumentationRegistry.getTargetContext();
+        return withFlag(flag, enabled, theme, null);
+    }
+
+    @SuppressWarnings("deprecation")
+    static Context withFlag(int flag, boolean enabled, int theme, Configuration override) {
+        Context target = InstrumentationRegistry.getTargetContext();
+        Context base = override == null ? target : target.createConfigurationContext(override);
         Resources original = base.getResources();
         Resources resources = new Resources(original.getAssets(), original.getDisplayMetrics(),
                 original.getConfiguration()) {
