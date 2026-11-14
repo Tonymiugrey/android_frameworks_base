@@ -126,6 +126,9 @@ public class NotificationMessagingTemplateViewWrapper extends NotificationTempla
 
     @Override
     public int getMinLayoutHeight() {
+        if (mView.getTag(com.android.internal.R.id.smartisan_notification_template) != null) {
+            return super.getMinLayoutHeight();
+        }
         if (mActionsContainer != null && mActionsContainer.getVisibility() != View.GONE) {
             return mMinHeightWithActions;
         }

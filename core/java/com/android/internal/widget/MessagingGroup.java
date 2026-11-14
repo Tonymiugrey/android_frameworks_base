@@ -102,6 +102,7 @@ public class MessagingGroup extends NotificationOptimizedLinearLayout implements
     private ProgressBar mSendingSpinner;
     private View mSendingSpinnerContainer;
     private boolean mShowingAvatar = true;
+    private boolean mSmartisanPlainStyle;
     private CharSequence mSenderName;
     private boolean mSingleLine = false;
     private LinearLayout mContentContainer;
@@ -242,8 +243,19 @@ public class MessagingGroup extends NotificationOptimizedLinearLayout implements
         }
     }
 
+    public void setSmartisanPlainStyle(boolean enabled) {
+        mSmartisanPlainStyle = enabled;
+        MarginLayoutParams params = (MarginLayoutParams) mMessagingIconContainer.getLayoutParams();
+        params.width = enabled ? 0 : mIsInConversation
+                ? mConversationContentStart : mNonConversationContentStart;
+        mMessagingIconContainer.setLayoutParams(params);
+        int padding = enabled || mIsInConversation ? 0 : mNonConversationPaddingStart;
+        mMessagingIconContainer.setPaddingRelative(padding, 0, 0, 0);
+        setShowingAvatar(mShowingAvatar);
+    }
+
     public void setShowingAvatar(boolean showingAvatar) {
-        mAvatarView.setVisibility(showingAvatar ? VISIBLE : GONE);
+        mAvatarView.setVisibility(showingAvatar && !mSmartisanPlainStyle ? VISIBLE : GONE);
         mShowingAvatar = showingAvatar;
     }
 
@@ -343,6 +355,7 @@ public class MessagingGroup extends NotificationOptimizedLinearLayout implements
         setSingleLine(false);
         setShowingAvatar(true);
         setSmartisanAvatarSize(false);
+        setSmartisanPlainStyle(false);
         MessagingPropertyAnimator.recycle(this);
         sInstancePool.release(MessagingGroup.this);
     }

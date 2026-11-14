@@ -84,6 +84,7 @@ public class MessagingLayout extends FrameLayout
     private Person mUser;
     private CharSequence mNameReplacement;
     private boolean mIsCollapsed;
+    private boolean mSmartisanPresentation;
     private ImageResolver mImageResolver;
     private CharSequence mConversationTitle;
     private ArrayList<MessagingLinearLayout.MessagingChild> mToRecycle = new ArrayList<>();
@@ -136,6 +137,14 @@ public class MessagingLayout extends FrameLayout
      *
      * @param isCollapsed is it collapsed
      */
+    @RemotableViewMethod
+    public void setSmartisanPresentation(boolean enabled) {
+        mSmartisanPresentation = enabled;
+        for (MessagingGroup group : mGroups) {
+            group.setSmartisanPlainStyle(enabled);
+        }
+    }
+
     @RemotableViewMethod
     public void setIsCollapsed(boolean isCollapsed) {
         mIsCollapsed = isCollapsed;
@@ -483,6 +492,7 @@ public class MessagingLayout extends FrameLayout
                     ? IMAGE_DISPLAY_LOCATION_EXTERNAL
                     : IMAGE_DISPLAY_LOCATION_INLINE);
             newGroup.setIsInConversation(false);
+            newGroup.setSmartisanPlainStyle(mSmartisanPresentation);
             newGroup.setLayoutColor(mLayoutColor);
             newGroup.setTextColors(mSenderTextColor, mMessageTextColor);
             Person sender = senders.get(groupIndex);

@@ -472,4 +472,90 @@ public class SmartisanNotificationTemplateTest {
                 groupIcon.findViewById(R.id.conversation_icon_badge).getLayoutParams()).topMargin);
     }
 
+
+    @Test
+    @UiThreadTest
+    public void conversationUsesOriginalChevronUnreadBadgeAndActionStrip() {
+        Context context = context(true);
+        float density = context.getResources().getDisplayMetrics().density;
+        android.app.Person user = new android.app.Person.Builder().setName("我").build();
+        android.app.Person sender = new android.app.Person.Builder().setName("联系人").build();
+        Notification.Builder builder = new Notification.Builder(context, "conversation-controls")
+                .setSmallIcon(android.R.drawable.ic_dialog_info)
+                .setStyle(new Notification.MessagingStyle(user)
+                        .setConversationType(Notification.MessagingStyle.CONVERSATION_TYPE_NORMAL)
+                        .addMessage("消息", 1, sender))
+                .addAction(new Notification.Action.Builder(null, "回复", null).build());
+        com.android.internal.widget.ConversationLayout view =
+                (com.android.internal.widget.ConversationLayout)
+                        inflate(builder.createBigContentView(), context);
+        assertEquals(R.layout.smartisan_notification_template_material_conversation,
+                builder.createBigContentView().getLayoutId());
+        assertEquals(Math.round(22f * density), view.findViewById(
+                R.id.expand_button).getLayoutParams().width);
+        assertEquals(Math.round(80f * density), view.findViewById(
+                R.id.expand_button_touch_container).getLayoutParams().height);
+        assertEquals(Math.round(18f * density), ((android.widget.LinearLayout.LayoutParams)
+                view.findViewById(R.id.expand_button).getLayoutParams()).topMargin);
+        assertTrue(view.findViewById(R.id.actions)
+                instanceof SmartisanosNotificationActionListLayout);
+        assertEquals(Math.round(48f * density), view.findViewById(R.id.actions).getMeasuredHeight());
+        assertEquals(Math.round(68f * density), view.findViewById(R.id.actions).getPaddingStart());
+        view.setUnreadCount(120);
+        TextView badge = view.findViewById(R.id.smartisan_conversation_unread_count);
+        assertEquals(View.GONE, badge.getVisibility());
+        view.setIsCollapsed(true);
+        assertEquals(View.VISIBLE, badge.getVisibility());
+        assertEquals(context.getString(R.string.unread_convo_overflow, 99), badge.getText().toString());
+        assertEquals(View.GONE, view.findViewById(R.id.expand_button_number).getVisibility());
+        view.setLayoutColor(android.graphics.Color.WHITE);
+        assertEquals(android.graphics.Color.BLACK, badge.getCurrentTextColor());
+        view.setLayoutColor(android.graphics.Color.BLACK);
+        assertEquals(android.graphics.Color.WHITE, badge.getCurrentTextColor());
+        view.setIsCollapsed(false);
+        assertEquals(View.GONE, badge.getVisibility());
+        assertEquals(null, view.findViewById(R.id.expand_button_pill).getBackground());
+    }
+
+    @Test
+    @UiThreadTest
+    public void complexLegacyMessagesKeepImageNodesAndHistoricVisibility() throws Exception {
+        Context context = context(true);
+        Bitmap bitmap = Bitmap.createBitmap(64, 48, Bitmap.Config.ARGB_8888);
+        bitmap.eraseColor(android.graphics.Color.BLUE);
+        java.io.File image = new java.io.File(context.getCacheDir(), "smartisan-message-image.png");
+        try (java.io.FileOutputStream stream = new java.io.FileOutputStream(image)) {
+            assertTrue(bitmap.compress(Bitmap.CompressFormat.PNG, 100, stream));
+        }
+        android.app.Person user = new android.app.Person.Builder().setName("我").build();
+        android.app.Person sender = new android.app.Person.Builder().setName("联系人").build();
+        Notification.Builder builder = new Notification.Builder(context, "message-image-history")
+                .setSmallIcon(android.R.drawable.ic_dialog_info)
+                .setStyle(new Notification.MessagingStyle(user)
+                        .addHistoricMessage(new Notification.MessagingStyle.Message("旧内容", 1, sender))
+                        .addMessage(new Notification.MessagingStyle.Message("图片", 2, sender)
+                                .setData("image/png", android.net.Uri.fromFile(image))))
+                .addAction(new Notification.Action.Builder(null, "操作", null).build());
+        assertEquals(R.layout.smartisan_notification_template_material_big_messaging,
+                builder.createBigContentView().getLayoutId());
+        com.android.internal.widget.MessagingLayout view =
+                (com.android.internal.widget.MessagingLayout)
+                        inflate(builder.createBigContentView(), context);
+        com.android.internal.widget.MessagingGroup group = view.getMessagingGroups().get(0);
+        com.android.internal.widget.MessagingMessage historic = group.getMessages().get(0);
+        com.android.internal.widget.MessagingMessage current = group.getMessages().get(1);
+        assertEquals(View.GONE, historic.getView().getVisibility());
+        assertTrue(current instanceof com.android.internal.widget.MessagingImageMessage);
+        assertNotNull(((com.android.internal.widget.MessagingImageMessage) current).getDrawable());
+        assertEquals(group.getMessageContainer(), current.getView().getParent());
+        assertEquals(0, group.findViewById(R.id.message_icon_container).getLayoutParams().width);
+        assertEquals(View.GONE, group.getAvatar().getVisibility());
+        view.showHistoricMessages(true);
+        assertEquals(View.VISIBLE, historic.getView().getVisibility());
+        view.showHistoricMessages(false);
+        assertEquals(View.GONE, historic.getView().getVisibility());
+        assertTrue(view.findViewById(R.id.actions)
+                instanceof SmartisanosNotificationActionListLayout);
+    }
+
 }

@@ -10,7 +10,7 @@
     "android.app.Notification$MediaStyle"
   ],
   "dex_evidence": "sources/references/analysis/darwin-8.5.3/notification-content-20261114/independent/",
-  "scope": "Ordinary, BigText/Inbox/BigPicture, MediaStyle, compact MessagingStyle and expanded legacy plain-text messaging. Image/history and modern conversation visuals, call, public and custom templates remain pending.",
+  "scope": "Ordinary, BigText/Inbox/BigPicture, MediaStyle and MessagingStyle native templates with real A15 data hosts. Call/public/custom and full runtime visual acceptance remain pending.",
   "official_values": {
     "header_height_dp": 60,
     "primary_icon_dp": 36,
@@ -65,7 +65,7 @@
   ],
   "runtime_validation": "Requires matched framework/SystemUI on device. Existing phone framework does not execute these new Builder methods.",
   "indeterminate_animation": "Original eight repeat-tiled bitmap frames, total 400ms loop; native indeterminate tint explicitly cleared.",
-  "tests": "Nine SmartisanNotificationTemplateTest methods, including conversation geometry states and platform restoration. Paired framework required for execution.",
+  "tests": "Eleven SmartisanNotificationTemplateTest methods, paired framework required for execution.",
   "action_list_evidence": "sources/references/analysis/darwin-8.5.3/notification-content-20261114/original-action-list/action-list.dexdump.txt and original Builder.generateActionButton non-emphasized tint branch",
   "action_geometry": {
     "height_dp": 48,
@@ -157,5 +157,18 @@
     "group_message_avatar_dp": 36,
     "evidence": "original-conversation-layout/conversation-layout.dexdump.txt updateIconPositionAndSize/updatePaddingsBasedOnContentAvailability/updateContentEndPaddings; original dimension and layout resources",
     "adaptations": "Per-instance remotable geometry flag reloads platform dimensions and restores captured layout parameters when disabled; group avatar/image/sending containers restored on recycle"
+  },
+  "complex_message_controls": {
+    "conversation": "Classic A15 hierarchy with native22dp bare chevron,80dp touch row,18dp expanded top margin, separate12sp unread badge33sp wide with11dp end margin",
+    "unread": "Collapsed only when count>1,99 overflow, foreground based on background luminance0.5, original20sp radius",
+    "actions": "Shared original48dp equal-width action strip,2px divider; conversation content alignment80dp minus child start margin minus8dp button padding and4dp inset",
+    "complex_legacy": "MessagingLayout root with native header/body geometry, inline image nodes and historic visibility methods; no duplicated avatar indent",
+    "compatibility": "A15 accessibility containers and callbacks kept, native wrapper avoids platform196dp action minimum; heads-up and experimental2025 layouts retain platform controls",
+    "sources": [
+      "original-conversation-layout/conversation-layout.dexdump.txt updateExpandButton,setUnreadCount,updateActionListPadding",
+      "Original notification_template_material_conversation and notification_material_action_list",
+      "Original conversation_unread_bg and ic_expand_notification"
+    ],
+    "tests": "Two new methods exercise bare chevron/unread/action geometry and actual PNG image/historic node flow; paired framework required"
   }
 }

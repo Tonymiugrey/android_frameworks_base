@@ -1,0 +1,49 @@
+<?xml version="1.0" encoding="utf-8"?>
+<com.android.internal.widget.MessagingLayout
+    xmlns:android="http://schemas.android.com/apk/res/android"
+    android:orientation="vertical"
+    android:id="@id/status_bar_latest_event_content"
+    android:tag="messaging"
+    android:layout_width="match_parent"
+    android:layout_height="wrap_content">
+    <com.android.internal.widget.RemeasuringLinearLayout
+        android:orientation="vertical"
+        android:id="@id/notification_action_list_margin_target"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:layout_marginBottom="10dp">
+        <FrameLayout android:layout_gravity="top" android:layout_width="match_parent" android:layout_height="wrap_content">
+            <include layout="@layout/smartisan_notification_template_header" />
+            <LinearLayout
+                android:layout_gravity="top"
+                android:orientation="vertical"
+                android:id="@id/notification_main_column"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="30.8dp"
+                android:minHeight="39dp"
+                android:layout_marginBottom="10dp"
+                android:layout_marginStart="60dp"
+                android:layout_marginEnd="12dp">
+                <include layout="@layout/smartisan_notification_template_part_line2" />
+                <com.android.internal.widget.MessagingLinearLayout
+                    android:id="@id/notification_messaging"
+                    android:layout_width="match_parent" android:layout_height="wrap_content"
+                    android:spacing="6dp" android:clipChildren="false" />
+            </LinearLayout>
+        </FrameLayout>
+        <ViewStub
+            android:id="@id/notification_material_reply_container"
+            android:layout="@layout/notification_material_reply_text"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content" />
+        <include
+            layout="@layout/notification_template_smart_reply_container"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginStart="60dp"
+            android:layout_marginEnd="12dp"
+            android:layout_marginTop="10dp" />
+        <include layout="@layout/smartisan_notification_material_action_list" />
+    </com.android.internal.widget.RemeasuringLinearLayout>
+</com.android.internal.widget.MessagingLayout>

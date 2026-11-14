@@ -142,7 +142,9 @@ class NotificationConversationTemplateViewWrapper(
     }
 
     override fun getMinLayoutHeight(): Int =
-        if (mActionsContainer != null && mActionsContainer.visibility != View.GONE)
+        if (mView.getTag(com.android.internal.R.id.smartisan_notification_template) != null)
+            super.getMinLayoutHeight()
+        else if (mActionsContainer != null && mActionsContainer.visibility != View.GONE)
             minHeightWithActions
         else super.getMinLayoutHeight()
 

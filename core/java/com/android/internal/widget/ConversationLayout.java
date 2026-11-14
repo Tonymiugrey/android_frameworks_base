@@ -148,6 +148,9 @@ public class ConversationLayout extends FrameLayout
     private View mContentContainer;
     private boolean mExpandable = true;
     private int mContentMarginEnd;
+    private TextView mSmartisanUnreadBadge;
+    private int mUnreadCount;
+    private int mDefaultActionPaddingStart;
     private boolean mSmartisanGeometry;
     private int mDefaultIconBottomPadding;
     private int mDefaultHeaderTopPadding;
@@ -196,6 +199,8 @@ public class ConversationLayout extends FrameLayout
         mPeopleHelper.init(getContext());
         mMessagingLinearLayout = findViewById(R.id.notification_messaging);
         mActions = findViewById(R.id.actions);
+        mDefaultActionPaddingStart = mActions == null ? 0 : mActions.getPaddingStart();
+        mSmartisanUnreadBadge = findViewById(R.id.smartisan_conversation_unread_count);
         mImageMessageContainer = findViewById(R.id.conversation_image_message_container);
         // We still want to clip, but only on the top, since views can temporarily out of bounds
         // during transitions.
@@ -494,7 +499,25 @@ public class ConversationLayout extends FrameLayout
      * @hide
      */
     public void setUnreadCount(int unreadCount) {
-        mExpandButton.setNumber(unreadCount);
+        mUnreadCount = unreadCount;
+        if (mSmartisanGeometry && mSmartisanUnreadBadge != null) {
+            mExpandButton.setNumber(0);
+            boolean visible = mIsCollapsed && unreadCount > 1;
+            mSmartisanUnreadBadge.setVisibility(visible ? VISIBLE : GONE);
+            if (visible) {
+                mSmartisanUnreadBadge.setText(unreadCount >= 100
+                        ? getResources().getString(R.string.unread_convo_overflow, 99)
+                        : String.format(java.util.Locale.getDefault(), "%d", unreadCount));
+                mSmartisanUnreadBadge.setBackgroundTintList(
+                        android.content.res.ColorStateList.valueOf(mLayoutColor));
+                mSmartisanUnreadBadge.setTextColor(
+                        com.android.internal.graphics.ColorUtils.calculateLuminance(mLayoutColor)
+                                > 0.5 ? android.graphics.Color.BLACK : android.graphics.Color.WHITE);
+            }
+        } else {
+            if (mSmartisanUnreadBadge != null) mSmartisanUnreadBadge.setVisibility(GONE);
+            mExpandButton.setNumber(unreadCount);
+        }
     }
 
     private void addRemoteInputHistoryToMessages(
@@ -671,7 +694,20 @@ public class ConversationLayout extends FrameLayout
 
     private void updateActionListPadding() {
         if (!notificationsRedesignTemplates() && mActions != null) {
-            mActions.setCollapsibleIndentDimen(R.dimen.call_notification_collapsible_indent);
+            if (mSmartisanGeometry) {
+                View first = mActions.getChildAt(0);
+                if (first != null) {
+                    int startMargin = ((ViewGroup.MarginLayoutParams)
+                            first.getLayoutParams()).getMarginStart();
+                    mActions.setPaddingRelative(Math.max(0, smartisanDp(80) - startMargin
+                            - smartisanDp(12)), mActions.getPaddingTop(),
+                            mActions.getPaddingEnd(), mActions.getPaddingBottom());
+                }
+            } else {
+                mActions.setPaddingRelative(mDefaultActionPaddingStart, mActions.getPaddingTop(),
+                        mActions.getPaddingEnd(), mActions.getPaddingBottom());
+                mActions.setCollapsibleIndentDimen(R.dimen.call_notification_collapsible_indent);
+            }
         }
     }
 
@@ -889,6 +925,8 @@ public class ConversationLayout extends FrameLayout
         updateIconPositionAndSize();
         updatePaddingsBasedOnContentAvailability();
         updateContentEndPaddings();
+        updateActionListPadding();
+        updateExpandButton();
         requestLayout();
     }
 
@@ -1129,6 +1167,10 @@ public class ConversationLayout extends FrameLayout
     @RemotableViewMethod(asyncImpl = "setLayoutColorAsync")
     public void setLayoutColor(int color) {
         mLayoutColor = color;
+        if (mSmartisanGeometry && mSmartisanUnreadBadge != null) {
+            mExpandButton.setDefaultTextColor(color);
+            setUnreadCount(mUnreadCount);
+        }
     }
 
     /**
@@ -1209,6 +1251,7 @@ public class ConversationLayout extends FrameLayout
                     ? IMAGE_DISPLAY_LOCATION_EXTERNAL
                     : IMAGE_DISPLAY_LOCATION_INLINE);
             newGroup.setIsInConversation(true);
+            newGroup.setSmartisanPlainStyle(false);
             newGroup.setSmartisanAvatarSize(mSmartisanGeometry);
             newGroup.setLayoutColor(mLayoutColor);
             newGroup.setTextColors(mSenderTextColor, mMessageTextColor);
@@ -1616,7 +1659,9 @@ public class ConversationLayout extends FrameLayout
         LinearLayout.LayoutParams layoutParams =
                 (LinearLayout.LayoutParams) mExpandButton.getLayoutParams();
         layoutParams.gravity = buttonGravity;
+        layoutParams.topMargin = mSmartisanGeometry && !mIsCollapsed ? smartisanDp(18) : 0;
         mExpandButton.setLayoutParams(layoutParams);
+        setUnreadCount(mUnreadCount);
     }
 
     private void updateContentEndPaddings() {

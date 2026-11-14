@@ -822,7 +822,9 @@ public class Notification implements Parcelable
                 || layoutId == R.layout.smartisan_notification_template_material_big_picture
                 || layoutId == R.layout.smartisan_notification_template_material_media
                 || layoutId == R.layout.smartisan_notification_template_material_big_media
-                || layoutId == R.layout.smartisan_notification_template_material_messaging) {
+                || layoutId == R.layout.smartisan_notification_template_material_messaging
+                || layoutId == R.layout.smartisan_notification_template_material_big_messaging
+                || layoutId == R.layout.smartisan_notification_template_material_conversation) {
             return true;
         }
         if (Flags.notificationsRedesignTemplates()) {
@@ -5949,6 +5951,10 @@ public class Notification implements Parcelable
             if (p.mSmartisanTemplate) {
                 return applySmartisanTemplate(smartisanLayout, p, result);
             }
+            if (p.mSmartisanMessagingSurface && !Flags.notificationsRedesignTemplates()
+                    && resId == getConversationLayoutResource()) {
+                resId = R.layout.smartisan_notification_template_material_conversation;
+            }
             p.headerless(resId == getCollapsedBaseLayoutResource()
                     || resId == getHeadsUpBaseLayoutResource()
                     || resId == getCompactHeadsUpBaseLayoutResource()
@@ -5956,6 +5962,10 @@ public class Notification implements Parcelable
                     || resId == getCollapsedMessagingLayoutResource()
                     || resId == getCollapsedMediaLayoutResource());
             RemoteViews contentView = new BuilderRemoteViews(mContext.getApplicationInfo(), resId);
+            if (resId == R.layout.smartisan_notification_template_material_conversation) {
+                contentView.setIntTag(R.id.status_bar_latest_event_content,
+                        R.id.smartisan_notification_template, 1);
+            }
 
             resetStandardTemplate(contentView);
 
@@ -6037,7 +6047,8 @@ public class Notification implements Parcelable
                             R.bool.config_smartisanNotificationTemplatesEnabled)) {
                 return 0;
             }
-            if (resId == R.layout.smartisan_notification_template_material_messaging) {
+            if (resId == R.layout.smartisan_notification_template_material_messaging
+                    || resId == R.layout.smartisan_notification_template_material_big_messaging) {
                 return resId;
             }
             if (resId == getCollapsedBaseLayoutResource()) {
@@ -6769,9 +6780,11 @@ public class Notification implements Parcelable
                 }
             }
 
-            if (p.mSmartisanTemplate) {
+            if (usesSmartisanActions(p)) {
                 big.setViewVisibility(R.id.smartisan_notification_action_divider,
                         numActions > 0 && !p.mHideActions ? View.VISIBLE : View.GONE);
+            }
+            if (p.mSmartisanTemplate) {
                 big.setViewLayoutMargin(R.id.notification_action_list_margin_target,
                         RemoteViews.MARGIN_BOTTOM, numActions > 0 && !p.mHideActions ? 0 : 10,
                         TypedValue.COMPLEX_UNIT_DIP);
@@ -7220,12 +7233,18 @@ public class Notification implements Parcelable
             return summary;
         }
 
+        private boolean usesSmartisanActions(StandardTemplateParams p) {
+            return p.mSmartisanTemplate || (p.mSmartisanMessagingSurface
+                    && !Flags.notificationsRedesignTemplates());
+        }
+
         private RemoteViews generateActionButton(Action action, boolean emphasizedMode,
                 StandardTemplateParams p) {
-            final boolean nightMode = !p.mSmartisanTemplate && mInNightMode;
+            final boolean nightMode = !p.mSmartisanTemplate && !p.mSmartisanMessagingSurface
+                    && mInNightMode;
             final boolean tombstone = (action.actionIntent == null);
             int layoutId = getActionButtonLayoutResource(emphasizedMode, tombstone);
-            if (p.mSmartisanTemplate && !emphasizedMode) {
+            if (usesSmartisanActions(p) && !emphasizedMode) {
                 layoutId = tombstone ? R.layout.smartisan_notification_material_action_tombstone
                         : R.layout.smartisan_notification_material_action;
             }
@@ -7319,7 +7338,7 @@ public class Notification implements Parcelable
             } else {
                 button.setTextViewText(R.id.action0, ensureColorSpanContrastOrStripStyling(
                         action.title, p));
-                boolean originalDisabledColor = p.mSmartisanTemplate && tombstone
+                boolean originalDisabledColor = usesSmartisanActions(p) && tombstone
                         && (!mTintActionButtons || mN.color == COLOR_DEFAULT);
                 button.setTextColor(R.id.action0, originalDisabledColor
                         ? 0xff555555 : getStandardActionColor(p));
@@ -7522,7 +7541,7 @@ public class Notification implements Parcelable
          * Gets the standard action button color
          */
         private @ColorInt int getStandardActionColor(Notification.StandardTemplateParams p) {
-            if (p.mSmartisanTemplate) {
+            if (usesSmartisanActions(p)) {
                 return mTintActionButtons && mN.color != COLOR_DEFAULT
                         ? ContrastColorUtil.resolveContrastColor(mContext, mN.color, Color.WHITE,
                                 false /* isDark */) : 0x9a000000;
@@ -9794,8 +9813,17 @@ public class Notification implements Parcelable
                     && !mBuilder.mGeneratingHeadsUpContent
                     && mBuilder.mContext.getResources().getBoolean(
                             R.bool.config_smartisanNotificationTemplatesEnabled);
+            boolean smartisanLegacyLayout = p.mSmartisanMessagingSurface
+                    && !Flags.notificationsRedesignTemplates() && !isConversationLayout;
+            if (smartisanLegacyLayout) {
+                isCollapsed = false;
+                isHeaderless = false;
+                p.title(conversationTitle);
+            }
             RemoteViews contentView = mBuilder.applyStandardTemplateWithActions(
-                    isConversationLayout
+                    smartisanLegacyLayout
+                            ? R.layout.smartisan_notification_template_material_big_messaging
+                            : isConversationLayout
                             ? mBuilder.getConversationLayoutResource()
                             : isCollapsed
                                     ? mBuilder.getCollapsedMessagingLayoutResource()
@@ -9810,6 +9838,10 @@ public class Notification implements Parcelable
                 mBuilder.setTextViewColorSecondary(contentView, R.id.app_name_divider, p);
             }
 
+            if (smartisanLegacyLayout) {
+                contentView.setBoolean(R.id.status_bar_latest_event_content,
+                        "setSmartisanPresentation", true);
+            }
             addExtras(mBuilder.mN.extras, true, mBuilder.getBackgroundColor(p));
             contentView.setInt(R.id.status_bar_latest_event_content, "setLayoutColor",
                     mBuilder.getSmallIconColor(p));
