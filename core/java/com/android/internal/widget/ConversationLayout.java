@@ -148,6 +148,10 @@ public class ConversationLayout extends FrameLayout
     private View mContentContainer;
     private boolean mExpandable = true;
     private int mContentMarginEnd;
+    private boolean mSmartisanGeometry;
+    private int mDefaultIconBottomPadding;
+    private int mDefaultHeaderTopPadding;
+    private LayoutParams mDefaultBadgeLayoutParams;
     private Rect mMessagingClipRect;
     private ObservableTextView mAppName;
     private NotificationActionListLayout mActions;
@@ -206,6 +210,8 @@ public class ConversationLayout extends FrameLayout
         mMinTouchSize = 48 * getResources().getDisplayMetrics().density;
         mImportanceRingView = findViewById(R.id.conversation_icon_badge_ring);
         mConversationIconBadge = findViewById(R.id.conversation_icon_badge);
+        mDefaultBadgeLayoutParams = new LayoutParams(
+                (LayoutParams) mConversationIconBadge.getLayoutParams());
         mConversationIconBadgeBg = findViewById(R.id.conversation_icon_badge_bg);
         mIcon.setOnVisibilityChangedListener((visibility) -> {
 
@@ -256,42 +262,13 @@ public class ConversationLayout extends FrameLayout
         mExpandButtonContainerA11yContainer =
                 findViewById(R.id.expand_button_a11y_container);
         mConversationHeader = findViewById(R.id.conversation_header);
+        mDefaultIconBottomPadding = mConversationIconContainer.getPaddingBottom();
+        mDefaultHeaderTopPadding = mConversationHeader.getPaddingTop();
         mContentContainer = findViewById(R.id.notification_action_list_margin_target);
         mExpandButtonAndContentContainer = findViewById(R.id.expand_button_and_content_container);
         mExpandButton = findViewById(R.id.expand_button);
-        mMessageSpacingStandard = getResources().getDimensionPixelSize(
-                R.dimen.notification_messaging_spacing);
-        mMessageSpacingGroup = getResources().getDimensionPixelSize(
-                R.dimen.notification_messaging_spacing_conversation_group);
-        mNotificationHeaderExpandedPadding = getResources().getDimensionPixelSize(
-                R.dimen.conversation_header_expanded_padding_end);
-        mContentMarginEnd = getResources().getDimensionPixelSize(
-                R.dimen.notification_content_margin_end);
-        mBadgeProtrusion = getResources().getDimensionPixelSize(
-                R.dimen.conversation_badge_protrusion);
-        mConversationAvatarSize = getResources().getDimensionPixelSize(
-                R.dimen.conversation_avatar_size);
-        mConversationAvatarSizeExpanded = getResources().getDimensionPixelSize(
-                R.dimen.conversation_avatar_size_group_expanded);
-        mConversationIconTopPaddingExpandedGroup = getResources().getDimensionPixelSize(
-                R.dimen.conversation_icon_container_top_padding_small_avatar);
-        mConversationIconTopPadding = getResources().getDimensionPixelSize(
-                R.dimen.conversation_icon_container_top_padding);
-        mExpandedGroupMessagePadding = getResources().getDimensionPixelSize(
-                R.dimen.expanded_group_conversation_message_padding);
-        mExpandedGroupBadgeProtrusion = getResources().getDimensionPixelSize(
-                R.dimen.conversation_badge_protrusion_group_expanded);
-        mExpandedGroupBadgeProtrusionFacePile = getResources().getDimensionPixelSize(
-                R.dimen.conversation_badge_protrusion_group_expanded_face_pile);
+        loadConversationDimensions();
         mConversationFacePile = findViewById(R.id.conversation_face_pile);
-        mFacePileAvatarSize = getResources().getDimensionPixelSize(
-                R.dimen.conversation_face_pile_avatar_size);
-        mFacePileAvatarSizeExpandedGroup = getResources().getDimensionPixelSize(
-                R.dimen.conversation_face_pile_avatar_size_group_expanded);
-        mFacePileProtectionWidth = getResources().getDimensionPixelSize(
-                R.dimen.conversation_face_pile_protection_width);
-        mFacePileProtectionWidthExpanded = getResources().getDimensionPixelSize(
-                R.dimen.conversation_face_pile_protection_width_expanded);
         mFallbackChatName = getResources().getString(
                 R.string.conversation_title_fallback_one_to_one);
         mFallbackGroupChatName = getResources().getString(
@@ -831,9 +808,90 @@ public class ConversationLayout extends FrameLayout
         return mIsCollapsed;
     }
 
-    /**
-     * update the icon position and sizing
-     */
+    private int smartisanDp(float value) {
+        return Math.round(value * getResources().getDisplayMetrics().density);
+    }
+
+    private void loadConversationDimensions() {
+        mMessageSpacingStandard = getResources().getDimensionPixelSize(
+                R.dimen.notification_messaging_spacing);
+        mMessageSpacingGroup = getResources().getDimensionPixelSize(
+                R.dimen.notification_messaging_spacing_conversation_group);
+        mNotificationHeaderExpandedPadding = getResources().getDimensionPixelSize(
+                R.dimen.conversation_header_expanded_padding_end);
+        mContentMarginEnd = getResources().getDimensionPixelSize(
+                R.dimen.notification_content_margin_end);
+        mBadgeProtrusion = getResources().getDimensionPixelSize(
+                R.dimen.conversation_badge_protrusion);
+        mConversationAvatarSize = getResources().getDimensionPixelSize(
+                R.dimen.conversation_avatar_size);
+        mConversationAvatarSizeExpanded = getResources().getDimensionPixelSize(
+                R.dimen.conversation_avatar_size_group_expanded);
+        mConversationIconTopPaddingExpandedGroup = getResources().getDimensionPixelSize(
+                R.dimen.conversation_icon_container_top_padding_small_avatar);
+        mConversationIconTopPadding = getResources().getDimensionPixelSize(
+                R.dimen.conversation_icon_container_top_padding);
+        mExpandedGroupMessagePadding = getResources().getDimensionPixelSize(
+                R.dimen.expanded_group_conversation_message_padding);
+        mExpandedGroupBadgeProtrusion = getResources().getDimensionPixelSize(
+                R.dimen.conversation_badge_protrusion_group_expanded);
+        mExpandedGroupBadgeProtrusionFacePile = getResources().getDimensionPixelSize(
+                R.dimen.conversation_badge_protrusion_group_expanded_face_pile);
+        mFacePileAvatarSize = getResources().getDimensionPixelSize(
+                R.dimen.conversation_face_pile_avatar_size);
+        mFacePileAvatarSizeExpandedGroup = getResources().getDimensionPixelSize(
+                R.dimen.conversation_face_pile_avatar_size_group_expanded);
+        mFacePileProtectionWidth = getResources().getDimensionPixelSize(
+                R.dimen.conversation_face_pile_protection_width);
+        mFacePileProtectionWidthExpanded = getResources().getDimensionPixelSize(
+                R.dimen.conversation_face_pile_protection_width_expanded);
+        if (mSmartisanGeometry) {
+            mMessageSpacingStandard = smartisanDp(6);
+            mMessageSpacingGroup = smartisanDp(6);
+            mNotificationHeaderExpandedPadding = smartisanDp(38);
+            mContentMarginEnd = smartisanDp(12);
+            mConversationAvatarSize = smartisanDp(52);
+            mConversationAvatarSizeExpanded = smartisanDp(36);
+            mConversationIconTopPadding = smartisanDp(12);
+            mConversationIconTopPaddingExpandedGroup = smartisanDp(9);
+            mExpandedGroupMessagePadding = smartisanDp(17);
+            mFacePileAvatarSize = smartisanDp(36);
+            mFacePileAvatarSizeExpandedGroup = smartisanDp(25);
+            mFacePileProtectionWidth = smartisanDp(2);
+            mFacePileProtectionWidthExpanded = smartisanDp(1);
+            mBadgeProtrusion = 0;
+            mExpandedGroupBadgeProtrusion = 0;
+            mExpandedGroupBadgeProtrusionFacePile = 0;
+        }
+    }
+
+    @RemotableViewMethod
+    public void setSmartisanGeometryEnabled(boolean enabled) {
+        mSmartisanGeometry = enabled;
+        loadConversationDimensions();
+        mConversationIconContainer.setPaddingRelative(
+                mConversationIconContainer.getPaddingStart(),
+                mConversationIconContainer.getPaddingTop(),
+                mConversationIconContainer.getPaddingEnd(),
+                enabled ? smartisanDp(12) : mDefaultIconBottomPadding);
+        mConversationHeader.setPaddingRelative(mConversationHeader.getPaddingStart(),
+                enabled ? smartisanDp(16) : mDefaultHeaderTopPadding,
+                mConversationHeader.getPaddingEnd(), mConversationHeader.getPaddingBottom());
+        for (MessagingGroup group : mGroups) {
+            group.setSmartisanAvatarSize(enabled);
+        }
+        if (!enabled) {
+            mConversationIconBadge.setLayoutParams(new LayoutParams(mDefaultBadgeLayoutParams));
+        }
+        if (mUser != null && mConversationFacePile.getVisibility() == VISIBLE) {
+            bindFacePile();
+        }
+        updateIconPositionAndSize();
+        updatePaddingsBasedOnContentAvailability();
+        updateContentEndPaddings();
+        requestLayout();
+    }
+
     private void updateIconPositionAndSize() {
         if (notificationsRedesignTemplates()) {
             // Icon size is fixed in the redesign.
@@ -850,6 +908,18 @@ public class ConversationLayout extends FrameLayout
                     ? mExpandedGroupBadgeProtrusionFacePile
                     : mExpandedGroupBadgeProtrusion;
             conversationAvatarSize = mConversationAvatarSizeExpanded;
+        }
+
+        if (mSmartisanGeometry) {
+            int badgeOffset = 36;
+            if (!mIsOneToOne && !mIsCollapsed) {
+                badgeOffset = mConversationFacePile.getVisibility() == VISIBLE ? 18 : 22;
+            }
+            LayoutParams badgeParams = (LayoutParams) mConversationIconBadge.getLayoutParams();
+            badgeParams.gravity = Gravity.TOP | Gravity.START;
+            badgeParams.topMargin = smartisanDp(badgeOffset);
+            badgeParams.setMarginStart(smartisanDp(badgeOffset));
+            mConversationIconBadge.setLayoutParams(badgeParams);
         }
 
         if (mConversationIconView.getVisibility() == VISIBLE) {
@@ -1139,6 +1209,7 @@ public class ConversationLayout extends FrameLayout
                     ? IMAGE_DISPLAY_LOCATION_EXTERNAL
                     : IMAGE_DISPLAY_LOCATION_INLINE);
             newGroup.setIsInConversation(true);
+            newGroup.setSmartisanAvatarSize(mSmartisanGeometry);
             newGroup.setLayoutColor(mLayoutColor);
             newGroup.setTextColors(mSenderTextColor, mMessageTextColor);
             Person sender = senders.get(groupIndex);

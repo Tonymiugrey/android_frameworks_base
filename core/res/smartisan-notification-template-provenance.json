@@ -65,7 +65,7 @@
   ],
   "runtime_validation": "Requires matched framework/SystemUI on device. Existing phone framework does not execute these new Builder methods.",
   "indeterminate_animation": "Original eight repeat-tiled bitmap frames, total 400ms loop; native indeterminate tint explicitly cleared.",
-  "tests": "Eight SmartisanNotificationTemplateTest methods, paired framework required for execution.",
+  "tests": "Nine SmartisanNotificationTemplateTest methods, including conversation geometry states and platform restoration. Paired framework required for execution.",
   "action_list_evidence": "sources/references/analysis/darwin-8.5.3/notification-content-20261114/original-action-list/action-list.dexdump.txt and original Builder.generateActionButton non-emphasized tint branch",
   "action_geometry": {
     "height_dp": 48,
@@ -125,5 +125,37 @@
     "application_color": "Retained for foreground palette accents",
     "state": "Separate per-template surface flag reset with StandardTemplateParams; normal native templates preserve existing colors",
     "tests": "Eighth framework test covers night configuration, conversation/history body and header colors, heads-up equality with disabled flag, and style-reset isolation"
+  },
+  "conversation_geometry": {
+    "scope": "ConversationLayout normal/expanded with legacy A15 template family, heads-up excluded",
+    "avatar_dp": [
+      52,
+      36
+    ],
+    "badge_top_start_dp": [
+      36,
+      22,
+      18
+    ],
+    "face_pile_avatar_dp": [
+      36,
+      25
+    ],
+    "face_pile_protection_dp": [
+      2,
+      1
+    ],
+    "icon_top_dp": [
+      12,
+      9
+    ],
+    "icon_bottom_dp": 12,
+    "header_top_dp": 16,
+    "header_end_expanded_dp": 38,
+    "body_end_dp": 12,
+    "expanded_group_message_top_dp": 17,
+    "group_message_avatar_dp": 36,
+    "evidence": "original-conversation-layout/conversation-layout.dexdump.txt updateIconPositionAndSize/updatePaddingsBasedOnContentAvailability/updateContentEndPaddings; original dimension and layout resources",
+    "adaptations": "Per-instance remotable geometry flag reloads platform dimensions and restores captured layout parameters when disabled; group avatar/image/sending containers restored on recycle"
   }
 }

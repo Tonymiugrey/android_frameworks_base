@@ -400,4 +400,76 @@ public class SmartisanNotificationTemplateTest {
                 .findViewById(R.id.title)).getCurrentTextColor());
     }
 
+
+    @Test
+    @UiThreadTest
+    public void conversationGeometryMatchesOriginalStatesAndRestoresPlatformDimensions() {
+        Context context = context(true);
+        float density = context.getResources().getDisplayMetrics().density;
+        android.app.Person user = new android.app.Person.Builder().setName("我").build();
+        android.app.Person first = new android.app.Person.Builder().setName("甲").build();
+        android.app.Person second = new android.app.Person.Builder().setName("乙").build();
+        Notification.MessagingStyle style = new Notification.MessagingStyle(user)
+                .setConversationType(Notification.MessagingStyle.CONVERSATION_TYPE_NORMAL)
+                .setGroupConversation(true).setConversationTitle("群聊")
+                .addMessage("第一条", 1, first).addMessage("第二条", 2, second);
+        Notification.Builder builder = new Notification.Builder(context, "conversation-geometry")
+                .setSmallIcon(android.R.drawable.ic_dialog_info).setStyle(style);
+        com.android.internal.widget.ConversationLayout view =
+                (com.android.internal.widget.ConversationLayout)
+                        inflate(builder.createBigContentView(), context);
+        View facePile = view.findViewById(R.id.conversation_face_pile);
+        assertEquals(View.VISIBLE, facePile.getVisibility());
+        assertEquals(Math.round(36f * density), facePile.getLayoutParams().width);
+        assertEquals(Math.round(25f * density), view.findViewById(
+                R.id.conversation_face_pile_bottom).getLayoutParams().width);
+        android.widget.FrameLayout.LayoutParams badge =
+                (android.widget.FrameLayout.LayoutParams) view.findViewById(
+                        R.id.conversation_icon_badge).getLayoutParams();
+        assertEquals(Math.round(18f * density), badge.topMargin);
+        assertEquals(Math.round(18f * density), badge.getMarginStart());
+        assertEquals(Math.round(17f * density), view.findViewById(
+                R.id.notification_messaging).getPaddingTop());
+        assertEquals(Math.round(9f * density), view.findViewById(
+                R.id.conversation_icon_container).getPaddingTop());
+        assertEquals(Math.round(16f * density), view.findViewById(
+                R.id.conversation_header).getPaddingTop());
+        assertEquals(Math.round(38f * density), view.findViewById(
+                R.id.conversation_header).getPaddingEnd());
+        assertEquals(Math.round(12f * density), view.findViewById(
+                R.id.notification_action_list_margin_target).getPaddingEnd());
+        assertEquals(Math.round(36f * density), view.getMessagingGroups().get(0)
+                .getAvatar().getLayoutParams().width);
+        view.setIsCollapsed(true);
+        view.setSmartisanGeometryEnabled(true);
+        assertEquals(Math.round(52f * density), facePile.getLayoutParams().width);
+        assertEquals(Math.round(36f * density), view.findViewById(
+                R.id.conversation_face_pile_bottom).getLayoutParams().width);
+        assertEquals(Math.round(36f * density), ((android.widget.FrameLayout.LayoutParams)
+                view.findViewById(R.id.conversation_icon_badge).getLayoutParams()).topMargin);
+        assertEquals(0, view.findViewById(R.id.notification_messaging).getPaddingTop());
+        view.setSmartisanGeometryEnabled(false);
+        assertEquals(context.getResources().getDimensionPixelSize(R.dimen.conversation_avatar_size),
+                facePile.getLayoutParams().width);
+        assertEquals(context.getResources().getDimensionPixelSize(R.dimen.messaging_avatar_size),
+                view.getMessagingGroups().get(0).getAvatar().getLayoutParams().width);
+        assertEquals(android.view.Gravity.BOTTOM | android.view.Gravity.END,
+                ((android.widget.FrameLayout.LayoutParams) view.findViewById(
+                        R.id.conversation_icon_badge).getLayoutParams()).gravity);
+        builder.setStyle(new Notification.MessagingStyle(user)
+                .setConversationType(Notification.MessagingStyle.CONVERSATION_TYPE_NORMAL)
+                .addMessage("单聊", 3, first));
+        View single = inflate(builder.createBigContentView(), context);
+        assertEquals(Math.round(52f * density), single.findViewById(
+                R.id.conversation_icon).getLayoutParams().width);
+        style.setShortcutIcon(android.graphics.drawable.Icon.createWithResource(context,
+                android.R.drawable.ic_dialog_info));
+        builder.setStyle(style);
+        View groupIcon = inflate(builder.createBigContentView(), context);
+        assertEquals(Math.round(36f * density), groupIcon.findViewById(
+                R.id.conversation_icon).getLayoutParams().width);
+        assertEquals(Math.round(22f * density), ((android.widget.FrameLayout.LayoutParams)
+                groupIcon.findViewById(R.id.conversation_icon_badge).getLayoutParams()).topMargin);
+    }
+
 }

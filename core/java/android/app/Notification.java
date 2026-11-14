@@ -9803,6 +9803,9 @@ public class Notification implements Parcelable
                     p,
                     bindResult);
             if (isConversationLayout) {
+                contentView.setBoolean(R.id.status_bar_latest_event_content,
+                        "setSmartisanGeometryEnabled", p.mSmartisanMessagingSurface
+                                && !Flags.notificationsRedesignTemplates());
                 mBuilder.setTextViewColorPrimary(contentView, R.id.conversation_text, p);
                 mBuilder.setTextViewColorSecondary(contentView, R.id.app_name_divider, p);
             }

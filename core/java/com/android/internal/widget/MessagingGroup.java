@@ -223,6 +223,25 @@ public class MessagingGroup extends NotificationOptimizedLinearLayout implements
      *
      * @param showingAvatar should it be shown
      */
+    public void setSmartisanAvatarSize(boolean enabled) {
+        mConversationAvatarSize = enabled
+                ? Math.round(36f * getResources().getDisplayMetrics().density)
+                : getResources().getDimensionPixelSize(R.dimen.messaging_avatar_size);
+        ViewGroup.LayoutParams imageParams = mImageContainer.getLayoutParams();
+        imageParams.width = mConversationAvatarSize;
+        imageParams.height = mConversationAvatarSize;
+        mImageContainer.setLayoutParams(imageParams);
+        ViewGroup.LayoutParams sendingParams = mSendingSpinnerContainer.getLayoutParams();
+        sendingParams.height = mConversationAvatarSize;
+        mSendingSpinnerContainer.setLayoutParams(sendingParams);
+        if (mIsInConversation) {
+            ViewGroup.LayoutParams params = mAvatarView.getLayoutParams();
+            params.width = mConversationAvatarSize;
+            params.height = mConversationAvatarSize;
+            mAvatarView.setLayoutParams(params);
+        }
+    }
+
     public void setShowingAvatar(boolean showingAvatar) {
         mAvatarView.setVisibility(showingAvatar ? VISIBLE : GONE);
         mShowingAvatar = showingAvatar;
@@ -323,6 +342,7 @@ public class MessagingGroup extends NotificationOptimizedLinearLayout implements
         setMaxDisplayedLines(Integer.MAX_VALUE);
         setSingleLine(false);
         setShowingAvatar(true);
+        setSmartisanAvatarSize(false);
         MessagingPropertyAnimator.recycle(this);
         sInstancePool.release(MessagingGroup.this);
     }
