@@ -273,4 +273,40 @@ public class SmartisanNotificationTemplateTest {
                 nativeBuilder.createHeadsUpContentView().getLayoutId());
     }
 
+
+    @Test
+    @UiThreadTest
+    public void messagingCompactUsesLatestIncomingAndKeepsExpandedAndHeadsUpContracts() {
+        Context context = context(true);
+        android.app.Person user = new android.app.Person.Builder().setName("我").build();
+        android.app.Person sender = new android.app.Person.Builder().setName("联系人").build();
+        Notification.MessagingStyle style = new Notification.MessagingStyle(user)
+                .addMessage("收到的内容", 1, sender)
+                .addMessage("发出的内容", 2, (android.app.Person) null);
+        Notification.Builder nativeBuilder = new Notification.Builder(context, "message-test")
+                .setSmallIcon(android.R.drawable.ic_dialog_info).setStyle(style);
+        View compact = inflate(nativeBuilder.createContentView(), context);
+        assertEquals("base", compact.getTag());
+        assertEquals("联系人", ((TextView) compact.findViewById(R.id.title)).getText().toString());
+        assertEquals("收到的内容", ((TextView) compact.findViewById(R.id.text)).getText().toString());
+        style.setConversationTitle("群聊");
+        View group = inflate(nativeBuilder.createContentView(), context);
+        assertEquals("群聊", ((TextView) group.findViewById(R.id.title)).getText().toString());
+        String groupText = ((TextView) group.findViewById(R.id.text)).getText().toString();
+        assertTrue(groupText.contains("联系人"));
+        assertTrue(groupText.contains("收到的内容"));
+        assertTrue(inflate(nativeBuilder.createBigContentView(), context)
+                instanceof com.android.internal.widget.MessagingLayout);
+        assertTrue(inflate(nativeBuilder.createHeadsUpContentView(), context)
+                instanceof com.android.internal.widget.MessagingLayout);
+        Notification.Builder disabled = new Notification.Builder(context(false), "message-test")
+                .setSmallIcon(android.R.drawable.ic_dialog_info)
+                .setStyle(new Notification.MessagingStyle(user).addMessage("消息", 1, sender));
+        assertTrue(disabled.createContentView().getLayoutId()
+                != R.layout.smartisan_notification_template_material_base);
+        nativeBuilder.setStyle(new Notification.MessagingStyle(user));
+        View empty = inflate(nativeBuilder.createContentView(), context);
+        assertEquals(View.GONE, empty.findViewById(R.id.title).getVisibility());
+    }
+
 }

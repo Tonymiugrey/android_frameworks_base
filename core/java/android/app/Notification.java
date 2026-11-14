@@ -6030,7 +6030,8 @@ public class Notification implements Parcelable
                     || (mStyle != null && mStyle.getClass() != BigTextStyle.class
                     && mStyle.getClass() != InboxStyle.class
                     && mStyle.getClass() != BigPictureStyle.class
-                    && mStyle.getClass() != MediaStyle.class)
+                    && mStyle.getClass() != MediaStyle.class
+                    && mStyle.getClass() != MessagingStyle.class)
                     || !mContext.getResources().getBoolean(
                             R.bool.config_smartisanNotificationTemplatesEnabled)) {
                 return 0;
@@ -9597,6 +9598,33 @@ public class Notification implements Parcelable
          */
         @Override
         public RemoteViews makeContentView(boolean increasedHeight) {
+            if (!increasedHeight && getClass() == MessagingStyle.class
+                    && !mBuilder.mGeneratingHeadsUpContent
+                    && mBuilder.mContext.getResources().getBoolean(
+                            R.bool.config_smartisanNotificationTemplatesEnabled)) {
+                Message latest = findLatestIncomingMessage();
+                Person sender = latest == null ? null : latest.getSenderPerson();
+                CharSequence senderName = sender == null ? null : sender.getName();
+                if (latest != null && TextUtils.isEmpty(senderName)) {
+                    senderName = mUser.getName();
+                }
+                CharSequence text = latest == null ? null : latest.getText();
+                if (latest != null && mConversationTitle != null) {
+                    BidiFormatter bidi = BidiFormatter.getInstance();
+                    text = new SpannableStringBuilder()
+                            .append(bidi.unicodeWrap(senderName == null ? "" : senderName),
+                                    new ForegroundColorSpan(Color.BLACK), 0)
+                            .append("  ")
+                            .append(bidi.unicodeWrap(text == null ? "" : text));
+                }
+                StandardTemplateParams p = mBuilder.mParams.reset()
+                        .viewType(StandardTemplateParams.VIEW_TYPE_NORMAL)
+                        .hideProgress(true)
+                        .title(mConversationTitle != null ? mConversationTitle : senderName)
+                        .text(text);
+                return mBuilder.applyStandardTemplate(mBuilder.getCollapsedBaseLayoutResource(),
+                        p, null /* result */);
+            }
             // All messaging templates contain the actions
             ArrayList<Action> originalActions = mBuilder.mActions;
             try {
