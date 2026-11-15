@@ -2407,8 +2407,8 @@ public class QuickSettingsControllerImpl implements QuickSettingsController, Dum
             NotificationStackScrollLayout.OnOverscrollTopChangedListener {
         @Override
         public void onOverscrollTopChanged(float amount, boolean isRubberbanded) {
-            // When in split shade, overscroll shouldn't carry through to QS
-            if (mSplitShadeEnabled) {
+            // SOS owns page selection independently of the notification stack's overscroll.
+            if (mSplitShadeEnabled || useSmartisanShadeSurface()) {
                 return;
             }
             cancelExpansionAnimation();
@@ -2426,7 +2426,7 @@ public class QuickSettingsControllerImpl implements QuickSettingsController, Dum
         @Override
         public void flingTopOverscroll(float velocity, boolean open) {
             // in split shade mode we want to expand/collapse QS only when touch happens within QS
-            if (isSplitShadeAndTouchXOutsideQs(mInitialTouchX)) {
+            if (useSmartisanShadeSurface() || isSplitShadeAndTouchXOutsideQs(mInitialTouchX)) {
                 return;
             }
             mLastOverscroll = 0f;
