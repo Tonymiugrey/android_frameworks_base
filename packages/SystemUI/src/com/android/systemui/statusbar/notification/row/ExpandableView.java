@@ -484,6 +484,10 @@ public abstract class ExpandableView extends FrameLayout implements Dumpable, Ro
         return true;
     }
 
+    public boolean isClipToActualHeight() {
+        return mClipToActualHeight;
+    }
+
     public void setClipToActualHeight(boolean clipToActualHeight) {
         mClipToActualHeight = clipToActualHeight;
         updateClipping();

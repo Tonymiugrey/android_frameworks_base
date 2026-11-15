@@ -81,6 +81,54 @@ public class SmartisanNotificationGroupGeometryTest extends SysuiTestCase {
     }
 
     @Test
+    public void dragUsesLiveHeightsAndRetainsCollapsedScaleUntilExpansionCommits() {
+        var children = List.of(
+                new SmartisanNotificationGroupGeometry.Child(false, 60, 100, 30, 0),
+                new SmartisanNotificationGroupGeometry.Child(false, 60, 100, 50, 0));
+        var dragging = SmartisanNotificationGroupGeometry.resolveState(children,
+                false, true, .5f, 300, 60, 4, 9, 9);
+        assertEquals(0, dragging.children.get(0).y);
+        assertEquals(30, dragging.children.get(0).height);
+        assertEquals(36, dragging.children.get(1).y);
+        assertEquals(31, dragging.children.get(1).height);
+        assertEquals(.99f, dragging.children.get(1).scaleX, .00001f);
+        assertEquals(62, dragging.height);
+        var expanded = SmartisanNotificationGroupGeometry.resolveState(children,
+                true, true, .5f, 300, 60, 4, 9, 9);
+        assertEquals(41, expanded.children.get(1).y);
+        assertEquals(50, expanded.children.get(1).height);
+        assertEquals(1f, expanded.children.get(1).scaleX, 0f);
+        assertEquals(100, expanded.height);
+    }
+
+    @Test
+    public void expandedStandardCardsMoveAboveBottomAndHideOnlyAfterFullOverflow() {
+        var child = new SmartisanNotificationGroupGeometry.Child(false, 60, 100, 100, 0);
+        var result = SmartisanNotificationGroupGeometry.resolveState(
+                Collections.nCopies(3, child), true, false, 0f, 150, 60, 4, 9, 9);
+        assertEquals(0, result.children.get(0).y);
+        assertEquals(50, result.children.get(1).y);
+        assertEquals(50, result.children.get(2).y);
+        assertEquals(100, result.children.get(2).height);
+        assertFalse(result.children.get(1).hidden);
+        assertTrue(result.children.get(2).hidden);
+    }
+
+    @Test
+    public void expandedCustomCardsReserveTailAndAccountForTopClipping() {
+        var result = SmartisanNotificationGroupGeometry.resolveState(List.of(
+                new SmartisanNotificationGroupGeometry.Child(true, 60, 100, 100, 5),
+                new SmartisanNotificationGroupGeometry.Child(true, 60, 100, 100, 0)),
+                true, false, 0f, 150, 60, 4, 9, 9);
+        assertEquals(60, result.children.get(0).y);
+        assertEquals(76, result.children.get(0).height);
+        assertFalse(result.children.get(0).hidden);
+        assertEquals(0, result.children.get(1).height);
+        assertTrue(result.children.get(1).hidden);
+        assertEquals(269, result.height);
+    }
+
+    @Test
     public void emptyGroupAndChangingFirstChildRecomputePresentation() {
         assertEquals(0, resolve(List.of(), false, 1).height);
         List<SmartisanNotificationGroupGeometry.Child> children = new ArrayList<>();

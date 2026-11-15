@@ -209,11 +209,11 @@ public class NotificationChildrenContainer extends ViewGroup
             mNotificationHeaderMargin = mHeaderHeight;
             mNotificationTopPadding = 0;
             mTranslationForHeader = 0;
-            mSmartisanChildPadding = res.getDimensionPixelOffset(
+            mSmartisanChildPadding = res.getDimensionPixelSize(
                     R.dimen.smartisan_notification_group_collapsed_padding);
-            mSmartisanChildInterval = res.getDimensionPixelOffset(
+            mSmartisanChildInterval = res.getDimensionPixelSize(
                     R.dimen.smartisan_notification_group_expanded_interval);
-            mSmartisanTailHeight = res.getDimensionPixelOffset(
+            mSmartisanTailHeight = res.getDimensionPixelSize(
                     R.dimen.smartisan_notification_group_tail_height);
         }
         mHybridGroupManager.initDimens();
@@ -239,7 +239,7 @@ public class NotificationChildrenContainer extends ViewGroup
                 : Math.min(mAttachedChildren.size(), NUMBER_OF_CHILDREN_WHEN_CHILDREN_EXPANDED);
     }
 
-    private SmartisanNotificationGroupGeometry getSmartisanGeometry(boolean expanded) {
+    private List<SmartisanNotificationGroupGeometry.Child> getSmartisanChildren() {
         List<SmartisanNotificationGroupGeometry.Child> inputs = new ArrayList<>();
         for (ExpandableNotificationRow child : mAttachedChildren) {
             var layout = child.getShowingLayout();
@@ -250,29 +250,39 @@ public class NotificationChildrenContainer extends ViewGroup
                     : child.isExpanded(true) ? child.getMaxExpandHeight()
                             : layout.getMinHeight(true);
             inputs.add(new SmartisanNotificationGroupGeometry.Child(
-                    child.isSmartisanCustomNotification(), contracted, full));
+                    child.isSmartisanCustomNotification(), contracted, full,
+                    child.getIntrinsicHeight(), child.getClipTopAmount()));
         }
-        return SmartisanNotificationGroupGeometry.resolve(inputs, expanded, mHeaderHeight,
+        return inputs;
+    }
+
+    private SmartisanNotificationGroupGeometry getSmartisanGeometry(boolean expanded) {
+        return SmartisanNotificationGroupGeometry.resolve(getSmartisanChildren(), expanded,
+                mHeaderHeight,
                 mSmartisanChildPadding, mSmartisanChildInterval, mSmartisanTailHeight);
     }
 
+    private SmartisanNotificationGroupGeometry getSmartisanState(int parentHeight) {
+        return SmartisanNotificationGroupGeometry.resolveState(getSmartisanChildren(),
+                mChildrenExpanded, mUserLocked, mUserLocked ? getGroupExpandFraction() : 0f,
+                parentHeight, mHeaderHeight, mSmartisanChildPadding, mSmartisanChildInterval,
+                mSmartisanTailHeight);
+    }
+
     private void updateSmartisanState(ExpandableViewState parentState) {
-        var collapsed = getSmartisanGeometry(false);
-        var expanded = getSmartisanGeometry(true);
-        float fraction = mUserLocked ? getGroupExpandFraction() : mChildrenExpanded ? 1f : 0f;
+        var groupState = getSmartisanState(parentState.height);
         for (int i = 0; i < mAttachedChildren.size(); i++) {
             ExpandableNotificationRow child = mAttachedChildren.get(i);
-            var from = collapsed.children.get(i);
-            var to = expanded.children.get(i);
+            var geometry = groupState.children.get(i);
             ExpandableViewState state = child.getViewState();
-            state.height = Math.round(NotificationUtils.interpolate(
-                    from.height, to.height, fraction));
-            state.setYTranslation(NotificationUtils.interpolate(from.y, to.y, fraction));
-            state.setScaleX(NotificationUtils.interpolate(from.scaleX, to.scaleX, fraction));
-            state.setAlpha(state.height > 0 ? 1f : 0f);
-            state.hidden = state.height == 0;
+            state.height = geometry.height;
+            state.setYTranslation(geometry.y);
+            state.setScaleX(geometry.scaleX);
+            state.setAlpha(1f);
+            state.hidden = geometry.hidden;
             if (!child.isExpandAnimationRunning() && !mContainingNotification.hasExpandingChild()) {
-                state.setZTranslation(parentState.getZTranslation() - (i + 1) * .1f);
+                state.setZTranslation(geometry.hidden ? 0f
+                        : parentState.getZTranslation() - (i + 1) * .1f);
             }
             state.hideSensitive = parentState.hideSensitive;
             state.belowSpeedBump = parentState.belowSpeedBump;
@@ -284,26 +294,49 @@ public class NotificationChildrenContainer extends ViewGroup
             if (mHeaderViewState == null) mHeaderViewState = new ViewState();
             mHeaderViewState.initFrom(mGroupHeader);
             mHeaderViewState.setYTranslation(0);
-            mHeaderViewState.setAlpha(collapsed.headerVisible ? mHeaderVisibleAmount : 0f);
-            mHeaderViewState.hidden = !collapsed.headerVisible;
+            mHeaderViewState.setAlpha(groupState.headerVisible ? mHeaderVisibleAmount : 0f);
+            mHeaderViewState.hidden = !groupState.headerVisible;
             if (!mContainingNotification.hasExpandingChild()) {
                 mHeaderViewState.setZTranslation(mChildrenExpanded
                         ? parentState.getZTranslation() : 0);
             }
         }
         if (mSmartisanTail != null) {
-            boolean showTail = collapsed.headerVisible && mChildrenExpanded;
+            boolean showTail = groupState.headerVisible && mChildrenExpanded;
             mSmartisanTailState.initFrom(mSmartisanTail);
             mSmartisanTailState.hidden = !showTail;
             mSmartisanTailState.setAlpha(showTail ? 1f : 0f);
             mSmartisanTailState.setYTranslation(
                     Math.max(0, parentState.height - mSmartisanTailHeight));
             mSmartisanTailState.setZTranslation(mChildrenExpanded ? parentState.getZTranslation() : 0);
+            mSmartisanTailState.setXTranslation(getSmartisanTailTranslation());
             mSmartisanTail.setExpanded(showTail);
         }
         if (mGroupOverFlowState != null) {
             mGroupOverFlowState.setAlpha(0f);
             mGroupOverFlowState.hidden = true;
+        }
+    }
+
+    private float getSmartisanTailTranslation() {
+        if (!usesSmartisanGroupGeometry()) return 0f;
+        ExpandableNotificationRow row = mAttachedChildren.get(mAttachedChildren.size() - 1);
+        for (int i = mAttachedChildren.size() - 1; i >= 0; i--) {
+            ExpandableNotificationRow child = mAttachedChildren.get(i);
+            if (child.getVisibility() == VISIBLE && child.isClipToActualHeight()) {
+                row = child;
+                break;
+            }
+        }
+        return row.getTranslation();
+    }
+
+    public void updateSmartisanTailTranslation() {
+        if (mSmartisanTail != null) {
+            mSmartisanTailState.abortAnimation(mSmartisanTail, R.id.translation_x_animator_tag);
+            float translation = getSmartisanTailTranslation();
+            mSmartisanTailState.setXTranslation(translation);
+            mSmartisanTail.setTranslationX(translation);
         }
     }
 
@@ -459,6 +492,7 @@ public class NotificationChildrenContainer extends ViewGroup
         addView(divider);
         mDividers.add(newIndex, divider);
 
+        updateSmartisanTailTranslation();
         row.setContentTransformationAmount(0, false /* isLastChild */);
         row.setNotificationFaded(mContainingNotificationIsFaded);
 
@@ -497,6 +531,7 @@ public class NotificationChildrenContainer extends ViewGroup
             }
         });
 
+        updateSmartisanTailTranslation();
         row.setSystemChildExpanded(false);
         row.setNotificationFaded(false);
         row.setUserLocked(false);
@@ -842,11 +877,7 @@ public class NotificationChildrenContainer extends ViewGroup
      * in @param maxAllowedVisibleChildren
      */
     private int getIntrinsicHeight(float maxAllowedVisibleChildren) {
-        if (usesSmartisanGroupGeometry()) {
-            return Math.round(NotificationUtils.interpolate(getSmartisanGeometry(false).height,
-                    getSmartisanGeometry(true).height,
-                    mUserLocked ? getGroupExpandFraction() : mChildrenExpanded ? 1f : 0f));
-        }
+        if (usesSmartisanGroupGeometry()) return getSmartisanState(Integer.MAX_VALUE).height;
         if (showingAsLowPriority()) {
             if (AsyncGroupHeaderViewInflation.isEnabled()) {
                 return mHeaderHeight;
@@ -1134,6 +1165,7 @@ public class NotificationChildrenContainer extends ViewGroup
         }
         if (mSmartisanTail != null) mSmartisanTailState.applyToView(mSmartisanTail);
         updateChildrenClipping();
+        updateSmartisanTailTranslation();
     }
 
     private void updateChildrenClipping() {
@@ -1276,6 +1308,7 @@ public class NotificationChildrenContainer extends ViewGroup
         }
         if (mSmartisanTail != null) mSmartisanTailState.animateTo(mSmartisanTail, properties);
         updateChildrenClipping();
+        updateSmartisanTailTranslation();
     }
 
     public ExpandableNotificationRow getViewAtPosition(float y) {
@@ -1504,13 +1537,16 @@ public class NotificationChildrenContainer extends ViewGroup
         }
         mActualHeight = actualHeight;
         if (usesSmartisanGroupGeometry()) {
-            var collapsed = getSmartisanGeometry(false);
             var expanded = getSmartisanGeometry(true);
             float fraction = getGroupExpandFraction();
+            int visible = getMaxAllowedVisibleChildren(true);
             for (int i = 0; i < mAttachedChildren.size(); i++) {
-                mAttachedChildren.get(i).setActualHeight(Math.round(NotificationUtils.interpolate(
-                        collapsed.children.get(i).height, expanded.children.get(i).height,
-                        fraction)), false);
+                ExpandableNotificationRow child = mAttachedChildren.get(i);
+                int fullHeight = expanded.children.get(i).height;
+                int height = i < visible ? (int) NotificationUtils.interpolate(
+                        child.getShowingLayout().getMinHeight(false), fullHeight, fraction)
+                        : fullHeight;
+                child.setActualHeight(height, false);
             }
             return;
         }
@@ -1552,7 +1588,13 @@ public class NotificationChildrenContainer extends ViewGroup
     }
 
     private int getVisibleChildrenExpandHeight() {
-        if (usesSmartisanGroupGeometry()) return getSmartisanGeometry(true).height;
+        if (usesSmartisanGroupGeometry()) {
+            var expanded = getSmartisanGeometry(true);
+            int height = mHeaderHeight + mSmartisanTailHeight;
+            int visible = Math.min(getMaxAllowedVisibleChildren(true), expanded.children.size());
+            for (int i = 0; i < visible; i++) height += expanded.children.get(i).height;
+            return height;
+        }
         int intrinsicHeight = mNotificationHeaderMargin + mCurrentHeaderTranslation
                 + mNotificationTopPadding + mDividerHeight;
         int visibleChildren = 0;
@@ -1727,10 +1769,7 @@ public class NotificationChildrenContainer extends ViewGroup
         if (usesSmartisanGroupGeometry()) {
             int index = mAttachedChildren.indexOf(childInGroup);
             if (index < 0) return 0;
-            float fraction = mUserLocked ? getGroupExpandFraction() : mChildrenExpanded ? 1f : 0f;
-            return Math.round(NotificationUtils.interpolate(
-                    getSmartisanGeometry(false).children.get(index).y,
-                    getSmartisanGeometry(true).children.get(index).y, fraction));
+            return getSmartisanState(Integer.MAX_VALUE).children.get(index).y;
         }
         int position = mNotificationHeaderMargin + mCurrentHeaderTranslation
                 + mNotificationTopPadding;
@@ -1754,6 +1793,7 @@ public class NotificationChildrenContainer extends ViewGroup
     public void setClipBottomAmount(int clipBottomAmount) {
         mClipBottomAmount = clipBottomAmount;
         updateChildrenClipping();
+        updateSmartisanTailTranslation();
     }
 
     /**

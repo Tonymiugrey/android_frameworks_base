@@ -46,6 +46,7 @@ import com.android.systemui.statusbar.notification.NotificationClicker;
 import com.android.systemui.statusbar.notification.NotificationClickerLogger;
 import com.android.systemui.statusbar.notification.collection.NotificationEntry;
 import com.android.systemui.statusbar.notification.stack.SmartisanNotificationTailView;
+import com.android.systemui.statusbar.notification.stack.NotificationChildrenContainer;
 import com.android.systemui.statusbar.notification.headsup.PinnedStatus;
 
 import org.junit.Before;
@@ -226,6 +227,95 @@ public class SmartisanNotificationSurfaceTest extends SysuiTestCase {
         when(row.isSmartisanGroupSummary()).thenReturn(false);
         clicker.onClick(row);
         verify(starter, times(1)).onNotificationClicked(entry, row);
+    }
+
+    @Test
+    @DisableFlags(android.app.Flags.FLAG_NOTIFICATIONS_REDESIGN_TEMPLATES)
+    public void footerFollowsLastVisibleClippedRowAndRestoresAfterResetAndRemoval()
+            throws Exception {
+        ExpandableNotificationRow group = createNativeGroup(3, true);
+        group.setDismissUsingRowTranslationX(true);
+        NotificationChildrenContainer container = group.getChildrenContainer();
+        var children = container.getAttachedChildren();
+        ExpandableNotificationRow second = children.get(1);
+        ExpandableNotificationRow last = children.get(2);
+        SmartisanNotificationTailView footer = null;
+        for (int i = 0; i < container.getChildCount(); i++) {
+            if (container.getChildAt(i) instanceof SmartisanNotificationTailView tail) footer = tail;
+        }
+        assertTrue(footer != null);
+        second.setTranslation(20f);
+        last.setTranslation(40f);
+        assertEquals(40f, footer.getTranslationX(), 0f);
+        last.setVisibility(View.INVISIBLE);
+        container.updateSmartisanTailTranslation();
+        assertEquals(20f, footer.getTranslationX(), 0f);
+        last.setVisibility(View.VISIBLE);
+        last.setClipToActualHeight(false);
+        container.updateSmartisanTailTranslation();
+        assertEquals(20f, footer.getTranslationX(), 0f);
+        last.setClipToActualHeight(true);
+        container.updateSmartisanTailTranslation();
+        assertEquals(40f, footer.getTranslationX(), 0f);
+        last.resetTranslation();
+        assertEquals(0f, footer.getTranslationX(), 0f);
+        last.setTranslation(35f);
+        group.removeChildNotification(last);
+        assertEquals(20f, footer.getTranslationX(), 0f);
+        last.setTranslation(90f);
+        assertEquals(20f, footer.getTranslationX(), 0f);
+        group.removeChildNotification(second);
+        group.removeChildNotification(children.get(0));
+        assertEquals(0f, footer.getTranslationX(), 0f);
+    }
+
+    @Test
+    @DisableFlags(android.app.Flags.FLAG_NOTIFICATIONS_REDESIGN_TEMPLATES)
+    public void customGroupDragInterpolatesOnlyFirstVisibleChildrenFromEmpty() throws Exception {
+        ExpandableNotificationRow group = createNativeGroup(3, true);
+        NotificationChildrenContainer container = group.getChildrenContainer();
+        var children = container.getAttachedChildren();
+        int fullHeight = children.get(0).getShowingLayout().getMinHeight(true);
+        int collapsed = container.getCollapsedHeight();
+        int tail = mContext.getResources().getDimensionPixelSize(
+                R.dimen.smartisan_notification_group_tail_height);
+        int goal = collapsed + tail + fullHeight * 2;
+        group.setUserLocked(true);
+        container.setActualHeight(goal - 1);
+        assertEquals((goal - 1 - collapsed) / (float) (goal - collapsed),
+                container.getGroupExpandFraction(), .000001f);
+        container.setActualHeight(collapsed + (goal - collapsed) / 2);
+        float fraction = container.getGroupExpandFraction();
+        assertEquals(.5f, fraction, .01f);
+        assertEquals((int) (fullHeight * fraction), children.get(0).getActualHeight());
+        assertEquals((int) (fullHeight * fraction), children.get(1).getActualHeight());
+        assertEquals(fullHeight, children.get(2).getActualHeight());
+        assertEquals(4, children.get(0).getPrivateLayout().calculateVisibleType());
+        assertEquals(4, children.get(1).getPrivateLayout().calculateVisibleType());
+    }
+
+    private ExpandableNotificationRow createNativeGroup(int count, boolean custom) throws Exception {
+        overrideResource(com.android.internal.R.bool.config_smartisanNotificationTemplatesEnabled,
+                true);
+        NotificationTestHelper helper = new NotificationTestHelper(
+                mContext, mDependency, TestableLooper.get(this));
+        helper.setDefaultInflationFlags(NotificationRowContentBinder.FLAG_CONTENT_VIEW_ALL);
+        ExpandableNotificationRow group = helper.createGroup(count);
+        for (var child : group.getChildrenContainer().getAttachedChildren()) {
+            View contracted = child.getPrivateLayout().getContractedChild();
+            contracted.setTagInternal(com.android.internal.R.id.smartisan_notification_template,
+                    custom ? 0 : 1);
+            contracted.layout(0, 0, 400, 100);
+            View expanded = child.getPrivateLayout().getExpandedChild();
+            if (expanded != null) {
+                expanded.setTagInternal(com.android.internal.R.id.smartisan_notification_template,
+                        custom ? 0 : 1);
+                expanded.layout(0, 0, 400, 100);
+            }
+            child.setVisibility(View.VISIBLE);
+        }
+        group.updateChildrenAppearance();
+        return group;
     }
 
     private ExpandableNotificationRow createRow() throws Exception {

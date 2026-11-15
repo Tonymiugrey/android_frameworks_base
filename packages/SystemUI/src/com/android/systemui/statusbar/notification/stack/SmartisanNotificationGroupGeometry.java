@@ -4,17 +4,26 @@ package com.android.systemui.statusbar.notification.stack;
 import java.util.ArrayList;
 import java.util.List;
 
-/** SOS card endpoints. The one-pixel overlap is deliberately independent of display density. */
+/** SOS group states, including live child heights during a drag. */
 final class SmartisanNotificationGroupGeometry {
     static final class Child {
         final boolean custom;
         final int contractedHeight;
         final int expandedHeight;
+        final int intrinsicHeight;
+        final int clipTop;
 
         Child(boolean custom, int contractedHeight, int expandedHeight) {
+            this(custom, contractedHeight, expandedHeight, expandedHeight, 0);
+        }
+
+        Child(boolean custom, int contractedHeight, int expandedHeight, int intrinsicHeight,
+                int clipTop) {
             this.custom = custom;
             this.contractedHeight = Math.max(0, contractedHeight);
             this.expandedHeight = Math.max(0, expandedHeight);
+            this.intrinsicHeight = Math.max(0, intrinsicHeight);
+            this.clipTop = Math.max(0, clipTop);
         }
     }
 
@@ -22,11 +31,13 @@ final class SmartisanNotificationGroupGeometry {
         final int y;
         final int height;
         final float scaleX;
+        final boolean hidden;
 
-        State(int y, int height, float scaleX) {
+        State(int y, int height, float scaleX, boolean hidden) {
             this.y = y;
             this.height = height;
             this.scaleX = scaleX;
+            this.hidden = hidden;
         }
     }
 
@@ -43,7 +54,20 @@ final class SmartisanNotificationGroupGeometry {
 
     static SmartisanNotificationGroupGeometry resolve(List<Child> inputs, boolean expanded,
             int headerHeight, int padding, int interval, int tailHeight) {
+        List<Child> endpoints = new ArrayList<>(inputs.size());
+        for (Child child : inputs) {
+            endpoints.add(new Child(child.custom, child.contractedHeight, child.expandedHeight,
+                    expanded ? child.expandedHeight : 0, 0));
+        }
+        return resolveState(endpoints, expanded, false, 0f, Integer.MAX_VALUE,
+                headerHeight, padding, interval, tailHeight);
+    }
+
+    static SmartisanNotificationGroupGeometry resolveState(List<Child> inputs, boolean expanded,
+            boolean userLocked, float expandFraction, int parentHeight, int headerHeight,
+            int padding, int interval, int tailHeight) {
         boolean customGroup = !inputs.isEmpty() && inputs.get(0).custom;
+        float fraction = Math.max(0f, Math.min(1f, expandFraction));
         List<State> states = new ArrayList<>(inputs.size());
         int y = customGroup ? headerHeight : 0;
         int firstHeight = 0;
@@ -51,43 +75,74 @@ final class SmartisanNotificationGroupGeometry {
         float scale = 1f;
         for (int i = 0; i < inputs.size(); i++) {
             Child child = inputs.get(i);
-            if (expanded) {
-                states.add(new State(y, child.expandedHeight, 1f));
-                y += child.expandedHeight;
-                if (!customGroup && i < inputs.size() - 1) y += interval;
-                continue;
-            }
             if (i > 0) {
-                if (child.custom) {
-                    y += padding;
-                } else if (i < 3) {
+                if (userLocked) {
+                    y = (int) (y + padding * (1f - fraction));
+                } else if (child.custom) {
+                    y += expanded ? 0 : padding;
+                } else if (!expanded && i < 3) {
                     y += previousHeight - Math.min(firstHeight, child.contractedHeight) - 1;
                 }
             }
-            int height = 0;
-            if (!child.custom) {
-                previousHeight = child.contractedHeight;
+            int childY = y;
+            int height = child.intrinsicHeight;
+            boolean hidden = false;
+            if (!expanded && !child.custom) {
+                previousHeight = height == 0 ? child.contractedHeight : height;
                 if (i == 0) firstHeight = previousHeight;
                 if (i < 3) {
                     previousHeight = Math.min(firstHeight, previousHeight);
+                    // The original overlap compensates one physical pixel, not one dp.
                     height = previousHeight + (i > 0 ? 1 : 0);
                 }
+            } else if (expanded) {
+                int top = y + child.clipTop;
+                int available = parentHeight - (child.custom ? tailHeight : 0);
+                int overflow = top + height - available;
+                if (child.custom) {
+                    height = Math.min(height, Math.max(available - top, 0));
+                    hidden = height == 0;
+                } else if (overflow >= 0) {
+                    childY -= overflow;
+                    hidden = overflow >= tailHeight + height;
+                }
             }
-            states.add(new State(y, height, scale));
-            if (!customGroup && i < 2) {
-                y += padding;
-                scale -= .01f;
+            states.add(new State(childY, height, scale, hidden));
+            y += child.intrinsicHeight;
+            if (!customGroup) {
+                if (expanded) {
+                    y += interval;
+                } else if (i < 2) {
+                    y += padding;
+                    scale -= .01f;
+                }
             }
         }
-        int height;
-        if (inputs.isEmpty()) {
-            height = 0;
-        } else if (expanded) {
-            height = y + (customGroup ? tailHeight : 0);
-        } else {
-            height = customGroup ? headerHeight
-                    : inputs.get(0).contractedHeight + Math.min(2, inputs.size() - 1) * padding;
-        }
+        int height = intrinsicHeight(inputs, expanded, userLocked, fraction,
+                headerHeight, padding, interval, tailHeight);
         return new SmartisanNotificationGroupGeometry(customGroup, height, states);
+    }
+
+    private static int intrinsicHeight(List<Child> inputs, boolean expanded, boolean userLocked,
+            float fraction, int headerHeight, int padding, int interval, int tailHeight) {
+        if (inputs.isEmpty()) return 0;
+        boolean custom = inputs.get(0).custom;
+        int height = custom ? headerHeight : expanded ? 0 : inputs.get(0).contractedHeight;
+        for (int i = 0; i < inputs.size(); i++) {
+            Child child = inputs.get(i);
+            if (i == 0) {
+                if (!userLocked && !custom && expanded) height -= interval;
+            } else if (userLocked) {
+                height = (int) (height + padding * (1f - fraction));
+            } else if (!expanded && (custom ? child.intrinsicHeight != 0 : i < 3)) {
+                height += padding;
+            }
+            if (custom) {
+                height += child.intrinsicHeight;
+            } else if (expanded) {
+                height += child.intrinsicHeight + interval;
+            }
+        }
+        return height + (custom && expanded ? tailHeight : 0);
     }
 }

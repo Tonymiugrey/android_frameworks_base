@@ -1308,9 +1308,14 @@ public class NotificationContentView extends FrameLayout implements Notification
                 height = mContentHeight;
             }
             int expandedVisualType = getVisualTypeForHeight(height);
-            int collapsedVisualType = mIsChildInGroup && !isGroupExpanded()
-                    && !isInSmartisanGroup() ? VISIBLE_TYPE_SINGLELINE
-                    : getVisualTypeForHeight(mContainingNotification.getCollapsedHeight());
+            int collapsedVisualType;
+            if (mIsChildInGroup && !isGroupExpanded()) {
+                collapsedVisualType = isInSmartisanGroup()
+                        ? VISIBLE_TYPE_SMARTISAN_EMPTY : VISIBLE_TYPE_SINGLELINE;
+            } else {
+                collapsedVisualType = getVisualTypeForHeight(
+                        mContainingNotification.getCollapsedHeight());
+            }
             return mTransformationStartVisibleType == collapsedVisualType
                     ? expandedVisualType
                     : collapsedVisualType;

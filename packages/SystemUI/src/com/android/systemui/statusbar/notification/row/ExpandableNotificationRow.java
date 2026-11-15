@@ -2496,6 +2496,9 @@ public class ExpandableNotificationRow extends ActivatableNotificationView
         if (mMenuRow != null) {
             mMenuRow.resetMenu();
         }
+        if (mNotificationParent != null && mNotificationParent.getChildrenContainer() != null) {
+            mNotificationParent.getChildrenContainer().updateSmartisanTailTranslation();
+        }
     }
 
     void onGutsOpened() {
@@ -2614,6 +2617,9 @@ public class ExpandableNotificationRow extends ActivatableNotificationView
 
         if (mMenuRow != null && mMenuRow.getMenuView() != null) {
             mMenuRow.onParentTranslationUpdate(translationX);
+        }
+        if (mNotificationParent != null && mNotificationParent.getChildrenContainer() != null) {
+            mNotificationParent.getChildrenContainer().updateSmartisanTailTranslation();
         }
     }
 
