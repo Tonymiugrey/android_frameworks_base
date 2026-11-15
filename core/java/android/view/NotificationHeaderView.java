@@ -50,6 +50,7 @@ public class NotificationHeaderView extends RelativeLayout {
     private NotificationTopLineView mTopLineView;
     private NotificationExpandButton mExpandButton;
     private View mAltExpandTarget;
+    private View mSmartisanGroupCount;
     private CachingIconView mIcon;
     private Drawable mBackground;
     private boolean mEntireHeaderClickable;
@@ -94,7 +95,16 @@ public class NotificationHeaderView extends RelativeLayout {
         mTopLineView = findViewById(R.id.notification_top_line);
         mExpandButton = findViewById(R.id.expand_button);
         mAltExpandTarget = findViewById(R.id.alternate_expand_target);
+        mSmartisanGroupCount = findViewById(R.id.smartisan_notification_group_count);
         setClipToPadding(false);
+    }
+
+    @Override
+    protected void onLayout(boolean changed, int left, int top, int right, int bottom) {
+        super.onLayout(changed, left, top, right, bottom);
+        if (mExpandClickListener != null) {
+            mTouchListener.bindTouchRects();
+        }
     }
 
     /**
@@ -294,6 +304,11 @@ public class NotificationHeaderView extends RelativeLayout {
         }
 
         private boolean isInside(float x, float y) {
+            if (mSmartisanGroupCount != null && mSmartisanGroupCount.getVisibility() == VISIBLE) {
+                return mExpandButtonRect.contains((int) x, (int) y)
+                        || (!mExpandOnlyOnButton && x >= 0 && x < getWidth()
+                        && y >= 0 && y < 32 * getResources().getDisplayMetrics().density);
+            }
             if (mAcceptAllTouches) {
                 return true;
             }

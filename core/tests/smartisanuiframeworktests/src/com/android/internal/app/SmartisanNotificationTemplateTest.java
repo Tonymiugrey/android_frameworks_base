@@ -817,4 +817,51 @@ public class SmartisanNotificationTemplateTest {
                 .findViewById(android.R.id.text1)).getCurrentTextColor());
     }
 
+    @Test
+    @UiThreadTest
+    public void groupHeadersUseOriginalGeometryAndFallbackTitle() {
+        Context context = context(true);
+        float density = context.getResources().getDisplayMetrics().density;
+        Notification.Builder builder = builder(context);
+        RemoteViews remote = builder.makeNotificationGroupHeader();
+        assertEquals(R.layout.smartisan_notification_template_group_header, remote.getLayoutId());
+        remote.setViewVisibility(R.id.expand_button, View.VISIBLE);
+        View header = remote.apply(context, null);
+        android.view.NotificationHeaderView nativeHeader =
+                (android.view.NotificationHeaderView) header;
+        nativeHeader.setOnClickListener(v -> {});
+        int width = Math.round(360f * density);
+        header.measure(View.MeasureSpec.makeMeasureSpec(width, View.MeasureSpec.EXACTLY),
+                View.MeasureSpec.makeMeasureSpec(Math.round(373f * density),
+                        View.MeasureSpec.AT_MOST));
+        header.layout(0, 0, width, header.getMeasuredHeight());
+        assertTrue(header instanceof android.view.NotificationHeaderView);
+        assertEquals(Math.round(60f * density), header.getMeasuredHeight());
+        assertEquals("通知标题", ((TextView) header.findViewById(R.id.title)).getText().toString());
+        assertEquals(Math.round(36f * density), header.findViewById(R.id.icon).getMeasuredWidth());
+        TextView count = header.findViewById(R.id.smartisan_notification_group_count);
+        assertEquals(View.GONE, count.getVisibility());
+        assertEquals(0x66000000, count.getCurrentTextColor());
+        android.view.ViewGroup.MarginLayoutParams description =
+                (android.view.ViewGroup.MarginLayoutParams) ((View) count.getParent())
+                        .getLayoutParams();
+        assertEquals(Math.round(60f * density), description.getMarginStart());
+        assertEquals(Math.round(31f * density), description.topMargin);
+        count.setVisibility(View.VISIBLE);
+        nativeHeader.setExpandOnlyOnButton(true);
+        assertTrue(!nativeHeader.isInTouchRect(180f * density, 16f * density));
+        assertTrue(nativeHeader.isInTouchRect(header.getWidth() - 20f * density, 16f * density));
+        nativeHeader.setExpandOnlyOnButton(false);
+        assertTrue(nativeHeader.isInTouchRect(180f * density, 16f * density));
+        assertTrue(!nativeHeader.isInTouchRect(180f * density, 45f * density));
+        builder.setContentTitle(null);
+        View fallback = inflate(builder.makeNotificationGroupHeader(), context);
+        assertEquals(builder.loadHeaderAppName(), ((TextView) fallback.findViewById(
+                R.id.title)).getText().toString());
+        assertEquals(R.layout.smartisan_notification_template_group_header,
+                builder.makeLowPriorityContentView(true).getLayoutId());
+        assertTrue(builder(context(false)).makeNotificationGroupHeader().getLayoutId()
+                != R.layout.smartisan_notification_template_group_header);
+    }
+
 }

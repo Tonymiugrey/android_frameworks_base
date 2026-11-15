@@ -5916,6 +5916,9 @@
   <java-symbol type="layout" name="smartisan_notification_template_material_big_messaging" />
   <java-symbol type="layout" name="smartisan_notification_template_material_conversation" />
   <java-symbol type="layout" name="smartisan_notification_template_material_call" />
+  <java-symbol type="layout" name="smartisan_notification_template_group_header" />
+  <java-symbol type="id" name="smartisan_notification_group_count" />
+  <java-symbol type="id" name="smartisan_notification_group_other" />
   <java-symbol type="layout" name="smartisan_notification_template_material_big_call" />
   <java-symbol type="id" name="smartisan_conversation_unread_count" />
   <java-symbol type="layout" name="smartisan_notification_template_material_media" />

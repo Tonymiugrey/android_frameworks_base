@@ -195,5 +195,13 @@
     "tests": "Two methods cover explicit/minimal decoration, source attribution, custom text/click/progress, actions/no-actions, margin/index/flags, media reserved space and clone/HUN color boundaries",
     "runtime": "Paired framework device execution pending",
     "color_host": "A15 removed RemoteViews.overrideTextColors. Dedicated stateless LinearLayout host applies original clearColorSpans and text-color traversal after child attachment, using existing A15 ContrastColorUtil."
+  },
+  "group_header": {
+    "source": "R2 SOS8.5.3 SmartisanNotificationHeaderView, NotificationChildrenContainer, Builder.makeNotificationHeader and HeaderTouchListener",
+    "presentation": "Reuse original36dp icon/13.5dp title header,60dp high, count/detail row start60/top31dp and12.5dp#66000000",
+    "integration": "Keep real NotificationHeaderView root, classic/minimized header APIs, legacy/async container attachment and full untruncated count. Modern auto-group flag maps original ranker_custom_group behavior.",
+    "touch": "Normal group captures arrow48dp target only; automatic group also captures full-width top32dp. Unbound minimized header keeps platform touch policy.",
+    "pending": "Group stack/child appearance/background/tail, full expanded-group app click behavior and integrated visual acceptance",
+    "resource_owner": "Resolve SystemUI plural/description text through explicit host context, assign CharSequence to RemoteViews children whose resources belong to the source application. Foreign-context regression included."
   }
 }

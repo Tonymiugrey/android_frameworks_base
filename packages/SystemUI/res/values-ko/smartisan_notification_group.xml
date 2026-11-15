@@ -1,0 +1,10 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Original R2 SOS8.5.3 notification group descriptions. -->
+<resources>
+    <plurals name="smartisan_notification_group_counts">
+        <item quantity="one">%d 개 알림</item>
+        <item quantity="other">%d 개 알림</item>
+    </plurals>
+    <string name="smartisan_notification_group_fold">, 접으려면 탭하세요.</string>
+    <string name="smartisan_notification_group_unfold">, 펼치려면 탭하세요.</string>
+</resources>

@@ -44,6 +44,7 @@ import com.android.internal.widget.NotificationExpandButton;
 import com.android.systemui.res.R;
 import com.android.systemui.statusbar.TransformableView;
 import com.android.systemui.statusbar.ViewTransformationHelper;
+import com.android.systemui.statusbar.notification.stack.SmartisanNotificationGroupHeader;
 import com.android.systemui.statusbar.notification.CustomInterpolatorTransformation;
 import com.android.systemui.statusbar.notification.FeedbackIcon;
 import com.android.systemui.statusbar.notification.ImageTransformState;
@@ -318,6 +319,11 @@ public class NotificationHeaderViewWrapper extends NotificationViewWrapper imple
     @Override
     public void setExpanded(boolean expanded) {
         mExpandButton.setExpanded(expanded);
+        if (mView.findViewById(com.android.internal.R.id.smartisan_notification_group_other)
+                != null) {
+            SmartisanNotificationGroupHeader.updateDescription(
+                    mRow.getContext(), mView, mRow.getEntry().getSbn().getNotification(), expanded);
+        }
     }
 
     @Override

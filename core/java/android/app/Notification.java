@@ -826,7 +826,8 @@ public class Notification implements Parcelable
                 || layoutId == R.layout.smartisan_notification_template_material_big_messaging
                 || layoutId == R.layout.smartisan_notification_template_material_conversation
                 || layoutId == R.layout.smartisan_notification_template_material_call
-                || layoutId == R.layout.smartisan_notification_template_material_big_call) {
+                || layoutId == R.layout.smartisan_notification_template_material_big_call
+                || layoutId == R.layout.smartisan_notification_template_group_header) {
             return true;
         }
         if (Flags.notificationsRedesignTemplates()) {
@@ -7045,6 +7046,22 @@ public class Notification implements Parcelable
         private RemoteViews makeNotificationHeader(StandardTemplateParams p) {
             // Headers on their own are never colorized
             p.disallowColorization();
+            if (!mGeneratingHeadsUpContent && !Flags.notificationsRedesignTemplates()
+                    && (p.mViewType == StandardTemplateParams.VIEW_TYPE_GROUP_HEADER
+                    || p.mViewType == StandardTemplateParams.VIEW_TYPE_MINIMIZED)
+                    && mContext.getResources().getBoolean(
+                            R.bool.config_smartisanNotificationTemplatesEnabled)) {
+                p.mSmartisanTemplate = true;
+                if (TextUtils.isEmpty(p.mTitle)) p.title(loadHeaderAppName());
+                RemoteViews header = applySmartisanTemplate(
+                        R.layout.smartisan_notification_template_group_header, p, null);
+                header.setIntTag(R.id.notification_header, R.id.smartisan_notification_template, 1);
+                bindSmartisanNotificationText(header, R.id.smartisan_notification_group_count,
+                        null, 0x66000000);
+                bindSmartisanNotificationText(header, R.id.smartisan_notification_group_other,
+                        null, 0x66000000);
+                return header;
+            }
             RemoteViews header = new BuilderRemoteViews(mContext.getApplicationInfo(),
                     getHeaderLayoutResource());
             resetNotificationHeader(header);

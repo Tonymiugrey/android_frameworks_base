@@ -1,0 +1,10 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Original R2 SOS8.5.3 notification group descriptions. -->
+<resources>
+    <plurals name="smartisan_notification_group_counts">
+        <item quantity="one">%d 件通知</item>
+        <item quantity="other">%d 件通知</item>
+    </plurals>
+    <string name="smartisan_notification_group_fold">, タップして折りたたむ</string>
+    <string name="smartisan_notification_group_unfold">, タップして展開する</string>
+</resources>

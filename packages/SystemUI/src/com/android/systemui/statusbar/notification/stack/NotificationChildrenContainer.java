@@ -189,6 +189,14 @@ public class NotificationChildrenContainer extends ViewGroup
         mTranslationForHeader = res.getDimensionPixelOffset(
                 com.android.internal.R.dimen.notification_content_margin)
                 - mNotificationHeaderMargin;
+        if (!notificationsRedesignTemplates() && res.getBoolean(
+                com.android.internal.R.bool.config_smartisanNotificationTemplatesEnabled)) {
+            mHeaderHeight = res.getDimensionPixelSize(
+                    R.dimen.smartisan_notification_group_header_height);
+            mNotificationHeaderMargin = mHeaderHeight;
+            mNotificationTopPadding = 0;
+            mTranslationForHeader = 0;
+        }
         mHybridGroupManager.initDimens();
         mMinSingleLineHeight = getResources().getDimensionPixelSize(
                 R.dimen.conversation_single_line_face_pile_size);
@@ -590,18 +598,33 @@ public class NotificationChildrenContainer extends ViewGroup
      * Update the appearance of the children to reduce redundancies.
      */
     public void updateChildrenAppearance() {
+        updateSmartisanGroupHeaders();
         mGroupingUtil.updateChildrenAppearance();
     }
 
-    private void setExpandButtonNumber(NotificationViewWrapper wrapper) {
+    private void updateSmartisanGroupHeaders() {
+        if (mContainingNotification == null || mContainingNotification.getEntry() == null) return;
+        Notification notification = mContainingNotification.getEntry().getSbn().getNotification();
+        SmartisanNotificationGroupHeader.bind(
+                getContext(), mGroupHeader, notification, mUntruncatedChildCount, mChildrenExpanded);
+        SmartisanNotificationGroupHeader.bind(
+                getContext(), mMinimizedGroupHeader, notification, mUntruncatedChildCount,
+                mChildrenExpanded);
+    }
+
+    private void setExpandButtonNumber(NotificationHeaderViewWrapper wrapper) {
         View expandButton = wrapper == null
                 ? null : wrapper.getExpandButton();
         if (expandButton instanceof NotificationExpandButton) {
-            ((NotificationExpandButton) expandButton).setNumber(mUntruncatedChildCount);
+            boolean originalHeader = wrapper.getNotificationHeader().findViewById(
+                    com.android.internal.R.id.smartisan_notification_group_count) != null;
+            ((NotificationExpandButton) expandButton).setNumber(
+                    originalHeader ? 0 : mUntruncatedChildCount);
         }
     }
 
     public void updateGroupOverflow() {
+        updateSmartisanGroupHeaders();
         if (mShowGroupCountInExpander) {
             setExpandButtonNumber(mGroupHeaderWrapper);
             setExpandButtonNumber(mMinimizedGroupHeaderWrapper);
@@ -1125,6 +1148,7 @@ public class NotificationChildrenContainer extends ViewGroup
 
     public void setChildrenExpanded(boolean childrenExpanded) {
         mChildrenExpanded = childrenExpanded;
+        updateSmartisanGroupHeaders();
         updateExpansionStates();
         if (mGroupHeaderWrapper != null) {
             mGroupHeaderWrapper.setExpanded(childrenExpanded);

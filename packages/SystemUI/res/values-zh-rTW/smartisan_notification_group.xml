@@ -1,0 +1,11 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Original R2 SOS8.5.3 notification group descriptions. -->
+<resources>
+    <plurals name="smartisan_notification_group_counts">
+        <item quantity="one">%d 條通知</item>
+        <item quantity="other">%d 條通知</item>
+    </plurals>
+    <string name="smartisan_notification_group_details">，点击前往应用查看详情</string>
+    <string name="smartisan_notification_group_fold">，點擊收起</string>
+    <string name="smartisan_notification_group_unfold">，點擊展開</string>
+</resources>

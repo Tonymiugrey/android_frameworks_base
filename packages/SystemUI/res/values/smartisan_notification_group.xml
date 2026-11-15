@@ -1,0 +1,12 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Original R2 SOS8.5.3 notification group descriptions. -->
+<resources>
+    <dimen name="smartisan_notification_group_header_height">60dp</dimen>
+    <plurals name="smartisan_notification_group_counts">
+        <item quantity="one">%d Notification</item>
+        <item quantity="other">%d Notifications</item>
+    </plurals>
+    <string name="smartisan_notification_group_details">, tap for details</string>
+    <string name="smartisan_notification_group_fold">, Tap to Fold</string>
+    <string name="smartisan_notification_group_unfold">, Tap to Unfold</string>
+</resources>
