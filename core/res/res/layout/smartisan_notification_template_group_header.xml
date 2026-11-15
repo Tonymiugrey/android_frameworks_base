@@ -139,7 +139,7 @@
         android:orientation="horizontal"
         android:visibility="gone" />
 
-    <View android:id="@id/alternate_expand_target"
+    <ImageView android:id="@id/alternate_expand_target"
         android:layout_width="60dp" android:layout_height="60dp"
         android:layout_alignParentStart="true" android:visibility="invisible" />
 

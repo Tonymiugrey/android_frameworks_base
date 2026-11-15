@@ -18,7 +18,7 @@
     </LinearLayout>
     <FrameLayout android:layout_width="match_parent" android:layout_height="wrap_content"
         android:layout_gravity="bottom">
-        <View android:layout_width="match_parent" android:layout_height="2px"
+        <ImageView android:layout_width="match_parent" android:layout_height="2px"
             android:background="#14000000" />
         <LinearLayout android:id="@id/media_actions" android:layout_width="match_parent"
             android:layout_height="wrap_content" android:orientation="horizontal"

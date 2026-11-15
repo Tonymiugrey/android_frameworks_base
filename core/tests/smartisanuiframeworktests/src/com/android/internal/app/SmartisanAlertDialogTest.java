@@ -11,6 +11,12 @@ import static org.junit.Assert.assertTrue;
 import android.app.AlertDialog;
 import android.content.Context;
 import android.graphics.Outline;
+import android.graphics.Bitmap;
+import android.graphics.Canvas;
+import android.graphics.Color;
+import android.os.Bundle;
+import android.view.LayoutInflater;
+import android.widget.FrameLayout;
 import android.graphics.Rect;
 import android.util.TypedValue;
 import android.view.View;
@@ -54,6 +60,30 @@ public class SmartisanAlertDialogTest {
         assertEquals(View.VISIBLE, dialog.getButton(AlertDialog.BUTTON_POSITIVE).getVisibility());
         assertEquals(View.VISIBLE, dialog.getButton(AlertDialog.BUTTON_NEGATIVE).getVisibility());
         assertNotNull(dialog.getButton(AlertDialog.BUTTON_POSITIVE).getBackground());
+    }
+
+    @Test
+    @UiThreadTest
+    public void lateSystemErrorActionsReceiveAnOpaquePanelBeforeFirstDraw() {
+        AlertDialog dialog = new AlertDialog(context(true)) {
+            @Override
+            protected void onCreate(Bundle state) {
+                super.onCreate(state);
+                FrameLayout custom = findViewById(android.R.id.custom);
+                LayoutInflater.from(getContext()).inflate(R.layout.app_error_dialog, custom, true);
+                findViewById(R.id.customPanel).setVisibility(View.VISIBLE);
+            }
+        };
+        dialog.setTitle("测试应用已停止");
+        dialog.create();
+        dialog.getWindow().getDecorView().getViewTreeObserver().dispatchOnPreDraw();
+        View custom = dialog.findViewById(R.id.customPanel);
+        assertNotNull(custom.getBackground());
+        Bitmap bitmap = Bitmap.createBitmap(300, 180, Bitmap.Config.ARGB_8888);
+        custom.getBackground().setBounds(0, 0, 300, 180);
+        custom.getBackground().draw(new Canvas(bitmap));
+        assertTrue(Color.alpha(bitmap.getPixel(150, 90)) > 250);
+        dialog.dismiss();
     }
 
     @Test

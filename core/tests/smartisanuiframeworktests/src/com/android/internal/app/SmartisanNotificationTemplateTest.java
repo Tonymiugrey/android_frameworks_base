@@ -63,6 +63,8 @@ public class SmartisanNotificationTemplateTest {
         Context context = context(true);
         Notification.Builder builder = builder(context);
         View basic = inflate(builder.createBigContentView(), context);
+        assertTrue(basic.findViewById(R.id.alternate_expand_target)
+                instanceof android.widget.ImageView);
         assertEquals("big", basic.getTag());
         assertEquals(View.VISIBLE, basic.findViewById(R.id.actions).getVisibility());
 

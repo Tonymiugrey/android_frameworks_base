@@ -12,6 +12,7 @@ import android.util.DisplayMetrics;
 import android.util.TypedValue;
 import android.view.View;
 import android.view.ViewOutlineProvider;
+import android.view.ViewTreeObserver;
 import android.view.Window;
 import android.view.WindowManager;
 import android.widget.Button;
@@ -37,6 +38,32 @@ final class SmartisanAlertStyle {
     }
 
     static void apply(Context context, Window window, View list) {
+        ArrayList<View> panels = applyPanelBackgrounds(window);
+        View decor = window.getDecorView();
+        // System error dialogs append their custom actions after AlertDialog.onCreate().
+        decor.getViewTreeObserver().addOnPreDrawListener(new ViewTreeObserver.OnPreDrawListener() {
+            @Override
+            public boolean onPreDraw() {
+                decor.getViewTreeObserver().removeOnPreDrawListener(this);
+                // New background insets require one layout before the first visible frame.
+                return panels.equals(applyPanelBackgrounds(window));
+            }
+        });
+        View content = window.findViewById(R.id.contentPanel);
+        if (list != null && !panels.isEmpty()) {
+            boolean roundBottom = panels.get(panels.size() - 1) == content;
+            if (roundBottom) {
+                // Cover the final resampled surface pixel beyond the NinePatch content inset.
+                content.setPadding(content.getPaddingLeft(), content.getPaddingTop(),
+                        content.getPaddingRight(), Math.max(0, content.getPaddingBottom() - 1));
+            }
+            applyListOutline(list, panels.get(0) == content, roundBottom);
+        }
+        applyButtons(context, window);
+        configureWindow(context, window);
+    }
+
+    private static ArrayList<View> applyPanelBackgrounds(Window window) {
         ArrayList<View> panels = new ArrayList<>(4);
         int[] panelIds = {R.id.topPanel, R.id.contentPanel, R.id.customPanel, R.id.buttonPanel};
         for (int id : panelIds) {
@@ -57,18 +84,7 @@ final class SmartisanAlertStyle {
             panels.get(panels.size() - 1).setBackgroundResource(
                     R.drawable.smartisan_rom_dialog_bottom);
         }
-        View content = window.findViewById(R.id.contentPanel);
-        if (list != null && !panels.isEmpty()) {
-            boolean roundBottom = panels.get(panels.size() - 1) == content;
-            if (roundBottom) {
-                // Cover the final resampled surface pixel beyond the NinePatch content inset.
-                content.setPadding(content.getPaddingLeft(), content.getPaddingTop(),
-                        content.getPaddingRight(), Math.max(0, content.getPaddingBottom() - 1));
-            }
-            applyListOutline(list, panels.get(0) == content, roundBottom);
-        }
-        applyButtons(context, window);
-        configureWindow(context, window);
+        return panels;
     }
 
     private static void applyListOutline(View list, boolean roundTop, boolean roundBottom) {
