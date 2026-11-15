@@ -1045,6 +1045,44 @@ class StatusBarContentInsetsProviderTest : SysuiTestCase() {
         assertThat(contentTopWithOriginalHeight(false)).isEqualTo(39)
     }
 
+    private fun compactInsets(rtl: Boolean, cornerPadding: Int = 0): Rect {
+        val resources = context.orCreateTestableResources
+        resources.addOverride(R.bool.config_smartisanStatusBar, true)
+        resources.addOverride(R.bool.config_enablePrivacyDot, true)
+        resources.addOverride(R.dimen.rounded_corner_content_padding, cornerPadding)
+        resources.addOverride(R.dimen.ongoing_appops_dot_min_padding, 55)
+        resources.addOverride(R.dimen.ongoing_appops_dot_diameter, 17)
+        resources.addOverride(R.dimen.smartisan_status_bar_compact_edge_padding, 22)
+        resources.addOverride(R.dimen.smartisan_status_bar_edge_left, 24)
+        resources.addOverride(R.dimen.smartisan_status_bar_edge_right, 23)
+        doReturn(context).whenever(contextMock).createConfigurationContext(any())
+        configuration.windowConfiguration.setMaxBounds(Rect(0, 0, 1080, 2160))
+        val controller = mock<ConfigurationController>()
+        whenever(controller.isLayoutRtl).thenReturn(rtl)
+        val provider = StatusBarContentInsetsProviderImpl(contextMock, controller,
+            mock<DumpManager>(), mock<CommandRegistry>(), mock<SysUICutoutProvider>())
+        return provider.getStatusBarContentAreaForRotation(ROTATION_NONE)
+    }
+
+    @Test
+    fun compactPrivacySpaceIsSymmetricInBothDirections() {
+        for (rtl in listOf(false, true)) {
+            val bounds = compactInsets(rtl)
+            assertThat(bounds.left).isEqualTo(24)
+            assertThat(1080 - bounds.right).isEqualTo(24)
+            val chip = getPrivacyChipBoundingRectForInsets(bounds, 17, 60, rtl)
+            assertThat(chip.left).isAtLeast(0)
+            assertThat(chip.right).isAtMost(1080)
+        }
+    }
+
+    @Test
+    fun compactPrivacySpaceStillHonorsRoundedCornerSafety() {
+        val bounds = compactInsets(false, cornerPadding = 40)
+        assertThat(bounds.left).isEqualTo(40)
+        assertThat(1080 - bounds.right).isEqualTo(40)
+    }
+
     // Regression test for b/245799099
     @Test
     fun onMaxBoundsChanged_afterStart_listenerNotified() {

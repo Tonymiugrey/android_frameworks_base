@@ -4,6 +4,8 @@
     <!-- Products with a central notch use the original left-hand clock region. -->
     <bool name="config_smartisanStatusBarCenterClock">true</bool>
     <dimen name="smartisan_status_bar_clock_size">14.0sp</dimen>
+    <!-- 02 adjustment: compact symmetric space for the 6dp privacy indicator. -->
+    <dimen name="smartisan_status_bar_compact_edge_padding">8dp</dimen>
     <dimen name="smartisan_status_bar_edge_left">24px</dimen>
     <dimen name="smartisan_status_bar_edge_right">23px</dimen>
     <dimen name="smartisan_status_bar_left_clock_start_padding">5px</dimen>

@@ -343,7 +343,17 @@ constructor(
 
         val minLeft: Int
         val minRight: Int
-        if (configurationController.isLayoutRtl) {
+        if (rotatedResources.getBoolean(R.bool.config_smartisanStatusBar)) {
+            val compactPadding = maxOf(
+                roundedCornerPadding,
+                dotWidth,
+                rotatedResources.getDimensionPixelSize(R.dimen.smartisan_status_bar_compact_edge_padding),
+                rotatedResources.getDimensionPixelSize(R.dimen.smartisan_status_bar_edge_left),
+                rotatedResources.getDimensionPixelSize(R.dimen.smartisan_status_bar_edge_right),
+            )
+            minLeft = compactPadding
+            minRight = compactPadding
+        } else if (configurationController.isLayoutRtl) {
             minLeft = max(minDotPadding, roundedCornerPadding)
             minRight = roundedCornerPadding
         } else {
