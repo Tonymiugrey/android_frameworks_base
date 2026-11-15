@@ -28,6 +28,7 @@ import android.view.ViewGroup;
 import android.widget.LinearLayout;
 
 import com.android.internal.statusbar.StatusBarIcon;
+import com.android.systemui.battery.SmartisanBatteryView;
 import com.android.systemui.demomode.DemoMode;
 import com.android.systemui.plugins.DarkIconDispatcher;
 import com.android.systemui.plugins.DarkIconDispatcher.DarkReceiver;
@@ -51,9 +52,12 @@ public class DemoStatusIcons extends StatusIconContainer implements DemoMode, Da
     private final LinearLayout mStatusIcons;
     private final ArrayList<ModernStatusBarMobileView> mModernMobileViews = new ArrayList<>();
     private final int mIconSize;
+    private final boolean mUsesSmartisanIcons;
+    private final SmartisanBatteryView mSmartisanBatteryView;
 
     private ModernStatusBarWifiView mModernWifiView;
     private boolean mDemoMode;
+    private boolean mSmartisanColorPreview;
     private int mColor;
     private int mContrastColor;
 
@@ -73,6 +77,7 @@ public class DemoStatusIcons extends StatusIconContainer implements DemoMode, Da
         mContrastColor = DarkIconDispatcher.DEFAULT_INVERSE_ICON_TINT;
         mMobileIconsViewModel = mobileIconsViewModel;
         mLocation = location;
+        mUsesSmartisanIcons = getResources().getBoolean(R.bool.config_smartisanStatusBar);
 
         if (statusIcons instanceof StatusIconContainer) {
             setShouldRestrictIcons(((StatusIconContainer) statusIcons).isRestrictingIcons());
@@ -85,10 +90,15 @@ public class DemoStatusIcons extends StatusIconContainer implements DemoMode, Da
         setOrientation(mStatusIcons.getOrientation());
         setGravity(Gravity.CENTER_VERTICAL); // no LL.getGravity()
         ViewGroup p = (ViewGroup) mStatusIcons.getParent();
+        View battery = mUsesSmartisanIcons && location == StatusBarLocation.HOME
+                ? p.findViewById(R.id.battery) : null;
+        mSmartisanBatteryView = battery instanceof SmartisanBatteryView
+                ? (SmartisanBatteryView) battery : null;
         p.addView(this, p.indexOfChild(mStatusIcons));
     }
 
     public void remove() {
+        setSmartisanColorPreview(false);
         ((ViewGroup) getParent()).removeView(this);
     }
 
@@ -125,12 +135,18 @@ public class DemoStatusIcons extends StatusIconContainer implements DemoMode, Da
     public void onDemoModeFinished() {
         mDemoMode = false;
         mStatusIcons.setVisibility(View.VISIBLE);
+        setSmartisanColorPreview(false);
         mModernMobileViews.clear();
         setVisibility(View.GONE);
     }
 
     @Override
     public void dispatchDemoCommand(String command, Bundle args) {
+        String smartisanColor = args.getString("smartisan_color");
+        if (mUsesSmartisanIcons && mDemoMode && COMMAND_STATUS.equals(command)
+                && ("true".equals(smartisanColor) || "false".equals(smartisanColor))) {
+            setSmartisanColorPreview(Boolean.parseBoolean(smartisanColor));
+        }
         String volume = args.getString("volume");
         if (volume != null) {
             int iconId = volume.equals("vibrate") ? R.drawable.stat_sys_ringer_vibrate
@@ -187,6 +203,22 @@ public class DemoStatusIcons extends StatusIconContainer implements DemoMode, Da
         if (hotspot != null) {
             int iconId = hotspot.equals("show") ? R.drawable.stat_sys_hotspot : 0;
             updateSlot("hotspot", null, iconId);
+        }
+    }
+
+    private void setSmartisanColorPreview(boolean enabled) {
+        if (mSmartisanColorPreview == enabled) {
+            return;
+        }
+        mSmartisanColorPreview = enabled;
+        if (mModernWifiView != null) {
+            mModernWifiView.setColorIcon(enabled);
+        }
+        for (ModernStatusBarMobileView view : mModernMobileViews) {
+            view.setColorIcon(enabled);
+        }
+        if (mSmartisanBatteryView != null) {
+            mSmartisanBatteryView.setColorIcon(enabled);
         }
     }
 
@@ -252,6 +284,7 @@ public class DemoStatusIcons extends StatusIconContainer implements DemoMode, Da
         );
 
         // mobile always goes at the end
+        view.setColorIcon(mSmartisanColorPreview);
         mModernMobileViews.add(view);
         addView(view, getChildCount(), createLayoutParams());
     }
@@ -274,6 +307,7 @@ public class DemoStatusIcons extends StatusIconContainer implements DemoMode, Da
             }
         }
 
+        view.setColorIcon(mSmartisanColorPreview);
         mModernWifiView = view;
         mModernWifiView.setStaticDrawableColor(mColor, mContrastColor);
         addView(view, viewIndex, createLayoutParams());
