@@ -631,4 +631,96 @@ public class SmartisanNotificationTemplateTest {
                 R.id.actions)).getChildCount());
     }
 
+    @Test
+    @UiThreadTest
+    public void publicContentHidesPrivateFieldsAndKeepsExplicitPublicVersion() {
+        Context context = context(true);
+        android.graphics.drawable.Icon privateIcon = android.graphics.drawable.Icon
+                .createWithResource(context, android.R.drawable.ic_dialog_info);
+        Notification.Builder builder = builder(context).setLargeIcon(privateIcon)
+                .setSubText("私密副标题").setContentInfo("私密摘要")
+                .setProgress(100, 80, false)
+                .setStyle(new Notification.BigTextStyle().bigText("私密长正文"));
+        Notification original = builder.build();
+        android.os.Bundle extras = original.extras;
+        RemoteViews publicViews = builder.makePublicContentView(false);
+        assertEquals(R.layout.smartisan_notification_template_material_base,
+                publicViews.getLayoutId());
+        View publicView = inflate(publicViews, context);
+        assertEquals(context.getApplicationInfo().loadLabel(context.getPackageManager()).toString(),
+                ((TextView) publicView.findViewById(R.id.title)).getText().toString());
+        assertEquals(context.getString(R.string.notification_public_text),
+                ((TextView) publicView.findViewById(R.id.text)).getText().toString());
+        assertEquals(View.GONE, publicView.findViewById(R.id.line2).getVisibility());
+        assertEquals(View.GONE, publicView.findViewById(R.id.progress).getVisibility());
+        assertEquals(View.GONE, publicView.findViewById(R.id.right_icon).getVisibility());
+        assertEquals(View.VISIBLE, publicView.findViewById(R.id.time).getVisibility());
+        assertEquals(R.layout.smartisan_notification_template_material_base,
+                builder.makePublicContentView(true).getLayoutId());
+        assertTrue(extras == original.extras);
+        assertEquals("通知标题", original.extras.getCharSequence(Notification.EXTRA_TITLE));
+        assertEquals(privateIcon, original.getLargeIcon());
+        assertEquals(1, builder.build().actions.length);
+        View privateView = inflate(builder.createBigContentView(), context);
+        assertEquals("私密长正文", ((TextView) privateView.findViewById(
+                R.id.big_text)).getText().toString());
+
+        builder.setPublicVersion(new Notification.Builder(context, "template-test")
+                .setSmallIcon(android.R.drawable.ic_dialog_info)
+                .setContentTitle("公开标题").setContentText("公开摘要").build());
+        View explicitPublic = inflate(builder.makePublicContentView(false), context);
+        assertEquals("公开标题", ((TextView) explicitPublic.findViewById(
+                R.id.title)).getText().toString());
+        assertEquals("公开摘要", ((TextView) explicitPublic.findViewById(
+                R.id.text)).getText().toString());
+        assertTrue(builder(context(false)).makePublicContentView(false).getLayoutId()
+                != R.layout.smartisan_notification_template_material_base);
+    }
+
+    @Test
+    @UiThreadTest
+    public void publicContentFailureRestoresPrivateBuilderState() {
+        Context base = context(true);
+        boolean[] failPublic = {false};
+        android.content.res.Resources resources = new android.content.res.Resources(
+                base.getAssets(), base.getResources().getDisplayMetrics(),
+                base.getResources().getConfiguration()) {
+            @Override
+            public boolean getBoolean(int id) throws NotFoundException {
+                if (failPublic[0] && id == R.bool.config_smartisanNotificationTemplatesEnabled) {
+                    throw new IllegalStateException("public template failure");
+                }
+                return base.getResources().getBoolean(id);
+            }
+        };
+        Context context = new android.content.ContextWrapper(base) {
+            @Override
+            public android.content.res.Resources getResources() {
+                return resources;
+            }
+        };
+        Notification.Builder builder = builder(context)
+                .setLargeIcon(android.graphics.drawable.Icon.createWithResource(context,
+                        android.R.drawable.ic_dialog_info))
+                .setStyle(new Notification.BigTextStyle().bigText("异常后保留的正文"));
+        Notification original = builder.build();
+        android.os.Bundle extras = original.extras;
+        android.graphics.drawable.Icon icon = original.getLargeIcon();
+        failPublic[0] = true;
+        try {
+            builder.makePublicContentView(false);
+            org.junit.Assert.fail("Expected injected public template failure");
+        } catch (IllegalStateException expected) {
+            assertEquals("public template failure", expected.getMessage());
+        } finally {
+            failPublic[0] = false;
+        }
+        assertTrue(extras == original.extras);
+        assertEquals(icon, original.getLargeIcon());
+        assertEquals(1, builder.build().actions.length);
+        View privateView = inflate(builder.createBigContentView(), context);
+        assertEquals("异常后保留的正文", ((TextView) privateView.findViewById(
+                R.id.big_text)).getText().toString());
+    }
+
 }

@@ -178,5 +178,13 @@
     "adaptation": "Keep A15 CallLayout and Person avatar, verification text/icon, incoming/ongoing/screening PendingIntents and priority. Modern caller verification remains in header. Heads-up remains A15.",
     "opensos_comparison": "Its generic base mapping omits CallLayout setters and verification binding. This port retains both on real CallLayout roots.",
     "runtime": "Paired framework and SystemUI device validation pending"
+  },
+  "public_content": {
+    "source": "SOS8.5.3 Notification.Builder.makePublicContentView, ASC plus independent DEX; notification_public_text0x010405b9",
+    "presentation": "Standard SOS base with application label and original generic message; five original language variants, ko-rKR text reused in A15 values-ko",
+    "privacy": "Clear private extras, style, large icons, actions; retain time/chronometer settings and substitute app name. Explicit publicVersion retains the normal builder path.",
+    "adaptation": "try/finally restores private Builder fields on exceptions; public template disallows colorization; feature disabled retains platform header",
+    "opensos": "Reuse sanitized base-template approach; original public text restored instead of notification_hidden_text; no extra MessagingStyle metadata copy",
+    "verification": "Two focused methods cover sanitized fields, private state restore, explicit public content, disabled flag and injected failure. Paired framework execution pending"
   }
 }

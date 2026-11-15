@@ -6047,7 +6047,8 @@ public class Notification implements Parcelable
         private int getSmartisanTemplateResource(int resId, StandardTemplateParams p) {
             if (mGeneratingHeadsUpContent
                     || (p.mViewType != StandardTemplateParams.VIEW_TYPE_NORMAL
-                    && p.mViewType != StandardTemplateParams.VIEW_TYPE_EXPANDED)
+                    && p.mViewType != StandardTemplateParams.VIEW_TYPE_EXPANDED
+                    && p.mViewType != StandardTemplateParams.VIEW_TYPE_PUBLIC)
                     || (mStyle != null && mStyle.getClass() != BigTextStyle.class
                     && mStyle.getClass() != InboxStyle.class
                     && mStyle.getClass() != BigPictureStyle.class
@@ -7163,42 +7164,55 @@ public class Notification implements Parcelable
                 final Builder builder = recoverBuilder(mContext, mN.publicVersion);
                 return builder.createContentView();
             }
-            Bundle savedBundle = mN.extras;
-            Style style = mStyle;
-            mStyle = null;
-            Icon largeIcon = mN.mLargeIcon;
-            mN.mLargeIcon = null;
-            Bitmap largeIconLegacy = mN.largeIcon;
-            mN.largeIcon = null;
-            ArrayList<Action> actions = mActions;
-            mActions = new ArrayList<>();
-            Bundle publicExtras = new Bundle();
-            publicExtras.putBoolean(EXTRA_SHOW_WHEN,
-                    savedBundle.getBoolean(EXTRA_SHOW_WHEN));
-            publicExtras.putBoolean(EXTRA_SHOW_CHRONOMETER,
-                    savedBundle.getBoolean(EXTRA_SHOW_CHRONOMETER));
-            publicExtras.putBoolean(EXTRA_CHRONOMETER_COUNT_DOWN,
-                    savedBundle.getBoolean(EXTRA_CHRONOMETER_COUNT_DOWN));
-            String appName = savedBundle.getString(EXTRA_SUBSTITUTE_APP_NAME);
-            if (appName != null) {
-                publicExtras.putString(EXTRA_SUBSTITUTE_APP_NAME, appName);
+            final Bundle savedBundle = mN.extras;
+            final Style savedStyle = mStyle;
+            final Icon savedLargeIcon = mN.mLargeIcon;
+            final Bitmap savedLegacyLargeIcon = mN.largeIcon;
+            final ArrayList<Action> savedActions = mActions;
+            try {
+                mStyle = null;
+                mN.mLargeIcon = null;
+                mN.largeIcon = null;
+                mActions = new ArrayList<>();
+                Bundle publicExtras = new Bundle();
+                publicExtras.putBoolean(EXTRA_SHOW_WHEN,
+                        savedBundle.getBoolean(EXTRA_SHOW_WHEN));
+                publicExtras.putBoolean(EXTRA_SHOW_CHRONOMETER,
+                        savedBundle.getBoolean(EXTRA_SHOW_CHRONOMETER));
+                publicExtras.putBoolean(EXTRA_CHRONOMETER_COUNT_DOWN,
+                        savedBundle.getBoolean(EXTRA_CHRONOMETER_COUNT_DOWN));
+                String appName = savedBundle.getString(EXTRA_SUBSTITUTE_APP_NAME);
+                if (appName != null) {
+                    publicExtras.putString(EXTRA_SUBSTITUTE_APP_NAME, appName);
+                }
+                boolean smartisan = mContext.getResources().getBoolean(
+                        R.bool.config_smartisanNotificationTemplatesEnabled);
+                if (smartisan) {
+                    publicExtras.putCharSequence(EXTRA_TITLE,
+                            mContext.getApplicationInfo().loadLabel(mContext.getPackageManager()));
+                    publicExtras.putCharSequence(EXTRA_TEXT,
+                            mContext.getString(R.string.notification_public_text));
+                }
+                mN.extras = publicExtras;
+                StandardTemplateParams params = mParams.reset()
+                        .viewType(StandardTemplateParams.VIEW_TYPE_PUBLIC)
+                        .fillTextsFrom(this)
+                        .disallowColorization();
+                if (isLowPriority) {
+                    params.highlightExpander(false);
+                }
+                RemoteViews view = smartisan
+                        ? applyStandardTemplate(getCollapsedBaseLayoutResource(), params, null)
+                        : makeNotificationHeader(params);
+                view.setBoolean(R.id.notification_header, "setExpandOnlyOnButton", true);
+                return view;
+            } finally {
+                mN.extras = savedBundle;
+                mN.mLargeIcon = savedLargeIcon;
+                mN.largeIcon = savedLegacyLargeIcon;
+                mActions = savedActions;
+                mStyle = savedStyle;
             }
-            mN.extras = publicExtras;
-            RemoteViews view;
-            StandardTemplateParams params = mParams.reset()
-                    .viewType(StandardTemplateParams.VIEW_TYPE_PUBLIC)
-                    .fillTextsFrom(this);
-            if (isLowPriority) {
-                params.highlightExpander(false);
-            }
-            view = makeNotificationHeader(params);
-            view.setBoolean(R.id.notification_header, "setExpandOnlyOnButton", true);
-            mN.extras = savedBundle;
-            mN.mLargeIcon = largeIcon;
-            mN.largeIcon = largeIconLegacy;
-            mActions = actions;
-            mStyle = style;
-            return view;
         }
 
         /**
@@ -14994,7 +15008,7 @@ public class Notification implements Parcelable
         public static int VIEW_TYPE_EXPANDED = 2;
         public static int VIEW_TYPE_HEADS_UP = 3;
         public static int VIEW_TYPE_MINIMIZED = 4;    // header only for minimized state
-        public static int VIEW_TYPE_PUBLIC = 5;       // header only for automatic public version
+        public static int VIEW_TYPE_PUBLIC = 5;       // automatic redacted public version
         public static int VIEW_TYPE_GROUP_HEADER = 6; // header only for top of group
 
         int mViewType = VIEW_TYPE_UNSPECIFIED;
