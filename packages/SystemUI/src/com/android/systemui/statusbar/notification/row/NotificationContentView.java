@@ -694,6 +694,10 @@ public class NotificationContentView extends FrameLayout implements Notification
         int maxContentHeight = mContainingNotification.getIntrinsicHeight()
                 - getExtraRemoteInputHeight(mExpandedRemoteInput)
                 - getExtraRemoteInputHeight(mHeadsUpRemoteInput);
+        if (isInSmartisanGroup() && !isGroupExpanded()) {
+            // SOS's collapsed intrinsic child height is zero; the stack owns its card surface.
+            maxContentHeight = mContainingNotification.getActualHeight();
+        }
         mContentHeight = Math.min(mUnrestrictedContentHeight, maxContentHeight);
         selectLayout(mAnimate /* animate */, false /* force */);
 
@@ -893,7 +897,43 @@ public class NotificationContentView extends FrameLayout implements Notification
         return getMinHeight(false /* likeGroupExpanded */);
     }
 
+    /** Both RemoteViews participate in SOS's original custom-content classification. */
+    public boolean isSmartisanCustomContent() {
+        if (mContainingNotification != null && mContainingNotification.getEntry() != null) {
+            String template = mContainingNotification.getEntry().getSbn().getNotification()
+                    .extras.getString(Notification.EXTRA_TEMPLATE);
+            if (Notification.DecoratedCustomViewStyle.class.getName().equals(template)
+                    || Notification.DecoratedMediaCustomViewStyle.class.getName().equals(template)) {
+                return true;
+            }
+        }
+        return isSmartisanCustomView(mContractedChild) || isSmartisanCustomView(mExpandedChild);
+    }
+
+    private static boolean isSmartisanCustomView(View view) {
+        if (view == null) return false;
+        if (!Integer.valueOf(1).equals(view.getTag(
+                com.android.internal.R.id.smartisan_notification_template))) return true;
+        View column = view.findViewById(com.android.internal.R.id.notification_main_column);
+        Object index = column == null ? null : column.getTag(
+                com.android.internal.R.id.notification_custom_view_index_tag);
+        return index instanceof Integer && (Integer) index >= 0;
+    }
+
+    private boolean isInSmartisanGroup() {
+        if (!mIsChildInGroup || mContainingNotification == null) return false;
+        ExpandableNotificationRow parent = mContainingNotification.getNotificationParent();
+        return parent != null && parent.getChildrenContainer() != null
+                && parent.getChildrenContainer().usesSmartisanGroupGeometry();
+    }
+
     public int getMinHeight(boolean likeGroupExpanded) {
+        if (isInSmartisanGroup()) {
+            if (!likeGroupExpanded && !isGroupExpanded()) return 0;
+            if (isSmartisanCustomContent() && mExpandedChild != null) {
+                return getViewHeight(VISIBLE_TYPE_EXPANDED);
+            }
+        }
         if (likeGroupExpanded || !mIsChildInGroup || isGroupExpanded()) {
             return mContractedChild != null
                     ? getViewHeight(VISIBLE_TYPE_CONTRACTED) : mMinContractedHeight;
@@ -1243,7 +1283,7 @@ public class NotificationContentView extends FrameLayout implements Notification
             }
             int expandedVisualType = getVisualTypeForHeight(height);
             int collapsedVisualType = mIsChildInGroup && !isGroupExpanded()
-                    ? VISIBLE_TYPE_SINGLELINE
+                    && !isInSmartisanGroup() ? VISIBLE_TYPE_SINGLELINE
                     : getVisualTypeForHeight(mContainingNotification.getCollapsedHeight());
             return mTransformationStartVisibleType == collapsedVisualType
                     ? expandedVisualType
@@ -1259,6 +1299,10 @@ public class NotificationContentView extends FrameLayout implements Notification
     }
 
     private int getVisualTypeForHeight(float viewHeight) {
+        if (isInSmartisanGroup()) {
+            if (!mUserExpanding && !isGroupExpanded()) return VISIBLE_TYPE_CONTRACTED;
+            if (isSmartisanCustomContent() && mExpandedChild != null) return VISIBLE_TYPE_EXPANDED;
+        }
         boolean noExpandedChild = mExpandedChild == null;
         if (!noExpandedChild && viewHeight == getViewHeight(VISIBLE_TYPE_EXPANDED)) {
             return VISIBLE_TYPE_EXPANDED;

@@ -92,6 +92,9 @@ public class NotificationChildrenContainer extends ViewGroup
     private final List<ExpandableNotificationRow> mAttachedChildren = new ArrayList<>();
     private final HybridGroupManager mHybridGroupManager;
     private int mChildPadding;
+    private int mSmartisanChildPadding;
+    private int mSmartisanChildInterval;
+    private int mSmartisanTailHeight;
     private int mDividerHeight;
     private float mDividerAlpha;
     private int mNotificationHeaderMargin;
@@ -196,10 +199,87 @@ public class NotificationChildrenContainer extends ViewGroup
             mNotificationHeaderMargin = mHeaderHeight;
             mNotificationTopPadding = 0;
             mTranslationForHeader = 0;
+            mSmartisanChildPadding = res.getDimensionPixelOffset(
+                    R.dimen.smartisan_notification_group_collapsed_padding);
+            mSmartisanChildInterval = res.getDimensionPixelOffset(
+                    R.dimen.smartisan_notification_group_expanded_interval);
+            mSmartisanTailHeight = res.getDimensionPixelOffset(
+                    R.dimen.smartisan_notification_group_tail_height);
         }
         mHybridGroupManager.initDimens();
         mMinSingleLineHeight = getResources().getDimensionPixelSize(
                 R.dimen.conversation_single_line_face_pile_size);
+    }
+
+    /** Classic shade groups only. Alerting and minimized summaries retain their platform path. */
+    public boolean usesSmartisanGroupGeometry() {
+        return !notificationsRedesignTemplates() && getResources().getBoolean(
+                com.android.internal.R.bool.config_smartisanNotificationTemplatesEnabled)
+                && mContainingNotification != null && !mAttachedChildren.isEmpty()
+                && !showingAsLowPriority() && !mContainingNotification.isHeadsUpState();
+    }
+
+    private int getMeasuredChildCount() {
+        return usesSmartisanGroupGeometry() ? mAttachedChildren.size()
+                : Math.min(mAttachedChildren.size(), NUMBER_OF_CHILDREN_WHEN_CHILDREN_EXPANDED);
+    }
+
+    private SmartisanNotificationGroupGeometry getSmartisanGeometry(boolean expanded) {
+        List<SmartisanNotificationGroupGeometry.Child> inputs = new ArrayList<>();
+        for (ExpandableNotificationRow child : mAttachedChildren) {
+            var layout = child.getShowingLayout();
+            int contracted = layout.getContractedChild() == null ? 0
+                    : layout.getContractedChild().getHeight();
+            int full = layout.isSmartisanCustomContent() && layout.getExpandedChild() != null
+                    ? layout.getExpandedChild().getHeight()
+                    : child.isExpanded(true) ? child.getMaxExpandHeight()
+                            : layout.getMinHeight(true);
+            inputs.add(new SmartisanNotificationGroupGeometry.Child(
+                    layout.isSmartisanCustomContent(), contracted, full));
+        }
+        return SmartisanNotificationGroupGeometry.resolve(inputs, expanded, mHeaderHeight,
+                mSmartisanChildPadding, mSmartisanChildInterval, mSmartisanTailHeight);
+    }
+
+    private void updateSmartisanState(ExpandableViewState parentState) {
+        var collapsed = getSmartisanGeometry(false);
+        var expanded = getSmartisanGeometry(true);
+        float fraction = mUserLocked ? getGroupExpandFraction() : mChildrenExpanded ? 1f : 0f;
+        for (int i = 0; i < mAttachedChildren.size(); i++) {
+            ExpandableNotificationRow child = mAttachedChildren.get(i);
+            var from = collapsed.children.get(i);
+            var to = expanded.children.get(i);
+            ExpandableViewState state = child.getViewState();
+            state.height = Math.round(NotificationUtils.interpolate(
+                    from.height, to.height, fraction));
+            state.setYTranslation(NotificationUtils.interpolate(from.y, to.y, fraction));
+            state.setScaleX(NotificationUtils.interpolate(from.scaleX, to.scaleX, fraction));
+            state.setAlpha(state.height > 0 ? 1f : 0f);
+            state.hidden = state.height == 0;
+            if (!child.isExpandAnimationRunning() && !mContainingNotification.hasExpandingChild()) {
+                state.setZTranslation(parentState.getZTranslation() - (i + 1) * .1f);
+            }
+            state.hideSensitive = parentState.hideSensitive;
+            state.belowSpeedBump = parentState.belowSpeedBump;
+            state.clipTopAmount = 0;
+            state.location = parentState.location;
+            state.inShelf = parentState.inShelf;
+        }
+        if (mGroupHeader != null) {
+            if (mHeaderViewState == null) mHeaderViewState = new ViewState();
+            mHeaderViewState.initFrom(mGroupHeader);
+            mHeaderViewState.setYTranslation(0);
+            mHeaderViewState.setAlpha(collapsed.headerVisible ? mHeaderVisibleAmount : 0f);
+            mHeaderViewState.hidden = !collapsed.headerVisible;
+            if (!mContainingNotification.hasExpandingChild()) {
+                mHeaderViewState.setZTranslation(mChildrenExpanded
+                        ? parentState.getZTranslation() : 0);
+            }
+        }
+        if (mGroupOverFlowState != null) {
+            mGroupOverFlowState.setAlpha(0f);
+            mGroupOverFlowState.hidden = true;
+        }
     }
 
     @NonNull
@@ -216,7 +296,7 @@ public class NotificationChildrenContainer extends ViewGroup
     @Override
     protected void onLayout(boolean changed, int l, int t, int r, int b) {
         int childCount =
-                Math.min(mAttachedChildren.size(), NUMBER_OF_CHILDREN_WHEN_CHILDREN_EXPANDED);
+                getMeasuredChildCount();
         for (int i = 0; i < childCount; i++) {
             View child = mAttachedChildren.get(i);
             // We need to layout all children even the GONE ones, such that the heights are
@@ -260,7 +340,7 @@ public class NotificationChildrenContainer extends ViewGroup
         int dividerHeightSpec = MeasureSpec.makeMeasureSpec(mDividerHeight, MeasureSpec.EXACTLY);
         int height = mNotificationHeaderMargin + mNotificationTopPadding;
         int childCount =
-                Math.min(mAttachedChildren.size(), NUMBER_OF_CHILDREN_WHEN_CHILDREN_EXPANDED);
+                getMeasuredChildCount();
         int collapsedChildren = getMaxAllowedVisibleChildren(true /* likeCollapsed */);
         int overflowIndex = childCount > collapsedChildren ? collapsedChildren - 1 : -1;
         for (int i = 0; i < childCount; i++) {
@@ -599,7 +679,13 @@ public class NotificationChildrenContainer extends ViewGroup
      */
     public void updateChildrenAppearance() {
         updateSmartisanGroupHeaders();
-        mGroupingUtil.updateChildrenAppearance();
+        if (usesSmartisanGroupGeometry()) {
+            for (ExpandableNotificationRow child : mAttachedChildren) {
+                mGroupingUtil.restoreChildNotification(child);
+            }
+        } else {
+            mGroupingUtil.updateChildrenAppearance();
+        }
     }
 
     private void updateSmartisanGroupHeaders() {
@@ -719,6 +805,11 @@ public class NotificationChildrenContainer extends ViewGroup
      * in @param maxAllowedVisibleChildren
      */
     private int getIntrinsicHeight(float maxAllowedVisibleChildren) {
+        if (usesSmartisanGroupGeometry()) {
+            return Math.round(NotificationUtils.interpolate(getSmartisanGeometry(false).height,
+                    getSmartisanGeometry(true).height,
+                    mUserLocked ? getGroupExpandFraction() : mChildrenExpanded ? 1f : 0f));
+        }
         if (showingAsLowPriority()) {
             if (AsyncGroupHeaderViewInflation.isEnabled()) {
                 return mHeaderHeight;
@@ -778,6 +869,13 @@ public class NotificationChildrenContainer extends ViewGroup
      * @param parentState  the state of the parent
      */
     public void updateState(ExpandableViewState parentState) {
+        if (usesSmartisanGroupGeometry()) {
+            updateSmartisanState(parentState);
+            return;
+        }
+        for (ExpandableNotificationRow child : mAttachedChildren) {
+            child.getViewState().setScaleX(1f);
+        }
         int childCount = mAttachedChildren.size();
         int yPosition = mNotificationHeaderMargin + mCurrentHeaderTranslation;
         boolean firstChild = true;
@@ -959,8 +1057,9 @@ public class NotificationChildrenContainer extends ViewGroup
         }
         final boolean isExpanding = !showingAsLowPriority()
                 && (mUserLocked || mContainingNotification.isGroupExpansionChanging());
-        final boolean dividersVisible = (mChildrenExpanded && mShowDividersWhenExpanded)
-                || (isExpanding && !mHideDividersDuringExpand);
+        final boolean dividersVisible = !usesSmartisanGroupGeometry()
+                && ((mChildrenExpanded && mShowDividersWhenExpanded)
+                || (isExpanding && !mHideDividersDuringExpand));
         for (int i = 0; i < childCount; i++) {
             ExpandableNotificationRow child = mAttachedChildren.get(i);
             ExpandableViewState viewState = child.getViewState();
@@ -1004,7 +1103,7 @@ public class NotificationChildrenContainer extends ViewGroup
             }
             float childTop = child.getTranslationY();
             float childBottom = childTop + child.getActualHeight();
-            boolean visible = true;
+            boolean visible = !usesSmartisanGroupGeometry() || !child.getViewState().hidden;
             int clipBottomAmount = 0;
             if (childTop > layoutEnd) {
                 visible = false;
@@ -1093,8 +1192,9 @@ public class NotificationChildrenContainer extends ViewGroup
         float expandFraction = getGroupExpandFraction();
         final boolean isExpanding = !showingAsLowPriority()
                 && (mUserLocked || mContainingNotification.isGroupExpansionChanging());
-        final boolean dividersVisible = (mChildrenExpanded && mShowDividersWhenExpanded)
-                || (isExpanding && !mHideDividersDuringExpand);
+        final boolean dividersVisible = !usesSmartisanGroupGeometry()
+                && ((mChildrenExpanded && mShowDividersWhenExpanded)
+                || (isExpanding && !mHideDividersDuringExpand));
         for (int i = childCount - 1; i >= 0; i--) {
             ExpandableNotificationRow child = mAttachedChildren.get(i);
             ExpandableViewState viewState = child.getViewState();
@@ -1136,6 +1236,9 @@ public class NotificationChildrenContainer extends ViewGroup
         final int count = mAttachedChildren.size();
         for (int childIdx = 0; childIdx < count; childIdx++) {
             ExpandableNotificationRow slidingChild = mAttachedChildren.get(childIdx);
+            if (usesSmartisanGroupGeometry() && (slidingChild.getViewState().hidden
+                    || slidingChild.getActualHeight() == 0
+                    || slidingChild.getVisibility() != VISIBLE)) continue;
             float childTop = slidingChild.getTranslationY();
             float top = childTop + Math.max(0, slidingChild.getClipTopAmount());
             float bottom = childTop + slidingChild.getActualHeight();
@@ -1319,6 +1422,7 @@ public class NotificationChildrenContainer extends ViewGroup
     }
 
     public int getMaxContentHeight() {
+        if (usesSmartisanGroupGeometry()) return getSmartisanGeometry(true).height;
         if (showingAsLowPriority()) {
             return getMinHeight(NUMBER_OF_CHILDREN_WHEN_SYSTEM_EXPANDED, true
                     /* likeHighPriority */);
@@ -1349,6 +1453,17 @@ public class NotificationChildrenContainer extends ViewGroup
             return;
         }
         mActualHeight = actualHeight;
+        if (usesSmartisanGroupGeometry()) {
+            var collapsed = getSmartisanGeometry(false);
+            var expanded = getSmartisanGeometry(true);
+            float fraction = getGroupExpandFraction();
+            for (int i = 0; i < mAttachedChildren.size(); i++) {
+                mAttachedChildren.get(i).setActualHeight(Math.round(NotificationUtils.interpolate(
+                        collapsed.children.get(i).height, expanded.children.get(i).height,
+                        fraction)), false);
+            }
+            return;
+        }
         float fraction = getGroupExpandFraction();
         boolean showingLowPriority = showingAsLowPriority();
         updateHeaderTransformation();
@@ -1380,12 +1495,14 @@ public class NotificationChildrenContainer extends ViewGroup
         int visibleChildrenExpandedHeight = showingAsLowPriority() ? getMaxContentHeight()
                 : getVisibleChildrenExpandHeight();
         int minExpandHeight = getCollapsedHeight();
+        if (visibleChildrenExpandedHeight <= minExpandHeight) return 0f;
         float factor = (mActualHeight - minExpandHeight)
                 / (float) (visibleChildrenExpandedHeight - minExpandHeight);
         return Math.max(0.0f, Math.min(1.0f, factor));
     }
 
     private int getVisibleChildrenExpandHeight() {
+        if (usesSmartisanGroupGeometry()) return getSmartisanGeometry(true).height;
         int intrinsicHeight = mNotificationHeaderMargin + mCurrentHeaderTranslation
                 + mNotificationTopPadding + mDividerHeight;
         int visibleChildren = 0;
@@ -1442,6 +1559,7 @@ public class NotificationChildrenContainer extends ViewGroup
             int maxAllowedVisibleChildren,
             boolean likeHighPriority,
             int headerTranslation) {
+        if (usesSmartisanGroupGeometry()) return getSmartisanGeometry(false).height;
         if (!likeHighPriority && showingAsLowPriority()) {
             if (AsyncGroupHeaderViewInflation.isEnabled()) {
                 return mHeaderHeight;
@@ -1551,6 +1669,14 @@ public class NotificationChildrenContainer extends ViewGroup
     }
 
     public int getPositionInLinearLayout(View childInGroup) {
+        if (usesSmartisanGroupGeometry()) {
+            int index = mAttachedChildren.indexOf(childInGroup);
+            if (index < 0) return 0;
+            float fraction = mUserLocked ? getGroupExpandFraction() : mChildrenExpanded ? 1f : 0f;
+            return Math.round(NotificationUtils.interpolate(
+                    getSmartisanGeometry(false).children.get(index).y,
+                    getSmartisanGeometry(true).children.get(index).y, fraction));
+        }
         int position = mNotificationHeaderMargin + mCurrentHeaderTranslation
                 + mNotificationTopPadding;
 

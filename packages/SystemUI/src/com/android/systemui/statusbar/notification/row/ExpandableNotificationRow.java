@@ -3648,8 +3648,16 @@ public class ExpandableNotificationRow extends ActivatableNotificationView
     public void updateBackgroundForGroupState() {
         if (mIsSummaryWithChildren) {
             // Only when the group has finished expanding do we hide its background.
-            mShowNoBackground = !mShowGroupBackgroundWhenExpanded && isGroupExpanded()
-                    && !isGroupExpansionChanging() && !isUserLocked();
+            if (mChildrenContainer.usesSmartisanGroupGeometry()) {
+                List<ExpandableNotificationRow> children = mChildrenContainer.getAttachedChildren();
+                boolean custom = children.get(children.size() - 1).getShowingLayout()
+                        .isSmartisanCustomContent();
+                mShowNoBackground = !mShowingPublic && (!custom || (isGroupExpanded()
+                        && !isGroupExpansionChanging() && !isUserLocked()));
+            } else {
+                mShowNoBackground = !mShowGroupBackgroundWhenExpanded && isGroupExpanded()
+                        && !isGroupExpansionChanging() && !isUserLocked();
+            }
             mChildrenContainer.updateHeaderForExpansion(mShowNoBackground);
             List<ExpandableNotificationRow> children = mChildrenContainer.getAttachedChildren();
             for (int i = 0; i < children.size(); i++) {
@@ -3660,6 +3668,9 @@ public class ExpandableNotificationRow extends ActivatableNotificationView
             // Only show a background if the group is expanded OR if it is expanding / collapsing
             // and has a custom background color.
             final boolean showBackground = isGroupExpanded()
+                    || (mNotificationParent.getChildrenContainer() != null
+                    && mNotificationParent.getChildrenContainer().usesSmartisanGroupGeometry()
+                    && !getShowingLayout().isSmartisanCustomContent())
                     || ((mNotificationParent.isGroupExpansionChanging()
                     || mNotificationParent.isUserLocked()) && childColor != 0);
             mShowNoBackground = !showBackground;
