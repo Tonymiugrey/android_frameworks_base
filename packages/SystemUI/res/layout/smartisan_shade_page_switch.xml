@@ -1,0 +1,88 @@
+<?xml version="1.0" encoding="utf-8"?>
+<com.android.systemui.shade.SmartisanShadePageSwitch
+    xmlns:android="http://schemas.android.com/apk/res/android"
+    android:id="@+id/smartisan_shade_page_switch"
+    android:layout_width="match_parent"
+    android:layout_height="match_parent"
+    android:visibility="gone">
+
+    <FrameLayout
+        android:id="@+id/smartisan_shade_page_switch_container"
+        android:layout_width="match_parent"
+        android:layout_height="87dp"
+        android:background="@drawable/smartisan_shade_close"
+        android:paddingBottom="15dp">
+
+        <LinearLayout
+            android:layout_width="match_parent"
+            android:layout_height="30dp"
+            android:layout_marginHorizontal="12dp"
+            android:layout_marginTop="12dp"
+            android:orientation="horizontal">
+
+            <LinearLayout
+                android:id="@+id/smartisan_shade_notifications_button"
+                android:layout_width="0dp"
+                android:layout_height="match_parent"
+                android:layout_weight="1"
+                android:background="@drawable/smartisan_notification_switch_btn_bg"
+                android:clickable="true"
+                android:contentDescription="@string/smartisan_shade_notifications"
+                android:focusable="true"
+                android:gravity="center"
+                android:orientation="horizontal">
+
+                <ImageView
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:layout_marginEnd="8dp"
+                    android:duplicateParentState="true"
+                    android:importantForAccessibility="no"
+                    android:src="@drawable/smartisan_notification_switch_btn_icon"
+                    android:tint="@null" />
+
+                <TextView
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:ellipsize="marquee"
+                    android:importantForAccessibility="no"
+                    android:singleLine="true"
+                    android:text="@string/smartisan_shade_notifications"
+                    android:textColor="#66000000"
+                    android:textSize="14sp" />
+            </LinearLayout>
+
+            <LinearLayout
+                android:id="@+id/smartisan_shade_quick_settings_button"
+                android:layout_width="0dp"
+                android:layout_height="match_parent"
+                android:layout_weight="1"
+                android:background="@drawable/smartisan_widget_switch_btn_bg"
+                android:clickable="true"
+                android:contentDescription="@string/smartisan_shade_quick_settings"
+                android:focusable="true"
+                android:gravity="center"
+                android:orientation="horizontal">
+
+                <ImageView
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:layout_marginEnd="8dp"
+                    android:duplicateParentState="true"
+                    android:importantForAccessibility="no"
+                    android:src="@drawable/smartisan_widget_switch_btn_icon"
+                    android:tint="@null" />
+
+                <TextView
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:ellipsize="marquee"
+                    android:importantForAccessibility="no"
+                    android:singleLine="true"
+                    android:text="@string/smartisan_shade_quick_settings"
+                    android:textColor="#66000000"
+                    android:textSize="14sp" />
+            </LinearLayout>
+        </LinearLayout>
+    </FrameLayout>
+</com.android.systemui.shade.SmartisanShadePageSwitch>

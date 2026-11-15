@@ -324,6 +324,7 @@ public final class NotificationPanelViewController implements ShadeSurface, Dump
     private final StatusBarStateListener mStatusBarStateListener = new StatusBarStateListener();
     private final NotificationPanelView mView;
     private final SmartisanClearAllButton mFixedClearAllButton;
+    private final SmartisanShadePageSwitch mSmartisanPageSwitch;
     private final VibratorHelper mVibratorHelper;
     private final MSDLPlayer mMSDLPlayer;
     private final MetricsLogger mMetricsLogger;
@@ -785,8 +786,10 @@ public final class NotificationPanelViewController implements ShadeSurface, Dump
         });
         mAmbientState = ambientState;
         mView = view;
-        mFixedClearAllButton = view.getResources().getBoolean(R.bool.config_smartisanStatusBar)
-                ? view.findViewById(R.id.smartisan_clear_all) : null;
+        boolean useSmartisanShade = view.getResources().getBoolean(R.bool.config_smartisanStatusBar);
+        mFixedClearAllButton = useSmartisanShade ? view.findViewById(R.id.smartisan_clear_all) : null;
+        mSmartisanPageSwitch = useSmartisanShade
+                ? view.findViewById(R.id.smartisan_shade_page_switch) : null;
         mStatusBarKeyguardViewManager = statusBarKeyguardViewManager;
         mLockscreenGestureLogger = lockscreenGestureLogger;
         mShadeExpansionStateManager = shadeExpansionStateManager;
@@ -885,6 +888,17 @@ public final class NotificationPanelViewController implements ShadeSurface, Dump
         mSplitShadeStateController = splitShadeStateController;
         mSplitShadeEnabled =
                 mSplitShadeStateController.shouldUseSplitNotificationShade(mResources);
+        if (mSmartisanPageSwitch != null) {
+            mSmartisanPageSwitch.setOnPageSelected(
+                    () -> {
+                        if (mQsController.getExpanded()) expandToNotifications();
+                    },
+                    () -> {
+                        if (!mQsController.getExpanded() && mQsController.isExpansionEnabled()) {
+                            expandToQs();
+                        }
+                    });
+        }
         mView.setWillNotDraw(!DEBUG_DRAWABLE);
         mShadeHeaderController = shadeHeaderController;
         mLayoutInflater = layoutInflater;
@@ -4054,6 +4068,10 @@ public final class NotificationPanelViewController implements ShadeSurface, Dump
             if (mFixedClearAllButton != null) {
                 mFixedClearAllButton.setPanelHeight(mExpandedHeight, maxPanelHeight);
             }
+            if (mSmartisanPageSwitch != null) {
+                mSmartisanPageSwitch.setShadeExpansion(mExpandedFraction,
+                        mBarState != KEYGUARD && !mSplitShadeEnabled);
+            }
             mShadeRepository.setLegacyShadeExpansion(mExpandedFraction);
             mQsController.setShadeExpansion(mExpandedHeight, mExpandedFraction);
             mExpansionDragDownAmountPx = h;
@@ -4355,6 +4373,9 @@ public final class NotificationPanelViewController implements ShadeSurface, Dump
     }
 
     void onQsExpansionChanged(boolean expanded) {
+        if (mSmartisanPageSwitch != null) {
+            mSmartisanPageSwitch.setQuickSettingsSelected(expanded);
+        }
         updateExpandedHeightToMaxHeight();
         setStatusAccessibilityImportance(expanded
                 ? View.IMPORTANT_FOR_ACCESSIBILITY_NO_HIDE_DESCENDANTS
@@ -4594,6 +4615,10 @@ public final class NotificationPanelViewController implements ShadeSurface, Dump
 
             // TODO: maybe add a listener for barstate
             mBarState = statusBarState;
+            if (mSmartisanPageSwitch != null) {
+                mSmartisanPageSwitch.setShadeExpansion(mExpandedFraction,
+                        mBarState != KEYGUARD && !mSplitShadeEnabled);
+            }
             mQsController.setBarState(statusBarState);
 
             boolean fromShadeToKeyguard = statusBarState == KEYGUARD

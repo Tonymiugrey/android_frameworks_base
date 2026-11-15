@@ -145,4 +145,5 @@
         android:padding="0dp"
         android:src="@drawable/smartisan_clear_all"
         android:visibility="gone" />
+    <include layout="@layout/smartisan_shade_page_switch" />
 </com.android.systemui.shade.NotificationPanelView>
