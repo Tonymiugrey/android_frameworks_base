@@ -560,4 +560,75 @@ public class SmartisanNotificationTemplateTest {
                 instanceof SmartisanosNotificationActionListLayout);
     }
 
+    @Test
+    @UiThreadTest
+    public void callTemplatesKeepCallerVerificationAndSystemActions() {
+        Context context = context(true);
+        float density = context.getResources().getDisplayMetrics().density;
+        PendingIntent decline = PendingIntent.getBroadcast(context, 41,
+                new Intent("com.android.internal.app.TEST_DECLINE"), PendingIntent.FLAG_IMMUTABLE);
+        PendingIntent answer = PendingIntent.getBroadcast(context, 42,
+                new Intent("com.android.internal.app.TEST_ANSWER"), PendingIntent.FLAG_IMMUTABLE);
+        Bitmap avatar = Bitmap.createBitmap(36, 36, Bitmap.Config.ARGB_8888);
+        avatar.eraseColor(android.graphics.Color.BLUE);
+        android.app.Person caller = new android.app.Person.Builder().setName("来电联系人")
+                .setIcon(android.graphics.drawable.Icon.createWithBitmap(avatar)).build();
+        Notification.CallStyle style = Notification.CallStyle.forIncomingCall(
+                caller, decline, answer).setVerificationText("已验证")
+                .setVerificationIcon(android.graphics.drawable.Icon.createWithResource(context,
+                        android.R.drawable.ic_dialog_info));
+        Notification.Builder builder = new Notification.Builder(context, "template-test")
+                .setSmallIcon(android.R.drawable.ic_dialog_info).setStyle(style)
+                .setFullScreenIntent(answer, true);
+        RemoteViews compactViews = builder.createContentView();
+        assertEquals(R.layout.smartisan_notification_template_material_call,
+                compactViews.getLayoutId());
+        View compact = inflate(compactViews, context);
+        assertTrue(compact instanceof com.android.internal.widget.CallLayout);
+        assertEquals("来电联系人", ((TextView) compact.findViewById(
+                R.id.conversation_text)).getText().toString());
+        assertEquals("已验证", ((TextView) compact.findViewById(
+                R.id.verification_text)).getText().toString());
+        assertEquals(View.VISIBLE, compact.findViewById(R.id.verification_icon).getVisibility());
+        assertNotNull(((android.widget.ImageView) compact.findViewById(
+                R.id.conversation_icon)).getDrawable());
+        assertEquals(Math.round(36f * density), compact.findViewById(
+                R.id.conversation_icon).getMeasuredWidth());
+        Bitmap shownAvatar = ((android.graphics.drawable.BitmapDrawable)
+                ((android.widget.ImageView) compact.findViewById(
+                        R.id.conversation_icon)).getDrawable()).getBitmap();
+        assertEquals(0, android.graphics.Color.alpha(shownAvatar.getPixel(0, 0)));
+        assertEquals(android.graphics.Color.BLUE, shownAvatar.getPixel(18, 18));
+        assertEquals(android.graphics.Color.BLUE, avatar.getPixel(0, 0));
+        assertEquals(0x99000000, ((TextView) compact.findViewById(
+                R.id.conversation_text)).getCurrentTextColor());
+        assertEquals(0xff9a9a9a, ((TextView) compact.findViewById(
+                R.id.text)).getCurrentTextColor());
+        RemoteViews expandedViews = builder.createBigContentView();
+        assertEquals(R.layout.smartisan_notification_template_material_big_call,
+                expandedViews.getLayoutId());
+        View expanded = inflate(expandedViews, context);
+        android.view.ViewGroup actions = expanded.findViewById(R.id.actions);
+        assertTrue(actions instanceof SmartisanosNotificationActionListLayout);
+        assertEquals(2, actions.getChildCount());
+        assertEquals(Math.round(48f * density), actions.getMeasuredHeight());
+        assertEquals(actions.getChildAt(0).getMeasuredWidth(),
+                actions.getChildAt(1).getMeasuredWidth());
+        Notification notification = builder.build();
+        assertEquals(decline, notification.actions[0].actionIntent);
+        assertEquals(answer, notification.actions[1].actionIntent);
+        assertTrue(builder.createHeadsUpContentView().getLayoutId()
+                != R.layout.smartisan_notification_template_material_big_call);
+
+        builder.setStyle(Notification.CallStyle.forOngoingCall(caller, decline));
+        View ongoing = inflate(builder.createBigContentView(), context);
+        assertEquals(1, ((android.view.ViewGroup) ongoing.findViewById(
+                R.id.actions)).getChildCount());
+        assertEquals(View.GONE, ongoing.findViewById(R.id.verification_text).getVisibility());
+        builder.setStyle(Notification.CallStyle.forScreeningCall(caller, decline, answer));
+        View screening = inflate(builder.createBigContentView(), context);
+        assertEquals(2, ((android.view.ViewGroup) screening.findViewById(
+                R.id.actions)).getChildCount());
+    }
+
 }

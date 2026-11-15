@@ -85,7 +85,12 @@ class NotificationCallTemplateViewWrapper constructor(
         return isOnExpandButton || super.disallowSingleClick(x, y)
     }
 
-    override fun getMinLayoutHeight(): Int = minHeightWithActions
+    override fun getMinLayoutHeight(): Int =
+        if (mView.getTag(com.android.internal.R.id.smartisan_notification_template) != null) {
+            super.getMinLayoutHeight()
+        } else {
+            minHeightWithActions
+        }
 
     /**
      * Apply the faded state as a layer type change to the face pile view which needs to have

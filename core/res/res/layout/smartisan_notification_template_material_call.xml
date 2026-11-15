@@ -1,0 +1,29 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- SOS standard notification geometry with the A15 CallLayout data host. -->
+<com.android.internal.widget.CallLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    android:id="@id/status_bar_latest_event_content" android:tag="call"
+    android:layout_width="match_parent" android:layout_height="wrap_content"
+    android:theme="@style/Theme.DeviceDefault.Notification">
+    <include layout="@layout/smartisan_notification_call_icon_container" />
+        <FrameLayout android:layout_width="match_parent" android:layout_height="wrap_content"
+            android:minHeight="60dp">
+            <include layout="@layout/smartisan_notification_call_header"
+                android:layout_width="match_parent" android:layout_height="wrap_content"
+                android:layout_marginStart="60dp" android:layout_marginEnd="38dp"
+                android:layout_marginTop="9dp" />
+            <LinearLayout android:id="@id/notification_main_column"
+                android:layout_width="match_parent" android:layout_height="wrap_content"
+                android:layout_marginStart="60dp" android:layout_marginEnd="12dp"
+                android:layout_marginTop="30.8dp" android:layout_marginBottom="10dp"
+                android:orientation="vertical">
+                <com.android.internal.widget.ImageFloatingTextView android:id="@id/text"
+                    android:layout_width="match_parent" android:layout_height="wrap_content"
+                    android:textSize="12.5dp" android:textColor="#ff9a9a9a"
+                    android:maxLines="1" android:ellipsize="end" />
+            </LinearLayout>
+            <include layout="@layout/smartisan_notification_expand_button"
+                android:layout_width="wrap_content" android:layout_height="wrap_content"
+                android:layout_gravity="end|top" android:layout_marginEnd="7.2dp"
+                android:layout_marginTop="5.2dp" />
+        </FrameLayout>
+</com.android.internal.widget.CallLayout>

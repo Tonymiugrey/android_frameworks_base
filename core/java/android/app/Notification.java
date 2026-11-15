@@ -824,7 +824,9 @@ public class Notification implements Parcelable
                 || layoutId == R.layout.smartisan_notification_template_material_big_media
                 || layoutId == R.layout.smartisan_notification_template_material_messaging
                 || layoutId == R.layout.smartisan_notification_template_material_big_messaging
-                || layoutId == R.layout.smartisan_notification_template_material_conversation) {
+                || layoutId == R.layout.smartisan_notification_template_material_conversation
+                || layoutId == R.layout.smartisan_notification_template_material_call
+                || layoutId == R.layout.smartisan_notification_template_material_big_call) {
             return true;
         }
         if (Flags.notificationsRedesignTemplates()) {
@@ -5951,9 +5953,15 @@ public class Notification implements Parcelable
             if (p.mSmartisanTemplate) {
                 return applySmartisanTemplate(smartisanLayout, p, result);
             }
-            if (p.mSmartisanMessagingSurface && !Flags.notificationsRedesignTemplates()
+            if (p.mSmartisanStyleSurface && !Flags.notificationsRedesignTemplates()
                     && resId == getConversationLayoutResource()) {
                 resId = R.layout.smartisan_notification_template_material_conversation;
+            }
+            if (p.mSmartisanStyleSurface && mStyle instanceof CallStyle
+                    && !Flags.notificationsRedesignTemplates()) {
+                resId = p.mViewType == StandardTemplateParams.VIEW_TYPE_NORMAL
+                        ? R.layout.smartisan_notification_template_material_call
+                        : R.layout.smartisan_notification_template_material_big_call;
             }
             p.headerless(resId == getCollapsedBaseLayoutResource()
                     || resId == getHeadsUpBaseLayoutResource()
@@ -5962,7 +5970,9 @@ public class Notification implements Parcelable
                     || resId == getCollapsedMessagingLayoutResource()
                     || resId == getCollapsedMediaLayoutResource());
             RemoteViews contentView = new BuilderRemoteViews(mContext.getApplicationInfo(), resId);
-            if (resId == R.layout.smartisan_notification_template_material_conversation) {
+            if (resId == R.layout.smartisan_notification_template_material_conversation
+                    || resId == R.layout.smartisan_notification_template_material_call
+                    || resId == R.layout.smartisan_notification_template_material_big_call) {
                 contentView.setIntTag(R.id.status_bar_latest_event_content,
                         R.id.smartisan_notification_template, 1);
             }
@@ -6202,6 +6212,10 @@ public class Notification implements Parcelable
                 return icon;
             }
             Bitmap source = icon.getBitmap();
+            if (source.getConfig() == Bitmap.Config.HARDWARE) {
+                source = source.copy(Bitmap.Config.ARGB_8888, false);
+                if (source == null) return icon;
+            }
             Bitmap rounded = Bitmap.createBitmap(source.getWidth(), source.getHeight(),
                     Bitmap.Config.ARGB_8888);
             Canvas canvas = new Canvas(rounded);
@@ -6240,7 +6254,7 @@ public class Notification implements Parcelable
          */
         @VisibleForTesting
         public @ColorInt int getPrimaryTextColor(StandardTemplateParams p) {
-            if (p.mSmartisanMessagingSurface) return 0x66000000;
+            if (p.mSmartisanStyleSurface) return 0x66000000;
             return p.mSmartisanTemplate ? 0x99000000 : getColors(p).getPrimaryTextColor();
         }
 
@@ -6251,7 +6265,7 @@ public class Notification implements Parcelable
          */
         @VisibleForTesting
         public @ColorInt int getSecondaryTextColor(StandardTemplateParams p) {
-            if (p.mSmartisanMessagingSurface) return 0x66000000;
+            if (p.mSmartisanStyleSurface) return 0x66000000;
             return p.mSmartisanTemplate ? 0xff9a9a9a : getColors(p).getSecondaryTextColor();
         }
 
@@ -6261,7 +6275,7 @@ public class Notification implements Parcelable
         }
 
         private Colors getColors(StandardTemplateParams p) {
-            boolean originalSurface = p.mSmartisanTemplate || p.mSmartisanMessagingSurface;
+            boolean originalSurface = p.mSmartisanTemplate || p.mSmartisanStyleSurface;
             mColors.resolvePalette(mContext, p.mSmartisanTemplate ? COLOR_DEFAULT : mN.color,
                     isBackgroundColorized(p), !originalSurface && mInNightMode);
             return mColors;
@@ -6580,7 +6594,7 @@ public class Notification implements Parcelable
          * internal coloring logic can still render the notification normally.
          */
         private boolean isBackgroundColorized(StandardTemplateParams p) {
-            return !p.mSmartisanTemplate && !p.mSmartisanMessagingSurface
+            return !p.mSmartisanTemplate && !p.mSmartisanStyleSurface
                     && p.allowColorization && mN.isColorized();
         }
 
@@ -6694,11 +6708,12 @@ public class Notification implements Parcelable
             List<Notification.Action> nonContextualActions = getNonContextualActions();
 
             int numActions = Math.min(nonContextualActions.size(), MAX_ACTION_BUTTONS);
-            boolean emphasizedMode = mN.fullScreenIntent != null
+            boolean smartisanCall = mStyle instanceof CallStyle && usesSmartisanActions(p);
+            boolean emphasizedMode = !smartisanCall && (mN.fullScreenIntent != null
                     || p.mCallStyleActions
-                    || ((mN.flags & FLAG_FSI_REQUESTED_BUT_DENIED) != 0);
+                    || ((mN.flags & FLAG_FSI_REQUESTED_BUT_DENIED) != 0));
 
-            if (p.mCallStyleActions) {
+            if (p.mCallStyleActions && !smartisanCall) {
                 // Clear view padding to allow buttons to start on the left edge.
                 // This must be done before 'setEmphasizedMode' which sets top/bottom margins.
                 big.setViewPadding(R.id.actions, 0, 0, 0, 0);
@@ -7234,13 +7249,13 @@ public class Notification implements Parcelable
         }
 
         private boolean usesSmartisanActions(StandardTemplateParams p) {
-            return p.mSmartisanTemplate || (p.mSmartisanMessagingSurface
+            return p.mSmartisanTemplate || (p.mSmartisanStyleSurface
                     && !Flags.notificationsRedesignTemplates());
         }
 
         private RemoteViews generateActionButton(Action action, boolean emphasizedMode,
                 StandardTemplateParams p) {
-            final boolean nightMode = !p.mSmartisanTemplate && !p.mSmartisanMessagingSurface
+            final boolean nightMode = !p.mSmartisanTemplate && !p.mSmartisanStyleSurface
                     && mInNightMode;
             final boolean tombstone = (action.actionIntent == null);
             int layoutId = getActionButtonLayoutResource(emphasizedMode, tombstone);
@@ -7555,7 +7570,7 @@ public class Notification implements Parcelable
          * is the primary text color, otherwise it's the contrast-adjusted app-provided color.
          */
         private @ColorInt int getSmallIconColor(StandardTemplateParams p) {
-            if (p.mSmartisanMessagingSurface) {
+            if (p.mSmartisanStyleSurface) {
                 int color = mN.color == COLOR_DEFAULT ? 0xa3202124
                         : ContrastColorUtil.resolveContrastColor(mContext, mN.color,
                                 Color.WHITE, false /* isDark */);
@@ -7957,7 +7972,7 @@ public class Notification implements Parcelable
         }
 
         private @ColorInt int getBackgroundColor(StandardTemplateParams p) {
-            return p.mSmartisanTemplate || p.mSmartisanMessagingSurface
+            return p.mSmartisanTemplate || p.mSmartisanStyleSurface
                     ? Color.WHITE : getColors(p).getBackgroundColor();
         }
 
@@ -9816,11 +9831,11 @@ public class Notification implements Parcelable
                     .hideLeftIcon(isOneToOne)
                     .hideRightIcon(hideRightIcons || isOneToOne)
                     .headerTextSecondary(isHeaderless ? null : conversationTitle);
-            p.mSmartisanMessagingSurface = viewType != StandardTemplateParams.VIEW_TYPE_HEADS_UP
+            p.mSmartisanStyleSurface = viewType != StandardTemplateParams.VIEW_TYPE_HEADS_UP
                     && !mBuilder.mGeneratingHeadsUpContent
                     && mBuilder.mContext.getResources().getBoolean(
                             R.bool.config_smartisanNotificationTemplatesEnabled);
-            boolean smartisanLegacyLayout = p.mSmartisanMessagingSurface
+            boolean smartisanLegacyLayout = p.mSmartisanStyleSurface
                     && !Flags.notificationsRedesignTemplates() && !isConversationLayout;
             if (smartisanLegacyLayout) {
                 isCollapsed = false;
@@ -9839,7 +9854,7 @@ public class Notification implements Parcelable
                     bindResult);
             if (isConversationLayout) {
                 contentView.setBoolean(R.id.status_bar_latest_event_content,
-                        "setSmartisanGeometryEnabled", p.mSmartisanMessagingSurface
+                        "setSmartisanGeometryEnabled", p.mSmartisanStyleSurface
                                 && !Flags.notificationsRedesignTemplates());
                 mBuilder.setTextViewColorPrimary(contentView, R.id.conversation_text, p);
                 mBuilder.setTextViewColorSecondary(contentView, R.id.app_name_divider, p);
@@ -11384,6 +11399,13 @@ public class Notification implements Parcelable
                     .title(title)
                     .text(text)
                     .summaryText(mBuilder.processLegacyText(mVerificationText));
+            p.mSmartisanStyleSurface = viewType != StandardTemplateParams.VIEW_TYPE_HEADS_UP
+                    && !mBuilder.mGeneratingHeadsUpContent
+                    && mBuilder.mContext.getResources().getBoolean(
+                            R.bool.config_smartisanNotificationTemplatesEnabled);
+            if (p.mSmartisanStyleSurface && !Flags.notificationsRedesignTemplates()) {
+                p.hideAppName(true);
+            }
             mBuilder.mActions = getActionsListWithSystemActions();
             final RemoteViews contentView;
             if (isCollapsed) {
@@ -11400,6 +11422,13 @@ public class Notification implements Parcelable
                 contentView.setViewVisibility(R.id.app_name_divider, View.VISIBLE);
             }
             bindCallerVerification(contentView, p);
+            if (p.mSmartisanStyleSurface && !Flags.notificationsRedesignTemplates()) {
+                contentView.setTextColor(R.id.conversation_text, 0x99000000);
+                contentView.setTextViewTextSize(R.id.conversation_text,
+                        TypedValue.COMPLEX_UNIT_DIP, 13.5f);
+                contentView.setTextViewTextSize(R.id.text, TypedValue.COMPLEX_UNIT_DIP, 12.5f);
+                contentView.setTextColor(R.id.text, 0xff9a9a9a);
+            }
 
             // Bind some custom CallLayout properties
             contentView.setInt(R.id.status_bar_latest_event_content, "setLayoutColor",
@@ -11410,6 +11439,14 @@ public class Notification implements Parcelable
                     mBuilder.mN.mLargeIcon);
             contentView.setBundle(R.id.status_bar_latest_event_content, "setData",
                     mBuilder.mN.extras);
+            if (p.mSmartisanStyleSurface && !Flags.notificationsRedesignTemplates()) {
+                Icon avatar = mPerson != null ? mPerson.getIcon() : null;
+                if (avatar == null) avatar = mBuilder.mN.mLargeIcon;
+                if (avatar != null) {
+                    contentView.setImageViewIcon(R.id.conversation_icon,
+                            Builder.roundSmartisanNotificationBitmap(avatar));
+                }
+            }
 
             return contentView;
         }
@@ -14963,7 +15000,7 @@ public class Notification implements Parcelable
         int mViewType = VIEW_TYPE_UNSPECIFIED;
         boolean mHeaderless;
         boolean mSmartisanTemplate;
-        boolean mSmartisanMessagingSurface;
+        boolean mSmartisanStyleSurface;
         boolean mHideAppName;
         boolean mHideTitle;
         boolean mHideSubText;
@@ -14990,7 +15027,7 @@ public class Notification implements Parcelable
             mViewType = VIEW_TYPE_UNSPECIFIED;
             mHeaderless = false;
             mSmartisanTemplate = false;
-            mSmartisanMessagingSurface = false;
+            mSmartisanStyleSurface = false;
             mHideAppName = false;
             mHideTitle = false;
             mHideSubText = false;

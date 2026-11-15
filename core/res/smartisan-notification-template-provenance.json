@@ -171,5 +171,12 @@
     ],
     "tests": "Two new methods exercise bare chevron/unread/action geometry and actual PNG image/historic node flow; paired framework required",
     "default_accent": "Original#a3202124 composited on white; explicit application colors keep contrast handling, excludes heads-up"
+  },
+  "call_templates": {
+    "official_source": "R2 SOS8.5.3 InCallUISmartisan com.android.incallui.o3 q/B/O and action methods, independently checked with dexdump",
+    "geometry": "Standard call path uses ordinary Builder title/text/large icon and actions. Reuse original36dp icon at12dp, title60/9dp, body60/30.8dp,13.5/12.5dp text,48dp equal actions and2px dividers.",
+    "adaptation": "Keep A15 CallLayout and Person avatar, verification text/icon, incoming/ongoing/screening PendingIntents and priority. Modern caller verification remains in header. Heads-up remains A15.",
+    "opensos_comparison": "Its generic base mapping omits CallLayout setters and verification binding. This port retains both on real CallLayout roots.",
+    "runtime": "Paired framework and SystemUI device validation pending"
   }
 }

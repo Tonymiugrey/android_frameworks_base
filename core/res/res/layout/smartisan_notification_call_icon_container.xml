@@ -1,0 +1,24 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- A15 CallLayout bindings with SOS standard-notification icon positions. -->
+<FrameLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    android:id="@id/conversation_icon_container"
+    android:layout_width="match_parent" android:layout_height="60dp"
+    android:importantForAccessibility="no">
+    <com.android.internal.widget.CachingIconView
+        android:id="@id/conversation_icon"
+        android:layout_width="36dp" android:layout_height="36dp"
+        android:layout_gravity="start|top" android:layout_marginStart="12dp"
+        android:layout_marginTop="12dp" android:scaleType="centerInside" />
+    <FrameLayout android:layout_width="14dp" android:layout_height="14dp"
+        android:layout_gravity="end|top" android:layout_marginEnd="12dp"
+        android:layout_marginTop="11dp">
+        <com.android.internal.widget.CachingIconView
+            android:id="@id/conversation_icon_badge_bg"
+            android:layout_width="match_parent" android:layout_height="match_parent"
+            android:visibility="gone" />
+        <com.android.internal.widget.NotificationRowIconView
+            android:id="@id/icon"
+            android:layout_width="match_parent" android:layout_height="match_parent"
+            android:scaleType="centerInside" />
+    </FrameLayout>
+</FrameLayout>
