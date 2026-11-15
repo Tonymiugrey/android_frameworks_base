@@ -58,6 +58,7 @@ class DemoMobileConnectionRepository(
     override val subId: Int,
     override val tableLogBuffer: TableLogBuffer,
     val scope: CoroutineScope,
+    private val useSmartisanLevels: Boolean = false,
 ) : MobileConnectionRepository {
     private val _carrierId = MutableStateFlow(INVALID_SUBSCRIPTION_ID)
     override val carrierId =
@@ -217,13 +218,16 @@ class DemoMobileConnectionRepository(
     override val numberOfLevels =
         _inflateSignalStrength
             .map { shouldInflate ->
-                if (shouldInflate) {
+                if (useSmartisanLevels) {
+                    6
+                } else if (shouldInflate) {
                     DEFAULT_NUM_LEVELS + 1
                 } else {
                     DEFAULT_NUM_LEVELS
                 }
             }
-            .stateIn(scope, SharingStarted.WhileSubscribed(), DEFAULT_NUM_LEVELS)
+            .stateIn(scope, SharingStarted.WhileSubscribed(),
+                if (useSmartisanLevels) 6 else DEFAULT_NUM_LEVELS)
 
     override val dataEnabled = MutableStateFlow(true)
 

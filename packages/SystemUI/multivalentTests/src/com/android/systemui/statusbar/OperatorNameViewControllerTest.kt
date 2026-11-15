@@ -23,6 +23,7 @@ import android.telephony.telephonyManager
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import androidx.test.filters.SmallTest
 import com.android.keyguard.keyguardUpdateMonitor
+import com.android.systemui.demomode.DemoModeController
 import com.android.systemui.SysuiTestCase
 import com.android.systemui.kosmos.Kosmos
 import com.android.systemui.plugins.DarkIconDispatcher
@@ -92,6 +93,7 @@ class OperatorNameViewControllerTest : SysuiTestCase() {
                     airplaneModeInteractor,
                     subscriptionManagerProxy,
                     javaAdapter,
+                    mock<DemoModeController>(),
                 )
                 .create(view, darkIconDispatcher)
     }

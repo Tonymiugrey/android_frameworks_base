@@ -23,6 +23,7 @@ import androidx.test.filters.SmallTest
 import com.android.settingslib.AccessibilityContentDescriptions.WIFI_OTHER_DEVICE_CONNECTION
 import com.android.systemui.Flags.FLAG_STATUS_BAR_STATIC_INOUT_INDICATORS
 import com.android.systemui.SysuiTestCase
+import com.android.systemui.statusbar.pipeline.shared.data.repository.SmartisanStatusBarDemoRepository
 import com.android.systemui.common.shared.model.ContentDescription.Companion.loadContentDescription
 import com.android.systemui.coroutines.collectLastValue
 import com.android.systemui.log.table.logcatTableLogBuffer
@@ -66,6 +67,8 @@ class WifiViewModelTest : SysuiTestCase() {
     private val tableLogBuffer = logcatTableLogBuffer(kosmos, "WifiViewModelTest")
     @Mock private lateinit var connectivityConstants: ConnectivityConstants
     @Mock private lateinit var wifiConstants: WifiConstants
+    @Mock private lateinit var demo: SmartisanStatusBarDemoRepository
+    private val demoState = MutableStateFlow(SmartisanStatusBarDemoRepository.State())
     private lateinit var airplaneModeRepository: FakeAirplaneModeRepository
     private lateinit var connectivityRepository: FakeConnectivityRepository
     private lateinit var wifiRepository: FakeWifiRepository
@@ -77,6 +80,7 @@ class WifiViewModelTest : SysuiTestCase() {
     @Before
     fun setUp() {
         MockitoAnnotations.initMocks(this)
+        whenever(demo.state).thenReturn(demoState)
         airplaneModeRepository = FakeAirplaneModeRepository()
         connectivityRepository = FakeConnectivityRepository()
         wifiRepository = FakeWifiRepository()
@@ -445,6 +449,22 @@ class WifiViewModelTest : SysuiTestCase() {
             assertThat(latest).isTrue()
         }
 
+    @Test
+    fun nativeWifiDemoValidationReturnsToActualNetworkOnExit() = testScope.runTest {
+        context.orCreateTestableResources.addOverride(
+            com.android.systemui.res.R.bool.config_smartisanStatusBar, true)
+        createAndSetViewModel()
+        wifiRepository.setWifiNetwork(ACTIVE_VALID_WIFI_NETWORK)
+        connectivityRepository.setWifiConnected(validated = true)
+        val latest by collectLastValue(underTest.smartisanWifiState)
+        demoState.value = SmartisanStatusBarDemoRepository.State(
+            active = true, validated = false, wifiVisible = true)
+        assertThat(latest?.validated).isFalse()
+        assertThat(latest?.usingMobileData).isFalse()
+        demoState.value = SmartisanStatusBarDemoRepository.State()
+        assertThat(latest?.validated).isTrue()
+    }
+
     private fun createAndSetViewModel() {
         // [WifiViewModel] creates its flows as soon as it's instantiated, and some of those flow
         // creations rely on certain config values that we mock out in individual tests. This method
@@ -459,6 +479,7 @@ class WifiViewModelTest : SysuiTestCase() {
                 interactor,
                 testScope.backgroundScope,
                 wifiConstants,
+                demo,
             )
     }
 

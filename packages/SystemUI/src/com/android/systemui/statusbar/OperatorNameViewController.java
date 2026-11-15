@@ -26,12 +26,14 @@ import android.text.TextUtils;
 import com.android.systemui.res.R;
 
 import java.util.ArrayList;
+import java.util.Arrays;
 import java.util.Comparator;
 import java.util.List;
 
 import com.android.keyguard.KeyguardUpdateMonitor;
 import com.android.keyguard.KeyguardUpdateMonitorCallback;
-import com.android.systemui.demomode.DemoModeCommandReceiver;
+import com.android.systemui.demomode.DemoMode;
+import com.android.systemui.demomode.DemoModeController;
 import com.android.systemui.plugins.DarkIconDispatcher;
 import com.android.systemui.statusbar.phone.fragment.CollapsedStatusBarFragment;
 import com.android.systemui.statusbar.pipeline.airplane.domain.interactor.AirplaneModeInteractor;
@@ -57,6 +59,9 @@ public class OperatorNameViewController extends ViewController<OperatorNameView>
     private final AirplaneModeInteractor mAirplaneModeInteractor;
     private final SubscriptionManagerProxy mSubscriptionManagerProxy;
     private final JavaAdapter mJavaAdapter;
+    private final DemoModeController mDemoModeController;
+    private final boolean mUseSmartisanStyle;
+    private boolean mInDemoMode;
 
     private Job mAirplaneModeJob;
 
@@ -68,7 +73,8 @@ public class OperatorNameViewController extends ViewController<OperatorNameView>
             CarrierConfigTracker carrierConfigTracker,
             AirplaneModeInteractor airplaneModeInteractor,
             SubscriptionManagerProxy subscriptionManagerProxy,
-            JavaAdapter javaAdapter) {
+            JavaAdapter javaAdapter,
+            DemoModeController demoModeController) {
         super(view);
         mDarkIconDispatcher = darkIconDispatcher;
         mTunerService = tunerService;
@@ -78,6 +84,8 @@ public class OperatorNameViewController extends ViewController<OperatorNameView>
         mAirplaneModeInteractor = airplaneModeInteractor;
         mSubscriptionManagerProxy = subscriptionManagerProxy;
         mJavaAdapter = javaAdapter;
+        mDemoModeController = demoModeController;
+        mUseSmartisanStyle = view.getResources().getBoolean(R.bool.config_smartisanStatusBar);
     }
 
     @Override
@@ -89,6 +97,7 @@ public class OperatorNameViewController extends ViewController<OperatorNameView>
                         (isAirplaneMode) -> update());
         mTunerService.addTunable(mTunable, KEY_SHOW_OPERATOR_NAME);
         mKeyguardUpdateMonitor.registerCallback(mKeyguardUpdateMonitorCallback);
+        if (mUseSmartisanStyle) mDemoModeController.addCallback(mDemoModeCommandReceiver);
     }
 
     @Override
@@ -97,10 +106,12 @@ public class OperatorNameViewController extends ViewController<OperatorNameView>
         mAirplaneModeJob.cancel(null);
         mTunerService.removeTunable(mTunable);
         mKeyguardUpdateMonitor.removeCallback(mKeyguardUpdateMonitorCallback);
+        if (mUseSmartisanStyle) mDemoModeController.removeCallback(mDemoModeCommandReceiver);
     }
 
     private void update() {
-        if (mView.getResources().getBoolean(R.bool.config_smartisanStatusBar)) {
+        if (mInDemoMode) return;
+        if (mUseSmartisanStyle) {
             updateSmartisanCarriers();
             return;
         }
@@ -181,6 +192,7 @@ public class OperatorNameViewController extends ViewController<OperatorNameView>
         private final AirplaneModeInteractor mAirplaneModeInteractor;
         private final SubscriptionManagerProxy mSubscriptionManagerProxy;
         private final JavaAdapter mJavaAdapter;
+        private final DemoModeController mDemoModeController;
 
         @Inject
         public Factory(
@@ -190,7 +202,8 @@ public class OperatorNameViewController extends ViewController<OperatorNameView>
                 CarrierConfigTracker carrierConfigTracker,
                 AirplaneModeInteractor airplaneModeInteractor,
                 SubscriptionManagerProxy subscriptionManagerProxy,
-                JavaAdapter javaAdapter) {
+                JavaAdapter javaAdapter,
+                DemoModeController demoModeController) {
             mTunerService = tunerService;
             mTelephonyManager = telephonyManager;
             mKeyguardUpdateMonitor = keyguardUpdateMonitor;
@@ -198,6 +211,7 @@ public class OperatorNameViewController extends ViewController<OperatorNameView>
             mAirplaneModeInteractor = airplaneModeInteractor;
             mSubscriptionManagerProxy = subscriptionManagerProxy;
             mJavaAdapter = javaAdapter;
+            mDemoModeController = demoModeController;
         }
 
         /** Create an {@link OperatorNameViewController}. */
@@ -212,7 +226,8 @@ public class OperatorNameViewController extends ViewController<OperatorNameView>
                     mCarrierConfigTracker,
                     mAirplaneModeInteractor,
                     mSubscriptionManagerProxy,
-                    mJavaAdapter);
+                    mJavaAdapter,
+                    mDemoModeController);
         }
     }
 
@@ -236,7 +251,8 @@ public class OperatorNameViewController extends ViewController<OperatorNameView>
             new KeyguardUpdateMonitorCallback() {
         @Override
         public void onRefreshCarrierInfo() {
-            if (mView.getResources().getBoolean(R.bool.config_smartisanStatusBar)) {
+            if (mInDemoMode) return;
+            if (mUseSmartisanStyle) {
                 updateSmartisanCarriers();
             } else {
                 mView.updateText(getDefaultSubInfo());
@@ -244,22 +260,45 @@ public class OperatorNameViewController extends ViewController<OperatorNameView>
         }
     };
 
-    // TODO: do we even register this anywhere?
-    private final DemoModeCommandReceiver mDemoModeCommandReceiver = new DemoModeCommandReceiver() {
+    private final DemoMode mDemoModeCommandReceiver = new DemoMode() {
+        @Override
+        public List<String> demoCommands() {
+            return Arrays.asList(DemoMode.COMMAND_NETWORK, DemoMode.COMMAND_OPERATOR);
+        }
+
         @Override
         public void onDemoModeStarted() {
+            mInDemoMode = true;
             mView.setDemoMode(true);
         }
 
         @Override
         public void onDemoModeFinished() {
+            mInDemoMode = false;
             mView.setDemoMode(false);
             update();
         }
 
         @Override
         public void dispatchDemoCommand(String command, Bundle args) {
-            mView.setText(args.getString("name"));
+            if (DemoMode.COMMAND_OPERATOR.equals(command)) {
+                if (args.containsKey("name")) mView.setText(args.getString("name"));
+                return;
+            }
+            if (!args.containsKey("carriers") && !args.containsKey("nosim")) return;
+            List<Integer> icons = new ArrayList<>();
+            CharSequence names = args.getString("carriernames", "");
+            if ("true".equals(args.getString("nosim"))) {
+                icons.add(R.drawable.smartisan_original_network_no_sim);
+                names = mView.getContext().getString(R.string.keyguard_missing_sim_message_short);
+            } else {
+                String[] numerics = args.getString("carriers", "").split(",");
+                for (int index = 0; index < Math.min(2, numerics.length); index++) {
+                    int icon = OperatorNameView.smartisanCarrierIcon(numerics[index].trim());
+                    if (icon != 0) icons.add(icon);
+                }
+            }
+            mView.setSmartisanCarriers(icons, names);
         }
     };
 

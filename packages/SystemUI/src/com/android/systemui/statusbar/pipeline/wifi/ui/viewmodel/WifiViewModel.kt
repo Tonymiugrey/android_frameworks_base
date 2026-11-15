@@ -22,6 +22,7 @@ import android.provider.Settings
 import com.android.settingslib.AccessibilityContentDescriptions.WIFI_CONNECTION_STRENGTH
 import com.android.settingslib.AccessibilityContentDescriptions.WIFI_NO_CONNECTION
 import com.android.systemui.res.R
+import com.android.systemui.statusbar.pipeline.shared.data.repository.SmartisanStatusBarDemoRepository
 import com.android.systemui.statusbar.pipeline.wifi.ui.model.SmartisanWifiState
 import com.android.systemui.statusbar.pipeline.wifi.ui.model.delaySmartisanWifiWarning
 import com.android.systemui.utils.coroutines.flow.conflatedCallbackFlow
@@ -75,6 +76,7 @@ constructor(
     interactor: WifiInteractor,
     @Application private val scope: CoroutineScope,
     wifiConstants: WifiConstants,
+    private val demo: SmartisanStatusBarDemoRepository,
 ) : WifiViewModelCommon {
     override val smartisanWifiState: StateFlow<SmartisanWifiState> =
         if (context.resources.getBoolean(R.bool.config_smartisanStatusBar)) {
@@ -113,9 +115,11 @@ constructor(
 
         val policy = combine(
             interactor.defaultConnections, interactor.isUsingMobileData,
-            avoidBadWifi, delayedWarning,
-        ) { connections, mobile, avoid, delayed ->
-            Triple(connections.isValidated, mobile, delayed && mobile && avoid)
+            avoidBadWifi, delayedWarning, demo.state,
+        ) { connections, mobile, avoid, delayed, mode ->
+            val usingMobile = if (mode.active) !mode.wifiVisible else mobile
+            Triple(if (mode.active) mode.validated else connections.isValidated,
+                usingMobile, delayed && usingMobile && avoid)
         }
         return combine(
             interactor.isEnabled, interactor.isForceHidden, interactor.wifiNetwork,

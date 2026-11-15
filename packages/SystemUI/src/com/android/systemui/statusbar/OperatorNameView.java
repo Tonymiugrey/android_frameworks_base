@@ -70,7 +70,8 @@ public class OperatorNameView extends TextView {
     private void renderSmartisanCarriers() {
         if (!getResources().getBoolean(R.bool.config_smartisanStatusBar)) return;
         SpannableStringBuilder text = new SpannableStringBuilder();
-        if (!mSmartisanNotificationsPresent && !mSmartisanOngoingActivityPresent) {
+        if ((mDemoMode || !mSmartisanNotificationsPresent)
+                && !mSmartisanOngoingActivityPresent) {
             int size = getResources().getDimensionPixelSize(
                     R.dimen.smartisan_original_status_bar_icon_size);
             for (int resource : mSmartisanCarrierIcons) {
@@ -127,6 +128,7 @@ public class OperatorNameView extends TextView {
 
     void setDemoMode(boolean demoMode) {
         mDemoMode = demoMode;
+        renderSmartisanCarriers();
     }
 
     void update(

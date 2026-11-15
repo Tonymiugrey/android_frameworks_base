@@ -25,6 +25,8 @@ import com.android.systemui.statusbar.pipeline.mobile.ui.model.SmartisanMobileSt
 import com.android.systemui.statusbar.pipeline.mobile.ui.model.smoothSmartisanSignal
 import com.android.systemui.statusbar.pipeline.shared.data.model.DataActivityModel
 import com.android.systemui.statusbar.pipeline.shared.data.repository.ConnectivityRepository
+import com.android.systemui.statusbar.pipeline.shared.data.repository.SmartisanStatusBarDemoRepository
+import com.android.systemui.util.kotlin.combine
 import com.android.systemui.statusbar.pipeline.wifi.domain.interactor.WifiInteractor
 import com.android.systemui.statusbar.pipeline.wifi.shared.model.WifiNetworkModel
 import javax.inject.Inject
@@ -50,6 +52,7 @@ class SmartisanMobileStateFactory @Inject constructor(
     @Main private val handler: Handler,
     @Main private val mainDispatcher: CoroutineDispatcher,
     @Application private val applicationScope: CoroutineScope,
+    private val demo: SmartisanStatusBarDemoRepository,
 ) {
     private val enabled = context.resources.getBoolean(R.bool.config_smartisanStatusBar)
     private val policy = SmartisanMobilePolicy(
@@ -98,15 +101,17 @@ class SmartisanMobileStateFactory @Inject constructor(
         val repository = connections.getRepoForSubId(subId)
         val subscription = combine(connections.subscriptions, simStatus,
             connections.defaultDataSubId, connections.activeMobileDataSubscriptionId,
-            temporaryDds) { subscriptions, sims, defaultData, activeData, temporary ->
+            temporaryDds, demo.state) { subscriptions, sims, defaultData, activeData, temporary, mode ->
             val model = subscriptions.firstOrNull { it.subscriptionId == subId }
-            val slot = model?.simSlotIndex ?: SubscriptionManager.INVALID_SIM_SLOT_INDEX
+            val slot = if (mode.active) subscriptions.indexOfFirst { it.subscriptionId == subId }
+                else model?.simSlotIndex ?: SubscriptionManager.INVALID_SIM_SLOT_INDEX
             Subscription(
                 present = model != null,
                 slot = slot,
                 singleCard = subscriptions.count { !it.isExclusivelyNonTerrestrial } <= 1,
-                simState = sims.bySlot[slot] ?: sims.bySubscription[subId]
-                    ?: TelephonyManager.SIM_STATE_UNKNOWN,
+                simState = if (mode.active) TelephonyManager.SIM_STATE_READY
+                    else sims.bySlot[slot] ?: sims.bySubscription[subId]
+                        ?: TelephonyManager.SIM_STATE_UNKNOWN,
                 // Active data also covers modern automatic/opportunistic handovers.
                 dataCard = subId == defaultData || subId == activeData ||
                     (temporary && sims.inCall) || policy.cmcc,
@@ -141,12 +146,13 @@ class SmartisanMobileStateFactory @Inject constructor(
         }.smoothSmartisanSignal {
             SystemProperties.getInt("persist.vendor.sigopt.enable", 1) == 1
         }
-        return combine(radio, subscription, connection, network) { signal, sim, data, net ->
+        return combine(radio, subscription, connection, network, demo.state) {
+                signal, sim, data, net, mode ->
             SmartisanMobileState.fromInputs(
                 radio = signal,
                 slotIndex = sim.slot,
                 singleCard = sim.singleCard,
-                validated = net.validated,
+                validated = if (mode.active) mode.validated else net.validated,
                 networkType = SmartisanMobileIcons.networkType(data.type),
                 dataCard = sim.dataCard,
                 dataConnected = data.dataConnected,
@@ -155,7 +161,7 @@ class SmartisanMobileStateFactory @Inject constructor(
                 activity = data.activity,
                 roaming = data.roaming,
                 wifiConnected = net.wifiConnected,
-                usingMobileData = net.usingMobileData,
+                usingMobileData = if (mode.active) !mode.wifiVisible else net.usingMobileData,
                 policy = policy,
             )
         }.stateIn(scope, SharingStarted.Eagerly, SmartisanMobileState())

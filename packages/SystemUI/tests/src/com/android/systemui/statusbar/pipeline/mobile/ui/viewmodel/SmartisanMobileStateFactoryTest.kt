@@ -12,6 +12,9 @@ import androidx.test.filters.SmallTest
 import com.android.keyguard.KeyguardUpdateMonitor
 import com.android.keyguard.KeyguardUpdateMonitorCallback
 import com.android.systemui.SysuiTestCase
+import com.android.systemui.log.table.TableLogBuffer
+import com.android.systemui.statusbar.pipeline.mobile.data.repository.demo.DemoMobileConnectionRepository
+import com.android.systemui.statusbar.pipeline.shared.data.repository.SmartisanStatusBarDemoRepository
 import com.android.systemui.res.R
 import com.android.systemui.statusbar.pipeline.mobile.data.model.ResolvedNetworkType
 import com.android.systemui.statusbar.pipeline.mobile.data.model.SubscriptionModel
@@ -29,6 +32,7 @@ import com.android.systemui.util.mockito.mock
 import com.android.systemui.util.mockito.whenever
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.test.TestScope
 import kotlinx.coroutines.test.UnconfinedTestDispatcher
 import kotlinx.coroutines.test.runCurrent
@@ -55,6 +59,9 @@ class SmartisanMobileStateFactoryTest : SysuiTestCase() {
     private val connectivity = mock<ConnectivityRepository>()
     private val wifi = mock<WifiInteractor>()
     private val keyguard = mock<KeyguardUpdateMonitor>()
+    private val demo = mock<SmartisanStatusBarDemoRepository>()
+    private val demoState = MutableStateFlow(SmartisanStatusBarDemoRepository.State())
+    private val wifiNetwork = MutableStateFlow<WifiNetworkModel>(WifiNetworkModel.Inactive())
     private val subscriptions = MutableStateFlow(listOf(subscription(1, 1)))
     private val defaultData = MutableStateFlow(1)
     private val activeData = MutableStateFlow<Int?>(1)
@@ -70,6 +77,7 @@ class SmartisanMobileStateFactoryTest : SysuiTestCase() {
             R.bool.config_smartisanMobileCmcc)) {
             context.orCreateTestableResources.addOverride(id, false)
         }
+        whenever(demo.state).thenReturn(demoState)
         whenever(connections.subscriptions).thenReturn(subscriptions)
         whenever(connections.defaultDataSubId).thenReturn(defaultData)
         whenever(connections.activeMobileDataSubscriptionId).thenReturn(activeData)
@@ -86,7 +94,7 @@ class SmartisanMobileStateFactoryTest : SysuiTestCase() {
         whenever(connectivity.defaultConnections).thenReturn(MutableStateFlow(
             DefaultConnectionModel(isValidated = true)))
         whenever(connectivity.isUsingMobileData).thenReturn(MutableStateFlow(true))
-        whenever(wifi.wifiNetwork).thenReturn(MutableStateFlow(WifiNetworkModel.Inactive()))
+        whenever(wifi.wifiNetwork).thenReturn(wifiNetwork)
         doAnswer {
             callback = it.getArgument(0)
             callback.onSimStateChanged(1, 1, TelephonyManager.SIM_STATE_READY)
@@ -95,7 +103,7 @@ class SmartisanMobileStateFactoryTest : SysuiTestCase() {
     }
 
     private fun factory() = SmartisanMobileStateFactory(context, connections, connectivity,
-        wifi, keyguard, Handler(Looper.getMainLooper()), dispatcher, scope.backgroundScope)
+        wifi, keyguard, Handler(Looper.getMainLooper()), dispatcher, scope.backgroundScope, demo)
 
     @Test fun slotCallbacksSingleCardAndRemovalReachState() = scope.runTest {
         val states = requireNotNull(factory().create(1, interactor, backgroundScope))
@@ -153,6 +161,41 @@ class SmartisanMobileStateFactoryTest : SysuiTestCase() {
         roaming.value = true
         runCurrent()
         assertEquals(Rat.ROAM, states.value.rat)
+    }
+
+    @Test fun demoSimAndValidationAreIndependentOfPhysicalSim() = scope.runTest {
+        subscriptions.value = listOf(subscription(1001, -1))
+        defaultData.value = 1001
+        activeData.value = 1001
+        whenever(connections.getRepoForSubId(1001)).thenReturn(repository)
+        val states = requireNotNull(factory().create(1001, interactor, backgroundScope))
+        runCurrent()
+        assertFalse(states.value.radio.available)
+        demoState.value = SmartisanStatusBarDemoRepository.State(active = true)
+        runCurrent()
+        assertTrue(states.value.radio.available)
+        assertEquals(0, states.value.slotIndex)
+        assertEquals(Rat.FOUR_G, states.value.rat)
+        callback.onSimStateChanged(1, 1, TelephonyManager.SIM_STATE_ABSENT)
+        runCurrent()
+        assertTrue(states.value.radio.available)
+        wifiNetwork.value = WifiNetworkModel.Active.of(level = 3, ssid = "Demo")
+        demoState.value = SmartisanStatusBarDemoRepository.State(
+            active = true, validated = false, wifiVisible = true)
+        runCurrent()
+        assertFalse(states.value.validated)
+        assertEquals(Rat.NONE, states.value.rat)
+        demoState.value = SmartisanStatusBarDemoRepository.State()
+        runCurrent()
+        assertFalse(states.value.radio.available)
+    }
+
+    @Test fun nativeDemoRepositoryKeepsSixLevelsAndPlatformDefaultKeepsFive() = scope.runTest {
+        val native = DemoMobileConnectionRepository(1001, mock<TableLogBuffer>(),
+            backgroundScope, useSmartisanLevels = true)
+        val platform = DemoMobileConnectionRepository(1002, mock<TableLogBuffer>(), backgroundScope)
+        assertEquals(6, native.numberOfLevels.first())
+        assertEquals(5, platform.numberOfLevels.first())
     }
 
     @Test fun disabledNativePathDoesNotRegisterGlobalObservers() = scope.runTest {

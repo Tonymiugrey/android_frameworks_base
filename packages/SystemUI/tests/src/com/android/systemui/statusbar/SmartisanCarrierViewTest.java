@@ -43,6 +43,23 @@ public class SmartisanCarrierViewTest extends SysuiTestCase {
     }
 
     @Test
+    public void demoCarrierPreviewRestoresNotificationOccupancyOnExit() {
+        mContext.getOrCreateTestableResources().addOverride(R.bool.config_smartisanStatusBar, true);
+        OperatorNameView view = new OperatorNameView(mContext);
+        view.setSmartisanCarriers(Arrays.asList(R.drawable.smartisan_original_china_unicom),
+                "Unicom");
+        view.setSmartisanNotificationsPresent(true);
+        assertEquals(0, view.getText().length());
+        view.setDemoMode(true);
+        assertEquals(1, view.getText().length());
+        view.setSmartisanOngoingActivityPresent(true);
+        assertEquals(0, view.getText().length());
+        view.setSmartisanOngoingActivityPresent(false);
+        view.setDemoMode(false);
+        assertEquals(0, view.getText().length());
+    }
+
+    @Test
     public void realAssetsKeepOriginalCanvasAndYieldToNotificationsAndOngoingChips() {
         mContext.getOrCreateTestableResources().addOverride(R.bool.config_smartisanStatusBar, true);
         OperatorNameView view = new OperatorNameView(mContext);

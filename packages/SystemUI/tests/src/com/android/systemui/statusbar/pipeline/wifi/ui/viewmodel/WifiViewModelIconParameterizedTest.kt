@@ -21,7 +21,9 @@ import androidx.annotation.DrawableRes
 import androidx.test.filters.SmallTest
 import com.android.settingslib.AccessibilityContentDescriptions.WIFI_CONNECTION_STRENGTH
 import com.android.settingslib.AccessibilityContentDescriptions.WIFI_NO_CONNECTION
+import com.android.systemui.util.mockito.mock
 import com.android.systemui.SysuiTestCase
+import com.android.systemui.statusbar.pipeline.shared.data.repository.SmartisanStatusBarDemoRepository
 import com.android.systemui.common.shared.model.ContentDescription.Companion.loadContentDescription
 import com.android.systemui.log.table.TableLogBuffer
 import com.android.systemui.statusbar.connectivity.WifiIcons.WIFI_FULL_ICONS
@@ -131,6 +133,9 @@ internal class WifiViewModelIconParameterizedTest(private val testCase: TestCase
                     interactor,
                     scope,
                     wifiConstants,
+                    mock<SmartisanStatusBarDemoRepository>().apply {
+                        whenever(state).thenReturn(MutableStateFlow(SmartisanStatusBarDemoRepository.State()))
+                    },
                 )
 
             val iconFlow = underTest.wifiIcon

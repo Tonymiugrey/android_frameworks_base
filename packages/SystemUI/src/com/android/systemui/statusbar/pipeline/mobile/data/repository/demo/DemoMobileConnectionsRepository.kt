@@ -65,6 +65,8 @@ constructor(
     private val logFactory: TableLogBufferFactory,
 ) : MobileConnectionsRepository {
 
+    private val useSmartisanLevels = context.resources.getBoolean(
+        com.android.systemui.res.R.bool.config_smartisanStatusBar)
     private var mobileDemoCommandJob: Job? = null
     private var wifiDemoCommandJob: Job? = null
 
@@ -200,6 +202,7 @@ constructor(
                 subId,
                 tableLogBuffer,
                 scope,
+                useSmartisanLevels = useSmartisanLevels,
             )
         return CacheContainer(repo, lastMobileState = null)
     }

@@ -25,7 +25,9 @@ import android.view.View
 import android.view.ViewGroup
 import android.widget.ImageView
 import androidx.test.filters.SmallTest
+import com.android.systemui.util.mockito.mock
 import com.android.systemui.SysuiTestCase
+import com.android.systemui.statusbar.pipeline.shared.data.repository.SmartisanStatusBarDemoRepository
 import com.android.systemui.log.table.logcatTableLogBuffer
 import com.android.systemui.res.R
 import com.android.systemui.statusbar.StatusBarIconView.STATE_DOT
@@ -55,6 +57,7 @@ import kotlinx.coroutines.flow.MutableStateFlow
 import org.junit.Before
 import org.junit.Test
 import org.junit.runner.RunWith
+import org.mockito.Mockito.`when` as whenever
 import org.mockito.Mock
 import org.mockito.MockitoAnnotations
 
@@ -108,6 +111,9 @@ class ModernStatusBarWifiViewTest : SysuiTestCase() {
                 interactor,
                 scope,
                 wifiConstants,
+                mock<SmartisanStatusBarDemoRepository>().apply {
+                    whenever(state).thenReturn(MutableStateFlow(SmartisanStatusBarDemoRepository.State()))
+                },
             )
         viewModel =
             viewModelForLocation(
