@@ -7,13 +7,13 @@
         android:layout_height="wrap_content" android:layout_marginBottom="40dp">
         <FrameLayout android:layout_width="match_parent" android:layout_height="wrap_content">
             <include layout="@layout/smartisan_notification_template_header" />
-            <LinearLayout android:id="@id/notification_main_column" android:orientation="vertical"
+            <com.android.internal.widget.SmartisanosNotificationCustomContentLayout android:id="@id/notification_main_column" android:orientation="vertical"
                 android:layout_width="match_parent" android:layout_height="wrap_content"
                 android:layout_marginStart="60dp" android:layout_marginTop="30.8dp"
                 android:layout_marginEnd="12dp" android:layout_marginBottom="10dp">
                 <include layout="@layout/smartisan_notification_template_part_line2" />
                 <include layout="@layout/smartisan_notification_template_part_line3" />
-            </LinearLayout>
+            </com.android.internal.widget.SmartisanosNotificationCustomContentLayout>
         </FrameLayout>
     </LinearLayout>
     <FrameLayout android:layout_width="match_parent" android:layout_height="wrap_content"

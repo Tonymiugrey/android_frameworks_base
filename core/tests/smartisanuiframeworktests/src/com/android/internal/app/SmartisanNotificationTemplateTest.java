@@ -723,4 +723,98 @@ public class SmartisanNotificationTemplateTest {
                 R.id.big_text)).getText().toString());
     }
 
+    @Test
+    @UiThreadTest
+    public void customTemplatesKeepContentProgressAndApplicationAttribution() {
+        Context context = context(true);
+        float density = context.getResources().getDisplayMetrics().density;
+        RemoteViews custom = new RemoteViews("android", android.R.layout.simple_list_item_1);
+        custom.setTextViewText(android.R.id.text1, "应用自定义正文");
+        custom.setTextColor(android.R.id.text1, android.graphics.Color.BLUE);
+        custom.setOnClickPendingIntent(android.R.id.text1, PendingIntent.getBroadcast(context, 51,
+                new Intent("com.android.internal.app.TEST_CUSTOM_CLICK"),
+                PendingIntent.FLAG_IMMUTABLE));
+        Notification.Builder builder = builder(context).setContentTitle("伪装来源")
+                .setCustomContentView(custom).setCustomBigContentView(custom)
+                .setProgress(100, 45, false).setStyle(new Notification.DecoratedCustomViewStyle());
+        RemoteViews views = builder.createContentView();
+        assertEquals(R.layout.smartisan_notification_template_material_base, views.getLayoutId());
+        assertTrue(views.hasFlags(RemoteViews.FLAG_REAPPLY_DISALLOWED));
+        View view = inflate(views, context);
+        assertEquals(builder.loadHeaderAppName(), ((TextView) view.findViewById(
+                R.id.title)).getText().toString());
+        TextView text = view.findViewById(android.R.id.text1);
+        assertEquals("应用自定义正文", text.getText().toString());
+        assertEquals(android.graphics.Color.BLUE, text.getCurrentTextColor());
+        assertTrue(text.hasOnClickListeners());
+        assertEquals(45, ((ProgressBar) view.findViewById(R.id.progress)).getProgress());
+        assertEquals(0, view.findViewById(R.id.notification_main_column).getTag(
+                R.id.notification_custom_view_index_tag));
+        assertEquals(Math.round(12f * density), ((android.view.ViewGroup.MarginLayoutParams)
+                view.findViewById(R.id.notification_main_column).getLayoutParams()).getMarginEnd());
+        assertEquals(R.layout.smartisan_notification_template_material_big_base,
+                builder.createBigContentView().getLayoutId());
+        View expanded = inflate(builder.createBigContentView(), context);
+        assertEquals("应用自定义正文", ((TextView) expanded.findViewById(
+                android.R.id.text1)).getText().toString());
+        assertEquals(View.VISIBLE, expanded.findViewById(R.id.actions).getVisibility());
+        assertTrue(builder.createHeadsUpContentView().getLayoutId()
+                != R.layout.smartisan_notification_template_material_big_base);
+        builder.setActions();
+        assertEquals(R.layout.smartisan_notification_template_material_base,
+                builder.createBigContentView().getLayoutId());
+        builder.setStyle(null);
+        View minimal = inflate(builder.createContentView(), context);
+        assertEquals(builder.loadHeaderAppName(), ((TextView) minimal.findViewById(
+                R.id.title)).getText().toString());
+        assertEquals("应用自定义正文", ((TextView) inflate(custom, context).findViewById(
+                android.R.id.text1)).getText().toString());
+    }
+
+    @Test
+    @UiThreadTest
+    public void decoratedMediaKeepsActionSpaceAndOriginalCustomTextColor() {
+        Context context = context(true);
+        float density = context.getResources().getDisplayMetrics().density;
+        RemoteViews custom = new RemoteViews("android", android.R.layout.simple_list_item_1);
+        android.text.SpannableString mediaText = new android.text.SpannableString("媒体自定义正文");
+        mediaText.setSpan(new android.text.style.ForegroundColorSpan(android.graphics.Color.RED),
+                0, mediaText.length(), android.text.Spanned.SPAN_EXCLUSIVE_EXCLUSIVE);
+        custom.setTextViewText(android.R.id.text1, mediaText);
+        custom.setTextColor(android.R.id.text1, android.graphics.Color.BLUE);
+        Notification.DecoratedMediaCustomViewStyle style =
+                new Notification.DecoratedMediaCustomViewStyle();
+        style.setShowActionsInCompactView(0);
+        Notification.Builder builder = builder(context).setStyle(style)
+                .setCustomContentView(custom).setCustomBigContentView(custom);
+        RemoteViews compactViews = builder.createContentView();
+        assertEquals(R.layout.smartisan_notification_template_material_media,
+                compactViews.getLayoutId());
+        View compact = inflate(compactViews, context);
+        assertEquals(Math.round(172f * density), ((android.view.ViewGroup.MarginLayoutParams)
+                compact.findViewById(R.id.notification_main_column).getLayoutParams())
+                .getMarginEnd());
+        assertEquals(0x66000000, ((TextView) compact.findViewById(
+                android.R.id.text1)).getCurrentTextColor());
+        android.text.SpannableString shownText = new android.text.SpannableString(
+                ((TextView) compact.findViewById(android.R.id.text1)).getText());
+        assertEquals(0, shownText.getSpans(0, shownText.length(),
+                android.text.style.ForegroundColorSpan.class).length);
+        assertEquals(View.VISIBLE, compact.findViewById(R.id.action0).getVisibility());
+        RemoteViews expandedViews = builder.createBigContentView();
+        assertEquals(R.layout.smartisan_notification_template_material_big_media,
+                expandedViews.getLayoutId());
+        View expanded = inflate(expandedViews, context);
+        assertEquals(Math.round(12f * density), ((android.view.ViewGroup.MarginLayoutParams)
+                expanded.findViewById(R.id.notification_main_column).getLayoutParams())
+                .getMarginEnd());
+        assertEquals("媒体自定义正文", ((TextView) expanded.findViewById(
+                android.R.id.text1)).getText().toString());
+        View headsUp = inflate(builder.createHeadsUpContentView(), context);
+        assertEquals(android.graphics.Color.BLUE, ((TextView) headsUp.findViewById(
+                android.R.id.text1)).getCurrentTextColor());
+        assertEquals(android.graphics.Color.BLUE, ((TextView) inflate(custom, context)
+                .findViewById(android.R.id.text1)).getCurrentTextColor());
+    }
+
 }

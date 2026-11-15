@@ -2,10 +2,10 @@
 <FrameLayout android:id="@id/status_bar_latest_event_content" android:tag="media" android:layout_width="match_parent" android:layout_height="wrap_content"
   xmlns:android="http://schemas.android.com/apk/res/android">
     <include layout="@layout/smartisan_notification_template_header" />
-    <LinearLayout android:layout_gravity="top" android:orientation="vertical" android:id="@id/notification_main_column" android:layout_width="match_parent" android:layout_height="wrap_content" android:layout_marginTop="30.8dp" android:layout_marginBottom="10dp" android:layout_marginStart="60dp" android:layout_marginEnd="12dp">
+    <com.android.internal.widget.SmartisanosNotificationCustomContentLayout android:layout_gravity="top" android:orientation="vertical" android:id="@id/notification_main_column" android:layout_width="match_parent" android:layout_height="wrap_content" android:layout_marginTop="30.8dp" android:layout_marginBottom="10dp" android:layout_marginStart="60dp" android:layout_marginEnd="12dp">
         <include layout="@layout/smartisan_notification_template_part_line2" />
         <include layout="@layout/smartisan_notification_template_part_line3" />
-    </LinearLayout>
+    </com.android.internal.widget.SmartisanosNotificationCustomContentLayout>
     <LinearLayout android:id="@id/media_actions" android:layout_width="wrap_content"
         android:layout_height="wrap_content" android:layout_gravity="right|center_vertical"
         android:orientation="horizontal" android:layoutDirection="ltr" android:layout_marginEnd="38dp">

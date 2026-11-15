@@ -186,5 +186,14 @@
     "adaptation": "try/finally restores private Builder fields on exceptions; public template disallows colorization; feature disabled retains platform header",
     "opensos": "Reuse sanitized base-template approach; original public text restored instead of notification_hidden_text; no extra MessagingStyle metadata copy",
     "verification": "Two focused methods cover sanitized fields, private state restore, explicit public content, disabled flag and injected failure. Paired framework execution pending"
+  },
+  "custom_content": {
+    "source": "Original DecoratedCustomViewStyle and DecoratedMediaCustomViewStyle ASC plus independent DEX",
+    "normal": "Original base,12dp end margin, clone custom RemoteViews, preserve direct progress child, custom index and reapply-disallowed flag. Expanded without actions uses base.",
+    "media": "Native media templates, compact172dp action reserve and expanded12dp end, original default light custom text#66000000",
+    "adaptation": "Preserve A15 mandatory app attribution using loadHeaderAppName when decoration hides the application title. Keep modern media template/action entry points and A15 heads-up.",
+    "tests": "Two methods cover explicit/minimal decoration, source attribution, custom text/click/progress, actions/no-actions, margin/index/flags, media reserved space and clone/HUN color boundaries",
+    "runtime": "Paired framework device execution pending",
+    "color_host": "A15 removed RemoteViews.overrideTextColors. Dedicated stateless LinearLayout host applies original clearColorSpans and text-color traversal after child attachment, using existing A15 ContrastColorUtil."
   }
 }

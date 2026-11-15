@@ -6053,7 +6053,9 @@ public class Notification implements Parcelable
                     && mStyle.getClass() != InboxStyle.class
                     && mStyle.getClass() != BigPictureStyle.class
                     && mStyle.getClass() != MediaStyle.class
-                    && mStyle.getClass() != MessagingStyle.class)
+                    && mStyle.getClass() != MessagingStyle.class
+                    && mStyle.getClass() != DecoratedCustomViewStyle.class
+                    && mStyle.getClass() != DecoratedMediaCustomViewStyle.class)
                     || !mContext.getResources().getBoolean(
                             R.bool.config_smartisanNotificationTemplatesEnabled)) {
                 return 0;
@@ -6143,7 +6145,9 @@ public class Notification implements Parcelable
             boolean hasLine3 = !separateBody
                     && (!TextUtils.isEmpty(line3Text) || !TextUtils.isEmpty(info));
             int line3Color = hasLine2 && hasLine3 ? 0x33000000 : 0xff9a9a9a;
-            bindSmartisanNotificationText(views, R.id.title, p.mTitle, 0x99000000);
+            // Custom-content decoration must retain the platform's app attribution.
+            CharSequence headerTitle = p.mHideTitle ? loadHeaderAppName() : p.mTitle;
+            bindSmartisanNotificationText(views, R.id.title, headerTitle, 0x99000000);
             CharSequence secondLineText = separateBody ? subText : text;
             bindSmartisanNotificationText(views, R.id.text2,
                     hasText2 ? secondLineText : null, 0xff9a9a9a);
@@ -8369,7 +8373,13 @@ public class Notification implements Parcelable
             // Need to clone customContent before adding, because otherwise it can no longer be
             // parceled independently of remoteViews.
             customContent = customContent.clone();
-            if (p.mHeaderless) {
+            if (p.mSmartisanTemplate) {
+                boolean compactMedia = template.getLayoutId()
+                        == R.layout.smartisan_notification_template_material_media;
+                template.setViewLayoutMargin(R.id.notification_main_column,
+                        RemoteViews.MARGIN_END, compactMedia ? 172 : 12,
+                        TypedValue.COMPLEX_UNIT_DIP);
+            } else if (p.mHeaderless) {
                 template.removeFromParent(R.id.notification_top_line);
                 // We do not know how many lines ar emote view has, so we presume it has 2;  this
                 // ensures that we don't under-pad the content, which could lead to abuse, at the
@@ -8384,6 +8394,12 @@ public class Notification implements Parcelable
             }
             template.removeAllViewsExceptId(R.id.notification_main_column, R.id.progress);
             template.addView(R.id.notification_main_column, customContent, 0 /* index */);
+            if (p.mSmartisanTemplate && (template.getLayoutId()
+                    == R.layout.smartisan_notification_template_material_media
+                    || template.getLayoutId()
+                    == R.layout.smartisan_notification_template_material_big_media)) {
+                template.setInt(R.id.notification_main_column, "setCustomTextColor", 0x66000000);
+            }
             template.addFlags(RemoteViews.FLAG_REAPPLY_DISALLOWED);
             childIndex = 0;
         }
@@ -12584,6 +12600,12 @@ public class Notification implements Parcelable
                     : mBuilder.mN.bigContentView;
             if (bigContentView == null) {
                 return null;  // no custom view; use the default behavior
+            }
+            if (getClass() == DecoratedCustomViewStyle.class && mBuilder.mActions.isEmpty()
+                    && !mBuilder.mGeneratingHeadsUpContent
+                    && mBuilder.mContext.getResources().getBoolean(
+                            R.bool.config_smartisanNotificationTemplatesEnabled)) {
+                return makeStandardTemplateWithCustomContent(bigContentView);
             }
             TemplateBindResult result = new TemplateBindResult();
             StandardTemplateParams p = mBuilder.mParams.reset()
