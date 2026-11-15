@@ -112,7 +112,7 @@ public class QSPanelController extends QSPanelControllerBase<QSPanel> {
         mBrightnessSliderControllerFactory = brightnessSliderFactory;
         mBrightnessControllerFactory = brightnessControllerFactory;
 
-        mBrightnessSliderController = brightnessSliderFactory.create(getContext(), mView);
+        mBrightnessSliderController = createBrightnessSlider();
         mView.setBrightnessView(mBrightnessSliderController.getRootView());
 
         mBrightnessController = brightnessControllerFactory.create(mBrightnessSliderController);
@@ -200,10 +200,15 @@ public class QSPanelController extends QSPanelControllerBase<QSPanel> {
         }
     }
 
+    private BrightnessSliderController createBrightnessSlider() {
+        return mView.usesSmartisanGrid()
+                ? mBrightnessSliderControllerFactory.create(getContext(), mView, true)
+                : mBrightnessSliderControllerFactory.create(getContext(), mView);
+    }
+
     private void reinflateBrightnessSlider() {
         mBrightnessController.unregisterCallbacks();
-        mBrightnessSliderController =
-                mBrightnessSliderControllerFactory.create(getContext(), mView);
+        mBrightnessSliderController = createBrightnessSlider();
         mView.setBrightnessView(mBrightnessSliderController.getRootView());
         mBrightnessController = mBrightnessControllerFactory.create(mBrightnessSliderController);
         mBrightnessMirrorHandler.setBrightnessController(mBrightnessController);
@@ -243,7 +248,8 @@ public class QSPanelController extends QSPanelControllerBase<QSPanel> {
     }
 
     public void setBrightnessMirror(@Nullable MirrorController brightnessMirrorController) {
-        mBrightnessMirrorHandler.setController(brightnessMirrorController);
+        mBrightnessMirrorHandler.setController(
+                mView.usesSmartisanGrid() ? null : brightnessMirrorController);
     }
 
     /** Update appearance of QSPanel. */

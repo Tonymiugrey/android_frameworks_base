@@ -28,6 +28,7 @@ import android.os.UserHandle;
 import android.provider.Settings;
 import android.util.AttributeSet;
 import android.view.View;
+import android.view.ViewGroup;
 import android.widget.FrameLayout;
 import android.widget.TextView;
 
@@ -113,7 +114,13 @@ public class QSFooterView extends FrameLayout {
         updateEditButtonResources();
         updateBuildTextResources();
         MarginLayoutParams lp = (MarginLayoutParams) getLayoutParams();
-        lp.height = getResources().getDimensionPixelSize(R.dimen.qs_footer_height);
+        boolean smartisan = PagedTileLayout.usesSmartisanGrid(getContext());
+        lp.height = getResources().getDimensionPixelSize(smartisan
+                ? R.dimen.sos_qs_footer_height : R.dimen.qs_footer_height);
+        ViewGroup.LayoutParams indicator = mPageIndicator.getLayoutParams();
+        indicator.height = smartisan ? getResources().getDimensionPixelSize(
+                R.dimen.sos_qs_page_indicator_height) : ViewGroup.LayoutParams.MATCH_PARENT;
+        mPageIndicator.setLayoutParams(indicator);
         int sideMargin = getResources().getDimensionPixelSize(R.dimen.qs_footer_margin);
         lp.leftMargin = sideMargin;
         lp.rightMargin = sideMargin;
@@ -122,7 +129,8 @@ public class QSFooterView extends FrameLayout {
     }
 
     private void updateEditButtonResources() {
-        int size = getResources().getDimensionPixelSize(R.dimen.qs_footer_action_button_size);
+        int size = getResources().getDimensionPixelSize(PagedTileLayout.usesSmartisanGrid(getContext())
+                ? R.dimen.sos_qs_footer_height : R.dimen.qs_footer_action_button_size);
         int padding = getResources().getDimensionPixelSize(R.dimen.qs_footer_icon_padding);
         MarginLayoutParams lp = (MarginLayoutParams) mEditButton.getLayoutParams();
         lp.height = size;
@@ -207,6 +215,7 @@ public class QSFooterView extends FrameLayout {
     }
 
     private void updateVisibilities() {
-        mBuildText.setVisibility(mExpanded && mShouldShowBuildText ? View.VISIBLE : View.INVISIBLE);
+        mBuildText.setVisibility(mExpanded && mShouldShowBuildText
+                && !PagedTileLayout.usesSmartisanGrid(getContext()) ? View.VISIBLE : View.INVISIBLE);
     }
 }

@@ -194,6 +194,10 @@ public class QSContainerImpl extends FrameLayout implements Dumpable {
         if (!LargeScreenUtils.shouldUseLargeScreenShadeHeader(mContext.getResources())) {
             topPadding = LargeScreenHeaderHelper.getLargeScreenHeaderHeight(mContext);
         }
+        if (mQSPanel.usesSmartisanGrid()) {
+            // The shared SOS header already reserves the complete portrait top area.
+            topPadding = 0;
+        }
         if (mQSPanelContainer != null) {
             mQSPanelContainer.setPaddingRelative(
                     mQSPanelContainer.getPaddingStart(),

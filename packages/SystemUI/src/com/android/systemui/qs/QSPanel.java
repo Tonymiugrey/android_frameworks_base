@@ -259,6 +259,13 @@ public class QSPanel extends LinearLayout {
     private void setBrightnessViewMargin() {
         if (mBrightnessView != null) {
             MarginLayoutParams lp = (MarginLayoutParams) mBrightnessView.getLayoutParams();
+            if (usesSmartisanGrid()) {
+                lp.topMargin = getResources().getDimensionPixelSize(
+                        R.dimen.sos_brightness_top_margin);
+                lp.bottomMargin = 0;
+                mBrightnessView.setLayoutParams(lp);
+                return;
+            }
             // For Brightness Slider to extend its boundary to draw focus background
             int offset = getResources()
                     .getDimensionPixelSize(R.dimen.rounded_slider_boundary_offset);
@@ -388,7 +395,8 @@ public class QSPanel extends LinearLayout {
         return TAG;
     }
 
-    private void updateViewVisibilityForTuningValue(View view, @Nullable String newValue) {
+    private void updateViewVisibilityForTuningValue(@Nullable View view, @Nullable String newValue) {
+        if (view == null) return;
         view.setVisibility(TunerService.parseIntegerSwitch(newValue, true) ? VISIBLE : GONE);
     }
 

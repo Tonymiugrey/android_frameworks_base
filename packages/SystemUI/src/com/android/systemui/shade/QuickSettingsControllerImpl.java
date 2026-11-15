@@ -1315,6 +1315,7 @@ public class QuickSettingsControllerImpl implements QuickSettingsController, Dum
             boolean qsVisible) {
         int radius = mScrimCornerRadius;
         boolean clipStatusView = false;
+        final boolean useSmartisanSurface = useSmartisanShadeSurface();
         mLastClipBounds.set(left, top, right, bottom);
         if (mIsFullWidth) {
             clipStatusView = qsVisible;
@@ -1358,7 +1359,7 @@ public class QuickSettingsControllerImpl implements QuickSettingsController, Dum
                         mDisplayRightInset,
                         clipBottom,
                         radius,
-                        qsVisible && !mSplitShadeEnabled,
+                        qsVisible && !mSplitShadeEnabled && !useSmartisanSurface,
                         mIsFullWidth);
             }
 
@@ -1367,8 +1368,7 @@ public class QuickSettingsControllerImpl implements QuickSettingsController, Dum
         // Increase the height of the notifications scrim when not in split shade
         // (e.g. portrait tablet) so the rounded corners are not visible at the bottom,
         // in this case they are rendered off-screen
-        // The SOS notification page has rectangular bounds. Keep QS's own clipping above.
-        final boolean useSmartisanSurface = useSmartisanShadeSurface();
+        // The SOS notification page has rectangular bounds.
         mScrimController.setSmartisanShadeSurfaceEnabled(useSmartisanSurface);
         final boolean useSmartisanNotificationBounds =
                 mResources.getBoolean(R.bool.config_smartisanStatusBar)

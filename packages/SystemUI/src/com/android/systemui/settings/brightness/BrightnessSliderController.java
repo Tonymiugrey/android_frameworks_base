@@ -337,7 +337,13 @@ public class BrightnessSliderController extends ViewController<BrightnessSliderV
         public BrightnessSliderController create(
                 Context context,
                 @Nullable ViewGroup viewRoot) {
-            int layout = getLayout();
+            return create(context, viewRoot, false);
+        }
+
+        public BrightnessSliderController create(Context context, @Nullable ViewGroup viewRoot,
+                boolean smartisan) {
+            int layout = smartisan ? R.layout.smartisan_qs_brightness
+                    : R.layout.quick_settings_brightness_dialog;
             BrightnessSliderView root = (BrightnessSliderView) LayoutInflater.from(context)
                     .inflate(layout, viewRoot, false);
             HapticSliderPlugin plugin = new HapticSliderPlugin(
@@ -350,9 +356,5 @@ public class BrightnessSliderController extends ViewController<BrightnessSliderV
                     mActivityStarter, mBrightnessWarningToast);
         }
 
-        /** Get the layout to inflate based on what slider to use */
-        private int getLayout() {
-            return R.layout.quick_settings_brightness_dialog;
-        }
     }
 }
