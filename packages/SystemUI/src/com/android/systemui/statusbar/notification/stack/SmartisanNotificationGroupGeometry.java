@@ -68,6 +68,9 @@ final class SmartisanNotificationGroupGeometry {
             int padding, int interval, int tailHeight) {
         boolean customGroup = !inputs.isEmpty() && inputs.get(0).custom;
         float fraction = Math.max(0f, Math.min(1f, expandFraction));
+        if (userLocked && !inputs.isEmpty() && !customGroup) {
+            return resolveStandardDrag(inputs, fraction, headerHeight, padding, interval, tailHeight);
+        }
         List<State> states = new ArrayList<>(inputs.size());
         int y = customGroup ? headerHeight : 0;
         int firstHeight = 0;
@@ -121,6 +124,23 @@ final class SmartisanNotificationGroupGeometry {
         int height = intrinsicHeight(inputs, expanded, userLocked, fraction,
                 headerHeight, padding, interval, tailHeight);
         return new SmartisanNotificationGroupGeometry(customGroup, height, states);
+    }
+
+    private static SmartisanNotificationGroupGeometry resolveStandardDrag(List<Child> inputs,
+            float fraction, int headerHeight, int padding, int interval, int tailHeight) {
+        var collapsed = resolve(inputs, false, headerHeight, padding, interval, tailHeight);
+        var expanded = resolve(inputs, true, headerHeight, padding, interval, tailHeight);
+        List<State> states = new ArrayList<>(inputs.size());
+        for (int i = 0; i < inputs.size(); i++) {
+            State start = collapsed.children.get(i);
+            State end = expanded.children.get(i);
+            int height = (int) (start.height + (end.height - start.height) * fraction);
+            states.add(new State(
+                    (int) (start.y + (end.y - start.y) * fraction), height,
+                    start.scaleX + (end.scaleX - start.scaleX) * fraction, height == 0));
+        }
+        int height = (int) (collapsed.height + (expanded.height - collapsed.height) * fraction);
+        return new SmartisanNotificationGroupGeometry(false, height, states);
     }
 
     private static int intrinsicHeight(List<Child> inputs, boolean expanded, boolean userLocked,

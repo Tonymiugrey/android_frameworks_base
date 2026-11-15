@@ -6616,6 +6616,7 @@ public class NotificationStackScrollLayout
                 // ANIMATION_TYPE_GROUP_EXPANSION_CHANGED
                 new AnimationFilter()
                         .animateAlpha()
+                        .animateScale()
                         .animateHeight()
                         .animateTopInset()
                         .animateY()

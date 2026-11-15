@@ -81,24 +81,48 @@ public class SmartisanNotificationGroupGeometryTest extends SysuiTestCase {
     }
 
     @Test
-    public void dragUsesLiveHeightsAndRetainsCollapsedScaleUntilExpansionCommits() {
-        var children = List.of(
-                new SmartisanNotificationGroupGeometry.Child(false, 60, 100, 30, 0),
-                new SmartisanNotificationGroupGeometry.Child(false, 60, 100, 50, 0));
-        var dragging = SmartisanNotificationGroupGeometry.resolveState(children,
-                false, true, .5f, 300, 60, 4, 9, 9);
-        assertEquals(0, dragging.children.get(0).y);
-        assertEquals(30, dragging.children.get(0).height);
-        assertEquals(36, dragging.children.get(1).y);
-        assertEquals(31, dragging.children.get(1).height);
-        assertEquals(.99f, dragging.children.get(1).scaleX, .00001f);
-        assertEquals(62, dragging.height);
-        var expanded = SmartisanNotificationGroupGeometry.resolveState(children,
-                true, true, .5f, 300, 60, 4, 9, 9);
-        assertEquals(41, expanded.children.get(1).y);
-        assertEquals(50, expanded.children.get(1).height);
-        assertEquals(1f, expanded.children.get(1).scaleX, 0f);
-        assertEquals(100, expanded.height);
+    public void standardDragKeepsCompleteCardsAndInterpolatesNativeEndpointsInBothDirections() {
+        var child = new SmartisanNotificationGroupGeometry.Child(false, 165, 165, 53, 0);
+        var children = Collections.nCopies(3, child);
+        var collapsed = resolve(children, false, 1);
+        var expanded = resolve(children, true, 1);
+        for (int step = 0; step <= 20; step++) {
+            float fraction = step / 20f;
+            var opening = SmartisanNotificationGroupGeometry.resolveState(children,
+                    false, true, fraction, 500, 60, 4, 9, 9);
+            var closing = SmartisanNotificationGroupGeometry.resolveState(children,
+                    true, true, fraction, 500, 60, 4, 9, 9);
+            assertEquals((int) (collapsed.height
+                    + (expanded.height - collapsed.height) * fraction), opening.height);
+            for (int i = 0; i < children.size(); i++) {
+                var state = opening.children.get(i);
+                assertTrue(state.height >= 165);
+                assertFalse(state.hidden);
+                assertEquals((int) (collapsed.children.get(i).y
+                        + (expanded.children.get(i).y - collapsed.children.get(i).y) * fraction),
+                        state.y);
+                assertEquals(state.y, closing.children.get(i).y);
+                assertEquals(state.height, closing.children.get(i).height);
+                assertEquals(state.scaleX, closing.children.get(i).scaleX, 0f);
+            }
+        }
+    }
+
+    @Test
+    public void standardDragRevealsCardsBeyondCollapsedStackAndClampsItsFraction() {
+        var children = Collections.nCopies(5,
+                new SmartisanNotificationGroupGeometry.Child(false, 60, 100));
+        var start = SmartisanNotificationGroupGeometry.resolveState(children,
+                false, true, -1f, 500, 60, 4, 9, 9);
+        assertTrue(start.children.get(3).hidden);
+        var end = SmartisanNotificationGroupGeometry.resolveState(children,
+                false, true, 2f, 500, 60, 4, 9, 9);
+        var expanded = resolve(children, true, 1);
+        assertEquals(expanded.height, end.height);
+        assertEquals(100, end.children.get(4).height);
+        assertEquals(expanded.children.get(4).y, end.children.get(4).y);
+        assertEquals(1f, end.children.get(4).scaleX, 0f);
+        assertFalse(end.children.get(4).hidden);
     }
 
     @Test

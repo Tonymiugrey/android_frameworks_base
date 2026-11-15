@@ -1537,6 +1537,13 @@ public class NotificationChildrenContainer extends ViewGroup
         }
         mActualHeight = actualHeight;
         if (usesSmartisanGroupGeometry()) {
+            if (isSmartisanStandardGroup()) {
+                var state = getSmartisanState(actualHeight);
+                for (int i = 0; i < mAttachedChildren.size(); i++) {
+                    mAttachedChildren.get(i).setActualHeight(state.children.get(i).height, false);
+                }
+                return;
+            }
             var expanded = getSmartisanGeometry(true);
             float fraction = getGroupExpandFraction();
             int visible = getMaxAllowedVisibleChildren(true);
@@ -1590,6 +1597,7 @@ public class NotificationChildrenContainer extends ViewGroup
     private int getVisibleChildrenExpandHeight() {
         if (usesSmartisanGroupGeometry()) {
             var expanded = getSmartisanGeometry(true);
+            if (isSmartisanStandardGroup()) return expanded.height;
             int height = mHeaderHeight + mSmartisanTailHeight;
             int visible = Math.min(getMaxAllowedVisibleChildren(true), expanded.children.size());
             for (int i = 0; i < visible; i++) height += expanded.children.get(i).height;

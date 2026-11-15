@@ -1300,6 +1300,12 @@ public class NotificationContentView extends FrameLayout implements Notification
      */
     public int calculateVisibleType() {
         if (mUserExpanding) {
+            if (isInSmartisanGroup() && mContainingNotification.getNotificationParent()
+                    .isSmartisanStandardGroup()) {
+                // The native stack moves complete cards. Keep the foreground content visible
+                // while the group's gesture height changes, including lockscreen-to-shade drags.
+                return getVisualTypeForHeight(mContentHeight);
+            }
             int height = !mIsChildInGroup || isGroupExpanded()
                     || mContainingNotification.isExpanded(true /* allowOnKeyguard */)
                     ? mContainingNotification.getMaxContentHeight()

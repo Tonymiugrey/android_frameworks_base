@@ -294,6 +294,40 @@ public class SmartisanNotificationSurfaceTest extends SysuiTestCase {
         assertEquals(4, children.get(1).getPrivateLayout().calculateVisibleType());
     }
 
+    @Test
+    @DisableFlags(android.app.Flags.FLAG_NOTIFICATIONS_REDESIGN_TEMPLATES)
+    public void standardGroupDragPreservesForegroundAndFullCardHeightThroughCancellation()
+            throws Exception {
+        ExpandableNotificationRow group = createNativeGroup(3, false);
+        NotificationChildrenContainer container = group.getChildrenContainer();
+        var children = container.getAttachedChildren();
+        int collapsed = container.getCollapsedHeight();
+        int expanded = container.getMaxContentHeight();
+        group.setActualHeight(collapsed, false);
+        container.updateState(group.getViewState());
+        container.applyState();
+        group.setUserLocked(true);
+        for (int step = 0; step <= 20; step++) {
+            int progress = step <= 10 ? step : 20 - step;
+            int height = collapsed + (expanded - collapsed) * progress / 10;
+            group.setActualHeight(height, false);
+            group.getViewState().height = height;
+            container.updateState(group.getViewState());
+            container.applyState();
+            for (var child : children) {
+                assertTrue(child.getActualHeight() >= 100);
+                assertTrue(child.getViewState().height >= 100);
+            }
+            assertTrue(children.get(0).getPrivateLayout().calculateVisibleType() != 4);
+            assertTrue(children.get(0).getPrivateLayout().getVisibleType() != 4);
+            assertEquals(0, children.get(0).getViewState().getYTranslation(), 0f);
+        }
+        group.setUserLocked(false);
+        assertEquals(collapsed, group.getActualHeight());
+        assertEquals(0, children.get(0).getPrivateLayout().getVisibleType());
+        assertEquals(4, children.get(1).getPrivateLayout().getVisibleType());
+    }
+
     private ExpandableNotificationRow createNativeGroup(int count, boolean custom) throws Exception {
         overrideResource(com.android.internal.R.bool.config_smartisanNotificationTemplatesEnabled,
                 true);
