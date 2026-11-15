@@ -2635,6 +2635,9 @@ public final class NotificationPanelViewController implements ShadeSurface, Dump
     }
 
     int getMaxPanelHeight() {
+        if (usesSmartisanPhysicalPanel() && mView.getHeight() > 0) {
+            return mView.getHeight();
+        }
         int min = mStatusBarMinHeight;
         if (!(mBarState == KEYGUARD)
                 && mNotificationStackScrollLayoutController.getNotGoneChildCount() == 0) {
@@ -2709,8 +2712,9 @@ public final class NotificationPanelViewController implements ShadeSurface, Dump
                 float panelHeightQsCollapsed =
                         mNotificationStackScrollLayoutController.getIntrinsicPadding()
                                 + mNotificationStackScrollLayoutController.getLayoutMinHeight();
-                float panelHeightQsExpanded = mQsController.calculatePanelHeightExpanded(
-                        mClockPositionResult.stackScrollerPadding);
+                float panelHeightQsExpanded = usesSmartisanPhysicalPanel()
+                        ? getMaxPanelHeight() : mQsController.calculatePanelHeightExpanded(
+                                mClockPositionResult.stackScrollerPadding);
                 qsExpansionFraction = (expandedHeight - panelHeightQsCollapsed)
                         / (panelHeightQsExpanded - panelHeightQsCollapsed);
             }
@@ -4087,10 +4091,6 @@ public final class NotificationPanelViewController implements ShadeSurface, Dump
             if (mFixedClearAllButton != null) {
                 mFixedClearAllButton.setPanelHeight(mExpandedHeight, maxPanelHeight);
             }
-            if (mSmartisanPageSwitch != null) {
-                mSmartisanPageSwitch.setShadeExpansion(mExpandedFraction,
-                        mBarState != KEYGUARD && !mSplitShadeEnabled);
-            }
             updateSmartisanShadeChrome();
             mShadeRepository.setLegacyShadeExpansion(mExpandedFraction);
             mQsController.setShadeExpansion(mExpandedHeight, mExpandedFraction);
@@ -4392,17 +4392,26 @@ public final class NotificationPanelViewController implements ShadeSurface, Dump
         return mShadeExpansionStateManager;
     }
 
+    private boolean usesSmartisanPhysicalPanel() {
+        return mSmartisanShadeSurface != null && mBarState == SHADE && !mSplitShadeEnabled
+                && !SceneContainerFlag.isEnabled();
+    }
+
     private void updateSmartisanShadeChrome() {
         if (mSmartisanSettings == null) return;
-        final float reveal = mBarState == SHADE && !mSplitShadeEnabled
-                && !SceneContainerFlag.isEnabled() && !mQsController.isCustomizing()
-                ? mExpandedFraction : 0f;
-        mSmartisanShadeSurface.setReveal(reveal);
-        mSmartisanShadeHeader.setReveal(reveal, mView.getHeight());
-        boolean visible = mExpandedFraction > 0 && mBarState != KEYGUARD && !mSplitShadeEnabled
+        final int panelHeight = mView.getHeight();
+        final boolean physicalPanel = usesSmartisanPhysicalPanel();
+        // The legacy locked shade still uses its content-dependent expansion distance.
+        final float panelEdge = physicalPanel ? mExpandedHeight : mExpandedFraction * panelHeight;
+        final int reveal = physicalPanel && !mQsController.isCustomizing()
+                ? Math.round(panelEdge) : 0;
+        mSmartisanShadeSurface.setRevealHeight(reveal);
+        mSmartisanShadeHeader.setRevealHeight(reveal);
+        mSmartisanPageSwitch.setShadeHeight(panelEdge, mBarState != KEYGUARD && !mSplitShadeEnabled);
+        boolean visible = panelEdge > 0 && mBarState != KEYGUARD && !mSplitShadeEnabled
                 && mQsController.getExpanded() && !mQsController.isCustomizing();
         mSmartisanSettings.setVisibility(visible ? View.VISIBLE : View.GONE);
-        mSmartisanSettings.setTranslationY((mExpandedFraction - 1f) * mView.getHeight());
+        mSmartisanSettings.setTranslationY(panelEdge - panelHeight);
     }
 
     void onQsExpansionChanged(boolean expanded) {
@@ -4650,10 +4659,6 @@ public final class NotificationPanelViewController implements ShadeSurface, Dump
 
             // TODO: maybe add a listener for barstate
             mBarState = statusBarState;
-            if (mSmartisanPageSwitch != null) {
-                mSmartisanPageSwitch.setShadeExpansion(mExpandedFraction,
-                        mBarState != KEYGUARD && !mSplitShadeEnabled);
-            }
             mQsController.setBarState(statusBarState);
             updateSmartisanShadeChrome();
 

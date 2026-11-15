@@ -20,7 +20,7 @@ public final class SmartisanShadePageSwitch extends FrameLayout {
     private View mHandle;
     private View mNotifications;
     private View mQuickSettings;
-    private float mExpansionFraction;
+    private float mExpandedBottom;
 
     public SmartisanShadePageSwitch(Context context, AttributeSet attrs) {
         super(context, attrs);
@@ -47,9 +47,9 @@ public final class SmartisanShadePageSwitch extends FrameLayout {
         mQuickSettings.setSelected(selected);
     }
 
-    void setShadeExpansion(float expansionFraction, boolean available) {
-        mExpansionFraction = expansionFraction;
-        setVisibility(available && expansionFraction > 0 ? VISIBLE : GONE);
+    void setShadeHeight(float expandedBottom, boolean available) {
+        mExpandedBottom = expandedBottom;
+        setVisibility(available && expandedBottom > 0 ? VISIBLE : GONE);
         updateHandlePosition();
     }
 
@@ -63,9 +63,6 @@ public final class SmartisanShadePageSwitch extends FrameLayout {
         if (mHandle == null) return;
         float shadow = TypedValue.applyDimension(TypedValue.COMPLEX_UNIT_DIP,
                 SHADOW_UNDERLAP_DP, getResources().getDisplayMetrics());
-        // The legacy shade's max expanded height can shrink to fit a short notification list.
-        // The handle still ends at the physical screen edge when that shade is fully open.
-        float expandedBottom = getHeight() * mExpansionFraction;
-        mHandle.setTranslationY(expandedBottom - mHandle.getLayoutParams().height + shadow);
+        mHandle.setTranslationY(mExpandedBottom - mHandle.getLayoutParams().height + shadow);
     }
 }

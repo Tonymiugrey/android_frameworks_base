@@ -42,7 +42,7 @@ public final class SmartisanShadeSurface extends View {
     private WindowManager mWindowManager;
     private BackgroundBlurDrawable mBlur;
     private boolean mBlurEnabled;
-    private float mReveal;
+    private int mRevealHeight;
     private int mRevealedBottom;
 
     public SmartisanShadeSurface(Context context, AttributeSet attrs) {
@@ -81,9 +81,9 @@ public final class SmartisanShadeSurface extends View {
         super.onDetachedFromWindow();
     }
 
-    void setReveal(float reveal) {
-        if (mReveal == reveal) return;
-        mReveal = reveal;
+    void setRevealHeight(int height) {
+        if (mRevealHeight == height) return;
+        mRevealHeight = height;
         updateSurface();
     }
 
@@ -94,8 +94,8 @@ public final class SmartisanShadeSurface extends View {
     }
 
     private void updateSurface() {
-        mRevealedBottom = Math.round(getHeight() * mReveal);
-        setVisibility(mReveal > 0f ? VISIBLE : INVISIBLE);
+        mRevealedBottom = Math.min(getHeight(), mRevealHeight);
+        setVisibility(mRevealHeight > 0 ? VISIBLE : INVISIBLE);
         if (mBlur != null) {
             float contentWidth = Math.min(getWidth(),
                     480 * getResources().getDisplayMetrics().density);

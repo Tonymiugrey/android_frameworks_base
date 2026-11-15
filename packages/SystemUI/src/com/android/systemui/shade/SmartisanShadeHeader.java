@@ -48,13 +48,12 @@ public final class SmartisanShadeHeader extends FrameLayout {
         updateDateFormat();
     }
 
-    void setReveal(float reveal, int panelHeight) {
-        if (reveal <= 0f) {
+    void setRevealHeight(int bottom) {
+        if (bottom <= 0) {
             setVisibility(INVISIBLE);
             return;
         }
         setVisibility(VISIBLE);
-        final int bottom = Math.round(panelHeight * reveal);
         if (bottom >= getHeight()) {
             setClipBounds(null);
         } else {
