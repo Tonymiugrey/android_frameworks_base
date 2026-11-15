@@ -705,6 +705,7 @@ public class QuickSettingsControllerImpl implements QuickSettingsController, Dum
      */
     @Override
     public boolean shouldQuickSettingsIntercept(float x, float y, float yDiff) {
+        if (useSmartisanShadeSurface()) return false;
         boolean keyguardShowing = mBarState == KEYGUARD;
         if (!isExpansionEnabled() || mCollapsedOnDown || (keyguardShowing
                 && mKeyguardBypassController.getBypassEnabled()) || mSplitShadeEnabled) {
@@ -1104,7 +1105,7 @@ public class QuickSettingsControllerImpl implements QuickSettingsController, Dum
         setClippingBounds();
 
         if (!SceneContainerFlag.isEnabled()) {
-            if (mSplitShadeEnabled) {
+            if (mSplitShadeEnabled || useSmartisanShadeSurface()) {
                 // In split shade we want to pretend that QS are always collapsed so their
                 // behaviour and interactions don't influence notifications as they do in portrait.
                 // But we want to set 0 explicitly in case we're rotating from non-split shade with
@@ -1506,8 +1507,10 @@ public class QuickSettingsControllerImpl implements QuickSettingsController, Dum
                     (float) (getMaxExpansionHeight()), computeExpansionFraction());
             return topPadding;
         } else {
+            final float notificationHeight = useSmartisanShadeSurface()
+                    ? getMinExpansionHeight() : mExpansionHeight;
             topPadding = Math.max(mQsFrameTranslateController.getNotificationsTopPadding(
-                    mExpansionHeight, mNotificationStackScrollLayoutController),
+                    notificationHeight, mNotificationStackScrollLayoutController),
                     mQuickQsHeaderHeight);
             return topPadding;
         }
@@ -1701,7 +1704,7 @@ public class QuickSettingsControllerImpl implements QuickSettingsController, Dum
     /** handles touches in Qs panel area */
     boolean handleTouch(MotionEvent event, boolean isFullyCollapsed,
             boolean isShadeOrQsHeightAnimationRunning) {
-        if (isSplitShadeAndTouchXOutsideQs(event.getX())) {
+        if (useSmartisanShadeSurface() || isSplitShadeAndTouchXOutsideQs(event.getX())) {
             return false;
         }
         boolean isInStatusBar = event.getY(event.getActionIndex()) < mStatusBarMinHeight;
@@ -1858,6 +1861,7 @@ public class QuickSettingsControllerImpl implements QuickSettingsController, Dum
 
     /** intercepts touches on Qs panel area. */
     boolean onIntercept(MotionEvent event) {
+        if (useSmartisanShadeSurface()) return false;
         int pointerIndex = event.findPointerIndex(mTrackingPointer);
         if (pointerIndex < 0) {
             pointerIndex = 0;

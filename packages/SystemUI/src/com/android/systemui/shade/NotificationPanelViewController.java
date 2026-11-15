@@ -330,6 +330,15 @@ public final class NotificationPanelViewController implements ShadeSurface, Dump
     private final View mSmartisanSettings;
     private final SmartisanShadeSurface mSmartisanShadeSurface;
     private final SmartisanShadeHeader mSmartisanShadeHeader;
+    private final Rect mSmartisanSwipeBounds = new Rect();
+    private ValueAnimator mSmartisanPageAnimator;
+    private float mSmartisanPagePosition;
+    private boolean mSmartisanPageTransition;
+    private boolean mSmartisanQsPage;
+    private boolean mSmartisanSwipeEligible;
+    private boolean mSmartisanSwipeDragging;
+    private float mSmartisanSwipeX;
+    private float mSmartisanSwipeY;
     private final VibratorHelper mVibratorHelper;
     private final MSDLPlayer mMSDLPlayer;
     private final MetricsLogger mMetricsLogger;
@@ -903,10 +912,17 @@ public final class NotificationPanelViewController implements ShadeSurface, Dump
         if (mSmartisanPageSwitch != null) {
             mSmartisanPageSwitch.setOnPageSelected(
                     () -> {
-                        if (mQsController.getExpanded()) expandToNotifications();
+                        if (usesSmartisanPhysicalPanel()) {
+                            animateSmartisanPage(false);
+                        } else if (mQsController.getExpanded()) {
+                            expandToNotifications();
+                        }
                     },
                     () -> {
-                        if (!mQsController.getExpanded() && mQsController.isExpansionEnabled()) {
+                        if (!mQsController.isExpansionEnabled()) return;
+                        if (usesSmartisanPhysicalPanel()) {
+                            animateSmartisanPage(true);
+                        } else if (!mQsController.getExpanded()) {
                             expandToQs();
                         }
                     });
@@ -4412,12 +4428,130 @@ public final class NotificationPanelViewController implements ShadeSurface, Dump
                 && mQsController.getExpanded() && !mQsController.isCustomizing();
         mSmartisanSettings.setVisibility(visible ? View.VISIBLE : View.GONE);
         mSmartisanSettings.setTranslationY(panelEdge - panelHeight);
+        updateSmartisanPagePosition(mSmartisanPagePosition);
+    }
+
+    private void updateSmartisanPagePosition(float position) {
+        mSmartisanPagePosition = position;
+        if (mNotificationContainerParent == null) return;
+        final float width = usesSmartisanPhysicalPanel()
+                ? (mView.isLayoutRtl() ? -mView.getWidth() : mView.getWidth()) : 0f;
+        final View qsFrame = mNotificationContainerParent.requireViewById(R.id.qs_frame);
+        qsFrame.setTranslationX(width * (1f - position));
+        final float notificationsX = -width * position;
+        mNotificationStackScrollLayoutController.getView().setTranslationX(notificationsX);
+        mSmartisanSettings.setTranslationX(width * (1f - position));
+        if (mFixedClearAllButton != null) {
+            mFixedClearAllButton.setTranslationX(notificationsX);
+        }
+    }
+
+    private void prepareSmartisanPageTransition() {
+        mSmartisanPageTransition = true;
+        mQsController.setExpandImmediate(false);
+        setShowShelfOnly(false);
+        mQsController.setExpansionHeight(mQsController.getMaxExpansionHeight());
+    }
+
+    private void animateSmartisanPage(boolean showQs) {
+        if (showQs && !mQsController.isExpansionEnabled()) return;
+        if (!mSmartisanPageTransition && showQs == mSmartisanQsPage) return;
+        if (mSmartisanPageAnimator != null) {
+            mSmartisanPageAnimator.cancel();
+        }
+        prepareSmartisanPageTransition();
+        final float target = showQs ? 1f : 0f;
+        mSmartisanPageSwitch.setQuickSettingsSelected(showQs);
+        mSmartisanPageAnimator = ValueAnimator.ofFloat(mSmartisanPagePosition, target);
+        mSmartisanPageAnimator.setStartDelay(50);
+        mSmartisanPageAnimator.setDuration(300);
+        mSmartisanPageAnimator.setInterpolator(input -> {
+            final float shifted = input - 1f;
+            return shifted * shifted * shifted + 1f;
+        });
+        mSmartisanPageAnimator.addUpdateListener(animation ->
+                updateSmartisanPagePosition((float) animation.getAnimatedValue()));
+        mSmartisanPageAnimator.addListener(new AnimatorListenerAdapter() {
+            @Override
+            public void onAnimationEnd(Animator animation) {
+                mSmartisanPageAnimator = null;
+                mSmartisanPageTransition = false;
+                mSmartisanQsPage = mSmartisanPagePosition >= 0.5f;
+                if (!mSmartisanQsPage) mQsController.closeQs();
+                mSmartisanPageSwitch.setQuickSettingsSelected(mSmartisanQsPage);
+                updateSmartisanPagePosition(mSmartisanQsPage ? 1f : 0f);
+            }
+        });
+        mSmartisanPageAnimator.start();
+    }
+
+    private boolean isInSmartisanQsView(int id, MotionEvent event) {
+        final View child = mView.findViewById(id);
+        return child != null && child.isShown() && child.getGlobalVisibleRect(mSmartisanSwipeBounds)
+                && mSmartisanSwipeBounds.contains((int) event.getRawX(), (int) event.getRawY());
+    }
+
+    private boolean handleSmartisanPageSwipe(MotionEvent event) {
+        if (!usesSmartisanPhysicalPanel() || !isFullyExpanded()
+                || !mQsController.isExpansionEnabled() || mQsController.isCustomizing()
+                || mSmartisanPageAnimator != null) {
+            return false;
+        }
+        switch (event.getActionMasked()) {
+            case MotionEvent.ACTION_DOWN:
+                mSmartisanSwipeDragging = false;
+                mSmartisanSwipeX = event.getX();
+                mSmartisanSwipeY = event.getY();
+                mSmartisanSwipeEligible = mSmartisanQsPage
+                        ? !isInSmartisanQsView(R.id.brightness_slider, event)
+                        : !(mNotificationStackScrollLayoutController.getChildAtRawPosition(
+                                event.getRawX(), event.getRawY()) instanceof ExpandableNotificationRow);
+                return false;
+            case MotionEvent.ACTION_MOVE:
+                if (!mSmartisanSwipeEligible) return false;
+                if (mSmartisanSwipeDragging) return true;
+                final float dx = event.getX() - mSmartisanSwipeX;
+                final float dy = event.getY() - mSmartisanSwipeY;
+                // SOS PanelView locks into switch mode after a 70px horizontal drag.
+                if (Math.abs(dy) > 70f && Math.abs(dy) > Math.abs(dx)) {
+                    mSmartisanSwipeEligible = false;
+                    return false;
+                }
+                if (Math.abs(dx) <= 70f || Math.abs(dx) <= Math.abs(dy)) return false;
+                final View qsPager = mView.findViewById(R.id.qs_pager);
+                if (mSmartisanQsPage && qsPager != null
+                        && qsPager.getGlobalVisibleRect(mSmartisanSwipeBounds)
+                        && mSmartisanSwipeBounds.contains((int) (event.getRawX() - dx),
+                                (int) (event.getRawY() - dy))
+                        && qsPager.canScrollHorizontally(dx < 0 ? 1 : -1)) {
+                    mSmartisanSwipeEligible = false;
+                    return false;
+                }
+                mSmartisanSwipeDragging = true;
+                return true;
+            case MotionEvent.ACTION_UP:
+            case MotionEvent.ACTION_CANCEL:
+                if (!mSmartisanSwipeDragging) return false;
+                mSmartisanSwipeDragging = false;
+                final float displacement = event.getX() - mSmartisanSwipeX;
+                if (event.getActionMasked() == MotionEvent.ACTION_UP
+                        && Math.abs(displacement) > 150f) {
+                    animateSmartisanPage(mView.isLayoutRtl() ? displacement > 0 : displacement < 0);
+                }
+                return true;
+            default:
+                return mSmartisanSwipeDragging;
+        }
     }
 
     void onQsExpansionChanged(boolean expanded) {
         updateSmartisanShadeChrome();
         if (mSmartisanPageSwitch != null) {
-            mSmartisanPageSwitch.setQuickSettingsSelected(expanded);
+            if (!mSmartisanPageTransition) {
+                mSmartisanQsPage = expanded;
+                mSmartisanPageSwitch.setQuickSettingsSelected(expanded);
+                updateSmartisanPagePosition(expanded ? 1f : 0f);
+            }
         }
         updateExpandedHeightToMaxHeight();
         setStatusAccessibilityImportance(expanded
@@ -4983,6 +5117,8 @@ public final class NotificationPanelViewController implements ShadeSurface, Dump
                 return false;
             }
 
+            if (handleSmartisanPageSwipe(event)) return true;
+
             mShadeLog.logMotionEvent(event, "NPVC onInterceptTouchEvent");
             if (mQsController.disallowTouches()) {
                 mShadeLog.logMotionEvent(event,
@@ -5150,6 +5286,8 @@ public final class NotificationPanelViewController implements ShadeSurface, Dump
          */
         @Override
         public boolean onTouchEvent(MotionEvent event) {
+            if (handleSmartisanPageSwipe(event)) return true;
+
             if (MigrateClocksToBlueprint.isEnabled() && !mUseExternalTouch) {
                 return false;
             }
