@@ -60,6 +60,8 @@ public class DemoStatusIcons extends StatusIconContainer implements DemoMode, Da
     private boolean mSmartisanColorPreview;
     private int mColor;
     private int mContrastColor;
+    private final ArrayList<Rect> mDarkTintAreas = new ArrayList<>();
+    private boolean mUseDarkTintAreas;
 
     private final MobileIconsViewModel mMobileIconsViewModel;
     private final StatusBarLocation mLocation;
@@ -104,6 +106,7 @@ public class DemoStatusIcons extends StatusIconContainer implements DemoMode, Da
 
     /** Set the tint colors */
     public void setColor(int color, int contrastColor) {
+        mUseDarkTintAreas = false;
         mColor = color;
         mContrastColor = contrastColor;
         updateColors();
@@ -112,8 +115,25 @@ public class DemoStatusIcons extends StatusIconContainer implements DemoMode, Da
     private void updateColors() {
         for (int i = 0; i < getChildCount(); i++) {
             StatusIconDisplayable child = (StatusIconDisplayable) getChildAt(i);
+            applyIconTint(child);
+        }
+    }
+
+    private void applyIconTint(StatusIconDisplayable child) {
+        if (mUseDarkTintAreas && (child instanceof ModernStatusBarMobileView
+                || child instanceof ModernStatusBarWifiView)) {
+            child.onDarkChangedWithContrast(mDarkTintAreas, mColor, mContrastColor);
+        } else {
             child.setStaticDrawableColor(mColor, mContrastColor);
             child.setDecorColor(mColor);
+        }
+    }
+
+    @Override
+    protected void onLayout(boolean changed, int left, int top, int right, int bottom) {
+        super.onLayout(changed, left, top, right, bottom);
+        if (mUsesSmartisanIcons && mUseDarkTintAreas && !mDarkTintAreas.isEmpty()) {
+            updateColors();
         }
     }
 
@@ -220,6 +240,7 @@ public class DemoStatusIcons extends StatusIconContainer implements DemoMode, Da
         if (mSmartisanBatteryView != null) {
             mSmartisanBatteryView.setColorIcon(enabled);
         }
+        updateColors();
     }
 
     /// Can only be used to update non-signal related slots
@@ -287,6 +308,9 @@ public class DemoStatusIcons extends StatusIconContainer implements DemoMode, Da
         view.setColorIcon(mSmartisanColorPreview);
         mModernMobileViews.add(view);
         addView(view, getChildCount(), createLayoutParams());
+        if (mUsesSmartisanIcons) {
+            applyIconTint(view);
+        }
     }
 
     /**
@@ -309,8 +333,8 @@ public class DemoStatusIcons extends StatusIconContainer implements DemoMode, Da
 
         view.setColorIcon(mSmartisanColorPreview);
         mModernWifiView = view;
-        mModernWifiView.setStaticDrawableColor(mColor, mContrastColor);
         addView(view, viewIndex, createLayoutParams());
+        applyIconTint(view);
     }
 
     /** Adds a bindable icon to the demo mode view. */
@@ -355,15 +379,12 @@ public class DemoStatusIcons extends StatusIconContainer implements DemoMode, Da
 
     @Override
     public void onDarkChangedWithContrast(ArrayList<Rect> areas, int tint, int contrastTint) {
-        setColor(tint, contrastTint);
-
-        if (mModernWifiView != null) {
-            mModernWifiView.onDarkChangedWithContrast(areas, tint, contrastTint);
-        }
-
-        for (ModernStatusBarMobileView view : mModernMobileViews) {
-            view.onDarkChangedWithContrast(areas, tint, contrastTint);
-        }
+        mColor = tint;
+        mContrastColor = contrastTint;
+        mDarkTintAreas.clear();
+        mDarkTintAreas.addAll(areas);
+        mUseDarkTintAreas = true;
+        updateColors();
     }
 
     @Override
