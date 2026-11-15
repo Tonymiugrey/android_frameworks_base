@@ -83,6 +83,9 @@ public class FooterView extends StackScrollerDecorView {
     private @DrawableRes int mMessageIconId;
 
     private OnClickListener mClearAllButtonClickListener;
+    private SmartisanClearAllButton mFixedClearAllButton;
+    private boolean mFixedClearAllRequested;
+    private boolean mFooterLabelVisible;
 
     public FooterView(Context context, AttributeSet attrs) {
         super(context, attrs);
@@ -99,7 +102,7 @@ public class FooterView extends StackScrollerDecorView {
 
     /** Whether the "Clear all" button is currently visible. */
     public boolean isClearAllButtonVisible() {
-        return isSecondaryVisible();
+        return mFixedClearAllButton != null ? mFixedClearAllRequested : isSecondaryVisible();
     }
 
     /** See {@link this#setClearAllButtonVisible(boolean, boolean, Consumer)}. */
@@ -138,7 +141,42 @@ public class FooterView extends StackScrollerDecorView {
      */
     public void setClearAllButtonVisible(boolean visible, boolean animate,
             Consumer<Boolean> onAnimationEnded) {
+        if (mFixedClearAllButton != null) {
+            mFixedClearAllRequested = visible;
+            updateFixedClearAllButton();
+            if (onAnimationEnded != null) {
+                onAnimationEnded.accept(false);
+            }
+            return;
+        }
         setSecondaryVisible(visible, animate, onAnimationEnded);
+    }
+
+    /** Connects the fixed panel control to the existing footer policy and click handler. */
+    public void setFixedClearAllButton(SmartisanClearAllButton button) {
+        mFixedClearAllRequested = isClearAllButtonVisible();
+        mFixedClearAllButton = button;
+        if (button != null) {
+            setSecondaryVisible(false, false, null);
+            mClearAllButton.setVisibility(GONE);
+            button.setOnClickListener(v -> mClearAllButton.performClick());
+            updateFixedClearAllButton();
+        }
+    }
+
+    @Override
+    public void setVisible(boolean visible, boolean animate,
+            Consumer<Boolean> onAnimationEnded) {
+        super.setVisible(visible, animate, onAnimationEnded);
+        updateFixedClearAllButton();
+    }
+
+    private void updateFixedClearAllButton() {
+        if (mFixedClearAllButton != null) {
+            mFixedClearAllButton.setClearAvailable(isVisible() && !mShouldBeHidden
+                    && !mFooterLabelVisible && mFixedClearAllRequested
+                    && mClearAllButton.hasOnClickListeners());
+        }
     }
 
     /** See {@link this#setShouldBeHidden} below. */
@@ -153,6 +191,7 @@ public class FooterView extends StackScrollerDecorView {
      */
     public void setShouldBeHidden(boolean hide) {
         mShouldBeHidden = hide;
+        updateFixedClearAllButton();
     }
 
     @Override
@@ -313,6 +352,8 @@ public class FooterView extends StackScrollerDecorView {
 
     /** Show a message instead of the footer buttons. */
     public void setFooterLabelVisible(boolean isVisible) {
+        mFooterLabelVisible = isVisible;
+        updateFixedClearAllButton();
         // In the refactored code, hiding the buttons is handled in the FooterViewModel
         if (FooterViewRefactor.isEnabled()) {
             if (isVisible) {
@@ -327,7 +368,9 @@ public class FooterView extends StackScrollerDecorView {
                 mSeenNotifsFooterTextView.setVisibility(View.VISIBLE);
             } else {
                 mManageOrHistoryButton.setVisibility(View.VISIBLE);
-                mClearAllButton.setVisibility(View.VISIBLE);
+                if (mFixedClearAllButton == null) {
+                    mClearAllButton.setVisibility(View.VISIBLE);
+                }
                 mSeenNotifsFooterTextView.setVisibility(View.GONE);
             }
         }
@@ -365,6 +408,7 @@ public class FooterView extends StackScrollerDecorView {
             mClearAllButtonClickListener = listener;
         }
         mClearAllButton.setOnClickListener(listener);
+        updateFixedClearAllButton();
     }
 
     /**

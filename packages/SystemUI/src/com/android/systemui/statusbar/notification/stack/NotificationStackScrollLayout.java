@@ -109,6 +109,7 @@ import com.android.systemui.statusbar.notification.emptyshade.shared.ModesEmptyS
 import com.android.systemui.statusbar.notification.emptyshade.ui.view.EmptyShadeView;
 import com.android.systemui.statusbar.notification.footer.shared.FooterViewRefactor;
 import com.android.systemui.statusbar.notification.footer.ui.view.FooterView;
+import com.android.systemui.statusbar.notification.footer.ui.view.SmartisanClearAllButton;
 import com.android.systemui.statusbar.notification.headsup.HeadsUpTouchHelper;
 import com.android.systemui.statusbar.notification.headsup.HeadsUpUtil;
 import com.android.systemui.statusbar.notification.logging.NotificationLogger;
@@ -283,6 +284,7 @@ public class NotificationStackScrollLayout
     protected boolean mScrollingEnabled;
     private boolean mIsCurrentUserSetup;
     protected FooterView mFooterView;
+    private SmartisanClearAllButton mFixedClearAllButton;
     protected EmptyShadeView mEmptyShadeView;
     private boolean mClearAllInProgress;
     private FooterClearAllListener mFooterClearAllListener;
@@ -4887,14 +4889,26 @@ public class NotificationStackScrollLayout
         return mFooterView != null && mFooterView.isHistoryShown();
     }
 
+    /** Connects the legacy shade's fixed SOS clear control to the current footer. */
+    public void setFixedClearAllButton(SmartisanClearAllButton button) {
+        mFixedClearAllButton = button;
+        if (mFooterView != null) {
+            mFooterView.setFixedClearAllButton(button);
+        }
+    }
+
     /** Bind the {@link FooterView} to the NSSL. */
     public void setFooterView(@NonNull FooterView footerView) {
         int index = -1;
         if (mFooterView != null) {
             index = indexOfChild(mFooterView);
+            mFooterView.setFixedClearAllButton(null);
             removeView(mFooterView);
         }
         mFooterView = footerView;
+        if (mFixedClearAllButton != null) {
+            mFooterView.setFixedClearAllButton(mFixedClearAllButton);
+        }
         addView(mFooterView, index);
         if (!FooterViewRefactor.isEnabled()) {
             if (mManageButtonClickListener != null) {
@@ -5834,6 +5848,8 @@ public class NotificationStackScrollLayout
         InteractionJankMonitor.getInstance().begin(this, CUJ_SHADE_CLEAR_ALL);
         // Decrease the delay for every row we animate to give the sense of
         // accelerating the swipes
+        final boolean useSmartisanTiming = selection == ROWS_ALL && mFixedClearAllButton != null;
+        final int duration = useSmartisanTiming ? 220 : ANIMATION_DURATION_SWIPE;
         final int rowDelayDecrement = 5;
         int currentDelay = 60;
         int totalDelay = 0;
@@ -5844,8 +5860,9 @@ public class NotificationStackScrollLayout
             if (i == 0) {
                 endRunnable = dismissInBackend;
             }
-            dismissViewAnimated(view, endRunnable, totalDelay, ANIMATION_DURATION_SWIPE);
-            currentDelay = Math.max(30, currentDelay - rowDelayDecrement);
+            dismissViewAnimated(view, endRunnable, totalDelay, duration);
+            currentDelay = useSmartisanTiming ? 25
+                    : Math.max(30, currentDelay - rowDelayDecrement);
             totalDelay += currentDelay;
         }
     }

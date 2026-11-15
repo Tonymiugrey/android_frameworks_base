@@ -131,4 +131,18 @@
     <include
         layout="@layout/keyguard_bottom_area"
         android:visibility="gone" />
+    <com.android.systemui.statusbar.notification.footer.ui.view.SmartisanClearAllButton
+        android:id="@+id/smartisan_clear_all"
+        android:layout_width="wrap_content"
+        android:layout_height="wrap_content"
+        android:layout_gravity="bottom|center_horizontal"
+        android:layout_marginBottom="83dp"
+        android:background="@null"
+        android:contentDescription="@string/accessibility_clear_all"
+        android:focusable="true"
+        android:minWidth="0dp"
+        android:minHeight="0dp"
+        android:padding="0dp"
+        android:src="@drawable/smartisan_clear_all"
+        android:visibility="gone" />
 </com.android.systemui.shade.NotificationPanelView>

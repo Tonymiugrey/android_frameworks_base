@@ -197,6 +197,7 @@ import com.android.systemui.statusbar.notification.ViewGroupFadeHelper;
 import com.android.systemui.statusbar.notification.collection.NotificationEntry;
 import com.android.systemui.statusbar.notification.domain.interactor.ActiveNotificationsInteractor;
 import com.android.systemui.statusbar.notification.footer.shared.FooterViewRefactor;
+import com.android.systemui.statusbar.notification.footer.ui.view.SmartisanClearAllButton;
 import com.android.systemui.statusbar.notification.headsup.HeadsUpManager;
 import com.android.systemui.statusbar.notification.headsup.OnHeadsUpChangedListener;
 import com.android.systemui.statusbar.notification.row.ExpandableNotificationRow;
@@ -322,6 +323,7 @@ public final class NotificationPanelViewController implements ShadeSurface, Dump
     private final ContentObserver mDoubleTapToSleepObserver;
     private final StatusBarStateListener mStatusBarStateListener = new StatusBarStateListener();
     private final NotificationPanelView mView;
+    private final SmartisanClearAllButton mFixedClearAllButton;
     private final VibratorHelper mVibratorHelper;
     private final MSDLPlayer mMSDLPlayer;
     private final MetricsLogger mMetricsLogger;
@@ -783,6 +785,8 @@ public final class NotificationPanelViewController implements ShadeSurface, Dump
         });
         mAmbientState = ambientState;
         mView = view;
+        mFixedClearAllButton = view.getResources().getBoolean(R.bool.config_smartisanStatusBar)
+                ? view.findViewById(R.id.smartisan_clear_all) : null;
         mStatusBarKeyguardViewManager = statusBarKeyguardViewManager;
         mLockscreenGestureLogger = lockscreenGestureLogger;
         mShadeExpansionStateManager = shadeExpansionStateManager;
@@ -865,6 +869,10 @@ public final class NotificationPanelViewController implements ShadeSurface, Dump
         mKeyguardBottomAreaViewControllerProvider = keyguardBottomAreaViewControllerProvider;
         mNotificationsQSContainerController.init();
         mNotificationStackScrollLayoutController = notificationStackScrollLayoutController;
+        if (mFixedClearAllButton != null) {
+            mNotificationStackScrollLayoutController.getView()
+                    .setFixedClearAllButton(mFixedClearAllButton);
+        }
         mKeyguardStatusViewComponentFactory = keyguardStatusViewComponentFactory;
         mKeyguardStatusBarViewComponentFactory = keyguardStatusBarViewComponentFactory;
         mDepthController = notificationShadeDepthController;
@@ -4042,6 +4050,9 @@ public final class NotificationPanelViewController implements ShadeSurface, Dump
                     maxPanelHeight == 0 ? 0 : mExpandedHeight / maxPanelHeight);
             if (mExpandedFraction > 0f && mExpectingSynthesizedDown) {
                 mExpectingSynthesizedDown = false;
+            }
+            if (mFixedClearAllButton != null) {
+                mFixedClearAllButton.setPanelHeight(mExpandedHeight, maxPanelHeight);
             }
             mShadeRepository.setLegacyShadeExpansion(mExpandedFraction);
             mQsController.setShadeExpansion(mExpandedHeight, mExpandedFraction);
