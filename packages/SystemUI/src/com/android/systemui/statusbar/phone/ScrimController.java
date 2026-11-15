@@ -262,6 +262,7 @@ public class ScrimController implements ViewTreeObserver.OnPreDrawListener, Dump
     private Callback mCallback;
     private boolean mScreenOn;
     private boolean mTransparentScrimBackground;
+    private boolean mSmartisanShadeSurfaceEnabled;
 
     // Scrim blanking callbacks
     private Runnable mPendingFrameCallback;
@@ -787,6 +788,15 @@ public class ScrimController implements ViewTreeObserver.OnPreDrawListener, Dump
     }
 
 
+    /** Uses a single surface behind both pages of the unlocked SOS shade. */
+    public void setSmartisanShadeSurfaceEnabled(boolean enabled) {
+        if (mSmartisanShadeSurfaceEnabled == enabled) return;
+        mSmartisanShadeSurfaceEnabled = enabled;
+        if (mState == ScrimState.UNLOCKED && mNotificationsScrim != null) {
+            applyAndDispatchState();
+        }
+    }
+
     /**
      * Set bounds for notifications background, all coordinates are absolute
      */
@@ -943,7 +953,8 @@ public class ScrimController implements ViewTreeObserver.OnPreDrawListener, Dump
             if (!mScreenOffAnimationController.shouldExpandNotifications()
                     && !mAnimatingPanelExpansionOnUnlock
                     && !occluding) {
-                if (mTransparentScrimBackground || DualShade.isEnabled()) {
+                if ((mState == ScrimState.UNLOCKED && mSmartisanShadeSurfaceEnabled)
+                        || mTransparentScrimBackground || DualShade.isEnabled()) {
                     mBehindAlpha = 0;
                     mNotificationsAlpha = 0;
                 } else if (mClipsQsScrim) {

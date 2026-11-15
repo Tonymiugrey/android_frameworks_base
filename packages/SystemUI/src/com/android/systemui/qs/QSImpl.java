@@ -21,6 +21,7 @@ import static android.app.StatusBarManager.DISABLE2_QUICK_SETTINGS;
 import static com.android.systemui.media.dagger.MediaModule.QS_PANEL;
 import static com.android.systemui.media.dagger.MediaModule.QUICK_QS_PANEL;
 import static com.android.systemui.statusbar.StatusBarState.KEYGUARD;
+import static com.android.systemui.statusbar.StatusBarState.SHADE;
 import static com.android.systemui.statusbar.StatusBarState.SHADE_LOCKED;
 
 import android.animation.Animator;
@@ -486,7 +487,8 @@ public class QSImpl implements QS, CommandQueue.Callbacks, StatusBarStateControl
         mQSPanelController.setExpanded(mQsExpanded);
         boolean keyguardShowing = isKeyguardState();
         mHeader.setUseSmartisanHeader(!SceneContainerFlag.isEnabled() && !mInSplitShade
-                && !keyguardShowing && mRootView.getResources()
+                && mStatusBarStateController.getCurrentOrUpcomingState() == SHADE
+                && mRootView.getResources()
                         .getBoolean(R.bool.config_smartisanStatusBar));
         mHeader.setVisibility((mQsExpanded || !keyguardShowing || mHeaderAnimating
                 || mShowCollapsedOnKeyguard)

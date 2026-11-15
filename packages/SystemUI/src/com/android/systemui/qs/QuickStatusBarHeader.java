@@ -20,13 +20,11 @@ import static android.view.ViewGroup.LayoutParams.WRAP_CONTENT;
 import android.content.Context;
 import android.content.res.Configuration;
 import android.content.res.Resources;
-import android.text.format.DateFormat;
 import android.util.AttributeSet;
 import android.view.MotionEvent;
 import android.view.View;
 import android.view.ViewGroup;
 import android.widget.FrameLayout;
-import android.widget.TextClock;
 
 import com.android.systemui.res.R;
 import com.android.systemui.shade.LargeScreenHeaderHelper;
@@ -44,8 +42,7 @@ public class QuickStatusBarHeader extends FrameLayout {
     protected QuickQSPanel mHeaderQsPanel;
 
     private boolean mSceneContainerEnabled;
-    private View mSmartisanHeader;
-    private TextClock mSmartisanDate;
+    private boolean mUseSmartisanHeader;
 
     public QuickStatusBarHeader(Context context, AttributeSet attrs) {
         super(context, attrs);
@@ -55,9 +52,6 @@ public class QuickStatusBarHeader extends FrameLayout {
     protected void onFinishInflate() {
         super.onFinishInflate();
         mHeaderQsPanel = findViewById(R.id.quick_qs_panel);
-        mSmartisanHeader = findViewById(R.id.smartisan_shade_header);
-        mSmartisanDate = mSmartisanHeader.findViewById(R.id.smartisan_shade_date);
-        updateSmartisanDateFormat();
 
         updateResources();
     }
@@ -72,20 +66,14 @@ public class QuickStatusBarHeader extends FrameLayout {
     @Override
     protected void onConfigurationChanged(Configuration newConfig) {
         super.onConfigurationChanged(newConfig);
-        updateSmartisanDateFormat();
         updateResources();
     }
 
     void setUseSmartisanHeader(boolean enabled) {
-        mSmartisanHeader.setVisibility(enabled ? View.VISIBLE : View.GONE);
+        if (mUseSmartisanHeader == enabled) return;
+        mUseSmartisanHeader = enabled;
         mHeaderQsPanel.setReplacedBySmartisanHeader(enabled);
-    }
-
-    private void updateSmartisanDateFormat() {
-        String pattern = DateFormat.getBestDateTimePattern(
-                getResources().getConfiguration().getLocales().get(0), "EMMMd");
-        mSmartisanDate.setFormat12Hour(pattern);
-        mSmartisanDate.setFormat24Hour(pattern);
+        updateResources();
     }
 
     @Override
@@ -106,6 +94,9 @@ public class QuickStatusBarHeader extends FrameLayout {
         ViewGroup.LayoutParams lp = getLayoutParams();
         if (mQsDisabled) {
             lp.height = 0;
+        } else if (mUseSmartisanHeader) {
+            // Reserve the height of the shared panel header for the existing QS expansion API.
+            lp.height = resources.getDimensionPixelSize(R.dimen.smartisan_shade_header_height);
         } else {
             lp.height = WRAP_CONTENT;
         }

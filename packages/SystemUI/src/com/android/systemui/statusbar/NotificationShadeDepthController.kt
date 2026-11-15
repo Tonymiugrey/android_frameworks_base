@@ -119,6 +119,14 @@ constructor(
             )
         }
 
+    /** SOS draws its own blur inside the physically revealed panel. */
+    var usesSmartisanShadeSurface = false
+        set(value) {
+            if (field == value) return
+            field = value
+            scheduleUpdate()
+        }
+
     var qsPanelExpansion = 0f
         set(value) {
             if (value.isNaN()) {
@@ -187,6 +195,8 @@ constructor(
         }
 
     private fun computeBlurAndZoomOut(): Pair<Int, Float> {
+        if (usesSmartisanShadeSurface) return Pair(0, 0f)
+
         val animationRadius =
             MathUtils.constrain(
                 shadeAnimation.radius,

@@ -23,6 +23,7 @@ import android.app.PendingIntent
 import android.app.StatusBarManager
 import android.content.Intent
 import android.content.res.Configuration
+import android.graphics.Color
 import android.graphics.Insets
 import android.os.Bundle
 import android.os.Trace
@@ -286,7 +287,7 @@ constructor(
             override fun onDensityOrFontScaleChanged() {
                 clock.setTextAppearance(R.style.TextAppearance_QS_Status)
                 date.setTextAppearance(R.style.TextAppearance_QS_Status)
-                mShadeCarrierGroup.updateTextAppearance(R.style.TextAppearance_QS_Status_Carriers)
+                updateStatusIconColors()
                 loadConstraints()
                 header.minHeight =
                     resources.getDimensionPixelSize(R.dimen.large_screen_shade_header_min_height)
@@ -299,7 +300,7 @@ constructor(
             override fun onThemeChanged() {
                 clock.setTextAppearance(R.style.TextAppearance_QS_Status)
                 date.setTextAppearance(R.style.TextAppearance_QS_Status)
-                mShadeCarrierGroup.updateTextAppearance(R.style.TextAppearance_QS_Status_Carriers)
+                updateStatusIconColors()
             }
         }
 
@@ -315,19 +316,8 @@ constructor(
         // battery settings same as in QS icons
         batteryMeterViewController.ignoreTunerUpdates()
 
-        val fgColor =
-            Utils.getColorAttrDefaultColor(header.context, android.R.attr.textColorPrimary)
-        val bgColor =
-            Utils.getColorAttrDefaultColor(header.context, android.R.attr.textColorPrimaryInverse)
-
         iconManager = tintedIconManagerFactory.create(iconContainer, StatusBarLocation.QS)
-        iconManager.setTint(fgColor, bgColor)
-
-        batteryIcon.updateColors(
-            fgColor /* foreground */,
-            bgColor /* background */,
-            fgColor, /* single tone (current default) */
-        )
+        updateStatusIconColors()
 
         carrierIconSlots =
             listOf(header.context.getString(com.android.internal.R.string.status_bar_mobile))
@@ -422,6 +412,20 @@ constructor(
         if (useSmartisanDateTime == enabled) return
         useSmartisanDateTime = enabled
         updateDateTimeVisibility()
+        updateStatusIconColors()
+    }
+
+    private fun updateStatusIconColors() {
+        val fgColor = if (useSmartisanDateTime) Color.DKGRAY else
+            Utils.getColorAttrDefaultColor(header.context, android.R.attr.textColorPrimary)
+        val bgColor = if (useSmartisanDateTime) Color.WHITE else
+            Utils.getColorAttrDefaultColor(header.context, android.R.attr.textColorPrimaryInverse)
+        iconManager.setTint(fgColor, bgColor)
+        batteryIcon.updateColors(fgColor, bgColor, fgColor)
+        mShadeCarrierGroup.updateTextAppearance(
+            if (useSmartisanDateTime) R.style.TextAppearance_Smartisan_Shade_Carrier
+            else R.style.TextAppearance_QS_Status_Carriers_NoCarrierText
+        )
     }
 
     private fun updateDateTimeVisibility() {

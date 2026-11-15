@@ -2,4 +2,7 @@
 <resources>
     <dimen name="smartisan_shade_header_height">80dp</dimen>
     <dimen name="smartisan_shade_header_inner_height">71dp</dimen>
+    <style name="TextAppearance.Smartisan.Shade.Carrier" parent="TextAppearance.QS.Status.Carriers">
+        <item name="android:textColor">#444444</item>
+    </style>
 </resources>

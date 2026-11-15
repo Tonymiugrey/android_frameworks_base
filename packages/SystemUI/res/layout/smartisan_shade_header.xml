@@ -1,5 +1,5 @@
 <?xml version="1.0" encoding="utf-8"?>
-<FrameLayout xmlns:android="http://schemas.android.com/apk/res/android"
+<com.android.systemui.shade.SmartisanShadeHeader xmlns:android="http://schemas.android.com/apk/res/android"
     android:id="@+id/smartisan_shade_header"
     android:layout_width="match_parent"
     android:layout_height="@dimen/smartisan_shade_header_height"
@@ -20,7 +20,7 @@
             android:layout_height="wrap_content"
             android:fontFamily="sans-serif-light"
             android:maxLines="1"
-            android:textColor="?android:attr/textColorPrimary"
+            android:textColor="#80000000"
             android:textSize="40sp" />
 
         <TextClock
@@ -30,7 +30,7 @@
             android:layout_marginStart="11dp"
             android:ellipsize="end"
             android:maxLines="1"
-            android:textColor="?android:attr/textColorSecondary"
+            android:textColor="#66000000"
             android:textSize="12sp" />
     </LinearLayout>
 
@@ -41,4 +41,4 @@
         android:importantForAccessibility="no"
         android:scaleType="fitXY"
         android:src="@drawable/smartisan_shade_header_shadow" />
-</FrameLayout>
+</com.android.systemui.shade.SmartisanShadeHeader>

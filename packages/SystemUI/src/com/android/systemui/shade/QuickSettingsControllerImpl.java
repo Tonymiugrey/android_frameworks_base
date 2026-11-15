@@ -1116,6 +1116,7 @@ public class QuickSettingsControllerImpl implements QuickSettingsController, Dum
             }
         }
 
+        mDepthController.setUsesSmartisanShadeSurface(useSmartisanShadeSurface());
         mDepthController.setQsPanelExpansion(qsExpansionFraction);
         mStatusBarKeyguardViewManager.setQsExpansion(qsExpansionFraction);
         mShadeRepository.setQsExpansion(qsExpansionFraction);
@@ -1124,9 +1125,7 @@ public class QuickSettingsControllerImpl implements QuickSettingsController, Dum
         float shadeExpandedFraction = mBarState == KEYGUARD
                 ? getLockscreenShadeDragProgress()
                 : mShadeExpandedFraction;
-        mShadeHeaderController.setUseSmartisanDateTime(!SceneContainerFlag.isEnabled()
-                && !mSplitShadeEnabled && mBarState != KEYGUARD
-                && mResources.getBoolean(R.bool.config_smartisanStatusBar));
+        mShadeHeaderController.setUseSmartisanDateTime(useSmartisanShadeSurface());
         mShadeHeaderController.setShadeExpandedFraction(shadeExpandedFraction);
         mShadeHeaderController.setQsExpandedFraction(qsExpansionFraction);
         mShadeHeaderController.setQsVisible(mVisible);
@@ -1306,6 +1305,11 @@ public class QuickSettingsControllerImpl implements QuickSettingsController, Dum
         mNotificationBoundsAnimationDelay = 0;
     }
 
+    private boolean useSmartisanShadeSurface() {
+        return !SceneContainerFlag.isEnabled() && !mSplitShadeEnabled && mBarState == SHADE
+                && !isCustomizing() && mResources.getBoolean(R.bool.config_smartisanStatusBar);
+    }
+
     private void applyClippingImmediately(int left, int top, int right, int bottom,
             boolean qsVisible) {
         int radius = mScrimCornerRadius;
@@ -1363,6 +1367,8 @@ public class QuickSettingsControllerImpl implements QuickSettingsController, Dum
         // (e.g. portrait tablet) so the rounded corners are not visible at the bottom,
         // in this case they are rendered off-screen
         // The SOS notification page has rectangular bounds. Keep QS's own clipping above.
+        final boolean useSmartisanSurface = useSmartisanShadeSurface();
+        mScrimController.setSmartisanShadeSurfaceEnabled(useSmartisanSurface);
         final boolean useSmartisanNotificationBounds =
                 mResources.getBoolean(R.bool.config_smartisanStatusBar)
                         && !mSplitShadeEnabled && mBarState != KEYGUARD && !getExpanded();

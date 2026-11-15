@@ -26,6 +26,13 @@
     android:layout_height="match_parent"
     android:background="@android:color/transparent">
 
+    <com.android.systemui.shade.SmartisanShadeSurface
+        android:id="@+id/smartisan_shade_surface"
+        android:layout_width="match_parent"
+        android:layout_height="match_parent"
+        android:importantForAccessibility="no"
+        android:visibility="gone" />
+
     <com.android.systemui.common.ui.view.LongPressHandlingView
         android:id="@+id/keyguard_long_press"
         android:layout_width="match_parent"
@@ -119,6 +126,8 @@
             android:visibility="gone"
         />
     </com.android.systemui.shade.NotificationsQuickSettingsContainer>
+
+    <include layout="@layout/smartisan_shade_header" />
 
     <ViewStub
         android:id="@+id/keyguard_user_switcher_stub"
