@@ -1,0 +1,10 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <dimen name="smartisan_qs_tile_height">96.3dp</dimen>
+    <dimen name="smartisan_qs_icon_size">24dp</dimen>
+    <dimen name="smartisan_qs_label_spacing">6dp</dimen>
+    <dimen name="smartisan_qs_label_size">10sp</dimen>
+    <color name="smartisan_qs_tile_active">#ff3f86f3</color>
+    <color name="smartisan_qs_tile_inactive">#66000000</color>
+    <color name="smartisan_qs_tile_unavailable">#40000000</color>
+</resources>

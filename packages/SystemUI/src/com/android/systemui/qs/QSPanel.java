@@ -232,24 +232,28 @@ public class QSPanel extends LinearLayout {
         }
     }
 
-    /**
-     * Add brightness view above the tile layout.
-     *
-     * Used to add the brightness slider after construction.
-     */
+    boolean usesSmartisanGrid() {
+        return getId() == R.id.quick_settings_panel && PagedTileLayout.usesSmartisanGrid(getContext());
+    }
+
+    /** Installs the brightness slider in this panel's layout order. */
     public void setBrightnessView(@NonNull View view) {
+        final boolean smartisan = usesSmartisanGrid();
         if (mBrightnessView != null) {
             removeView(mBrightnessView);
             mChildrenLayoutTop.remove(mBrightnessView);
-            mMovableContentStartIndex--;
+            if (!smartisan) mMovableContentStartIndex--;
         }
-        addView(view, 0);
+        if (smartisan) {
+            // SOS places brightness below both the tile grid and its page indicator.
+            addView(view);
+        } else {
+            addView(view, 0);
+            mMovableContentStartIndex++;
+        }
         mBrightnessView = view;
         mAutoBrightnessView = view.findViewById(R.id.brightness_icon);
-
         setBrightnessViewMargin();
-
-        mMovableContentStartIndex++;
     }
 
     private void setBrightnessViewMargin() {

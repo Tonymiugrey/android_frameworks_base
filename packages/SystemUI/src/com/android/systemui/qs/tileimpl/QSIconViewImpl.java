@@ -102,6 +102,11 @@ public class QSIconViewImpl extends QSIconView {
         return mIcon;
     }
 
+    void setIconSize(int size) {
+        mIconSizePx = size;
+        requestLayout();
+    }
+
     @Override
     protected void onMeasure(int widthMeasureSpec, int heightMeasureSpec) {
         final int w = MeasureSpec.getSize(widthMeasureSpec);

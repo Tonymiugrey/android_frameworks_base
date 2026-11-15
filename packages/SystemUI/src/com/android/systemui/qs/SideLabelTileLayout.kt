@@ -31,7 +31,9 @@ open class SideLabelTileLayout(
             RefactorFlag.forView(Flags.LOCKSCREEN_ENABLE_LANDSCAPE).isEnabled
 
     override fun updateResources(): Boolean {
-        return super.updateResources().also {
+        val columnsChanged = super.updateResources()
+        if (isSmartisanGrid()) return columnsChanged
+        return columnsChanged.also {
             // TODO (b/293252410) remove condition here when flag is launched
             //  Instead update quick_settings_max_rows resource to be the same as
             //  small_land_lockscreen_quick_settings_max_rows whenever is_small_screen_landscape is

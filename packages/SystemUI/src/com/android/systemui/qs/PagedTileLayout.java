@@ -39,6 +39,7 @@ import com.android.systemui.qs.QSPanel.QSTileLayout;
 import com.android.systemui.qs.QSPanelControllerBase.TileRecord;
 import com.android.systemui.qs.logging.QSLogger;
 import com.android.systemui.res.R;
+import com.android.systemui.scene.shared.flag.SceneContainerFlag;
 
 import java.util.ArrayList;
 import java.util.List;
@@ -334,9 +335,16 @@ public class PagedTileLayout extends ViewPager implements QSTileLayout {
         mAdapter.notifyDataSetChanged();
     }
 
+    static boolean usesSmartisanGrid(Context context) {
+        return !SceneContainerFlag.isEnabled()
+                && context.getResources().getBoolean(R.bool.config_smartisanStatusBar)
+                && context.getResources().getConfiguration().smallestScreenWidthDp < 600;
+    }
+
     private TileLayout createTileLayout() {
         TileLayout page = (TileLayout) LayoutInflater.from(getContext())
                 .inflate(R.layout.qs_paged_page, this, false);
+        page.setSmartisanGrid(usesSmartisanGrid(getContext()));
         page.setMinRows(mMinRows);
         page.setMaxColumns(mMaxColumns);
         page.setSelected(false);

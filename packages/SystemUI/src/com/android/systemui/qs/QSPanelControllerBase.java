@@ -41,6 +41,7 @@ import com.android.systemui.qs.customize.QSCustomizerController;
 import com.android.systemui.qs.external.CustomTile;
 import com.android.systemui.qs.logging.QSLogger;
 import com.android.systemui.qs.tileimpl.QSTileViewImpl;
+import com.android.systemui.qs.tileimpl.SmartisanQSTileView;
 import com.android.systemui.scene.shared.flag.SceneContainerFlag;
 import com.android.systemui.statusbar.policy.SplitShadeStateController;
 import com.android.systemui.util.ViewController;
@@ -364,25 +365,15 @@ public abstract class QSPanelControllerBase<T extends QSPanel> extends ViewContr
     }
 
     private void addTile(final QSTile tile, boolean collapsedView) {
-        QSLongPressEffect longPressEffect;
-        if (quickSettingsVisualHapticsLongpress()) {
-            longPressEffect = mLongPressEffectProvider.get();
-        } else {
-            longPressEffect = null;
-        }
-        final QSTileViewImpl tileView = new QSTileViewImpl(
-                getContext(), collapsedView, longPressEffect);
+        final boolean smartisan = !collapsedView && mView.usesSmartisanGrid();
+        final QSLongPressEffect longPressEffect =
+                !smartisan && quickSettingsVisualHapticsLongpress()
+                        ? mLongPressEffectProvider.get() : null;
+        final QSTileViewImpl tileView = smartisan
+                ? new SmartisanQSTileView(getContext())
+                : new QSTileViewImpl(getContext(), collapsedView, longPressEffect);
+        tileView.setQsLogger(mQSLogger);
         final TileRecord r = new TileRecord(tile, tileView);
-        // TODO(b/250618218): Remove the QSLogger in QSTileViewImpl once we know the root cause of
-        // b/250618218.
-        try {
-            QSTileViewImpl qsTileView = (QSTileViewImpl) (r.tileView);
-            if (qsTileView != null) {
-                qsTileView.setQsLogger(mQSLogger);
-            }
-        } catch (ClassCastException e) {
-            Log.e(TAG, "Failed to cast QSTileView to QSTileViewImpl", e);
-        }
         mView.addTile(r);
         mRecords.add(r);
         mCachedSpecs = getTilesSpecs();

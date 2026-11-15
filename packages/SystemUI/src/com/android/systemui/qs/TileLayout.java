@@ -46,6 +46,7 @@ public class TileLayout extends ViewGroup implements QSTileLayout {
     protected final ArrayList<TileRecord> mRecords = new ArrayList<>();
     protected boolean mListening;
     protected int mMaxAllowedRows = 3;
+    private boolean mSmartisanGrid;
 
     // Prototyping with less rows
     private final boolean mLessRows;
@@ -131,6 +132,16 @@ public class TileLayout extends ViewGroup implements QSTileLayout {
         addView(tile.tileView);
     }
 
+    protected boolean isSmartisanGrid() {
+        return mSmartisanGrid;
+    }
+
+    void setSmartisanGrid(boolean enabled) {
+        if (mSmartisanGrid == enabled) return;
+        mSmartisanGrid = enabled;
+        updateResources();
+    }
+
     @Override
     public void removeTile(TileRecord tile) {
         mRecords.remove(tile);
@@ -151,16 +162,19 @@ public class TileLayout extends ViewGroup implements QSTileLayout {
         int columns = useSmallLandscapeLockscreenResources()
                 ? res.getInteger(R.integer.small_land_lockscreen_quick_settings_num_columns)
                 : res.getInteger(R.integer.quick_settings_num_columns);
-        mResourceColumns = Math.max(1, columns);
-        mResourceCellHeight = res.getDimensionPixelSize(mResourceCellHeightResId);
-        mCellMarginHorizontal = res.getDimensionPixelSize(R.dimen.qs_tile_margin_horizontal);
+        mResourceColumns = mSmartisanGrid ? 4 : Math.max(1, columns);
+        mResourceCellHeight = res.getDimensionPixelSize(mSmartisanGrid
+                ? R.dimen.smartisan_qs_tile_height : mResourceCellHeightResId);
+        mCellMarginHorizontal = mSmartisanGrid ? 0
+                : res.getDimensionPixelSize(R.dimen.qs_tile_margin_horizontal);
         mSidePadding = useSidePadding() ? mCellMarginHorizontal / 2 : 0;
-        mCellMarginVertical= res.getDimensionPixelSize(R.dimen.qs_tile_margin_vertical);
+        mCellMarginVertical = mSmartisanGrid ? 0
+                : res.getDimensionPixelSize(R.dimen.qs_tile_margin_vertical);
         int rows = useSmallLandscapeLockscreenResources()
                 ? res.getInteger(R.integer.small_land_lockscreen_quick_settings_max_rows)
                 : res.getInteger(R.integer.quick_settings_max_rows);
-        mMaxAllowedRows = Math.max(1, rows);
-        if (mLessRows) {
+        mMaxAllowedRows = mSmartisanGrid ? 5 : Math.max(1, rows);
+        if (mLessRows && !mSmartisanGrid) {
             mMaxAllowedRows = Math.max(mMinRows, mMaxAllowedRows - 1);
         }
         // update estimated cell height under current font scaling
