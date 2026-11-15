@@ -860,7 +860,7 @@ constructor(
             public?.let {
                 it.layoutInflaterFactory = provider.provide(row, FLAG_CONTENT_VIEW_PUBLIC)
             }
-            if (android.app.Flags.notificationsRedesignAppIcons()) {
+            if (AsyncGroupHeaderViewInflation.isEnabled) {
                 normalGroupHeader?.let {
                     it.layoutInflaterFactory = provider.provide(row, FLAG_GROUP_SUMMARY_HEADER)
                 }

@@ -105,6 +105,7 @@ import kotlinx.coroutines.test.TestScope;
 
 import org.mockito.ArgumentCaptor;
 
+import java.util.Collections;
 import java.util.Objects;
 import java.util.concurrent.CountDownLatch;
 import java.util.concurrent.Executor;
@@ -191,6 +192,9 @@ public class NotificationTestHelper {
                 mBgCoroutineContext,
                 mMainCoroutineContext);
 
+        NotifLayoutInflaterFactory.Provider layoutFactoryProvider =
+                (rowToInflate, layoutType) -> new NotifLayoutInflaterFactory(
+                        rowToInflate, layoutType, () -> Collections.emptySet());
         NotificationRowContentBinder contentBinder =
                 NotificationRowContentBinderRefactor.isEnabled()
                         ? new NotificationRowContentBinderImpl(
@@ -199,7 +203,7 @@ public class NotificationTestHelper {
                                 mock(ConversationNotificationProcessor.class),
                                 mock(Executor.class),
                                 new MockSmartReplyInflater(),
-                                mock(NotifLayoutInflaterFactory.Provider.class),
+                                layoutFactoryProvider,
                                 mock(HeadsUpStyleProvider.class),
                                 mock(PromotedNotificationContentExtractor.class),
                                 mock(NotificationRowContentBinderLogger.class))
@@ -210,7 +214,7 @@ public class NotificationTestHelper {
                                 mock(MediaFeatureFlag.class),
                                 mock(Executor.class),
                                 new MockSmartReplyInflater(),
-                                mock(NotifLayoutInflaterFactory.Provider.class),
+                                layoutFactoryProvider,
                                 mock(HeadsUpStyleProvider.class),
                                 mock(PromotedNotificationContentExtractor.class),
                                 mock(NotificationRowContentBinderLogger.class));

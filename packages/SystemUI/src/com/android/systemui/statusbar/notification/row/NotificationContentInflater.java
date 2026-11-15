@@ -484,7 +484,7 @@ public class NotificationContentInflater implements NotificationRowContentBinder
                 notifLayoutInflaterFactoryProvider.provide(row, FLAG_CONTENT_VIEW_HEADS_UP));
         setRemoteViewsInflaterFactory(result.newPublicView,
                 notifLayoutInflaterFactoryProvider.provide(row, FLAG_CONTENT_VIEW_PUBLIC));
-        if (android.app.Flags.notificationsRedesignAppIcons()) {
+        if (AsyncGroupHeaderViewInflation.isEnabled()) {
             setRemoteViewsInflaterFactory(result.mNewGroupHeaderView,
                     notifLayoutInflaterFactoryProvider.provide(row, FLAG_GROUP_SUMMARY_HEADER));
             setRemoteViewsInflaterFactory(result.mNewMinimizedGroupHeaderView,
