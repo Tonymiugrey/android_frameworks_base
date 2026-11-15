@@ -18,10 +18,17 @@ package com.android.systemui.statusbar.notification.row;
 import static org.junit.Assert.assertEquals;
 import static org.junit.Assert.assertFalse;
 import static org.junit.Assert.assertTrue;
+import static org.mockito.Mockito.mock;
+import static org.mockito.Mockito.when;
+import static org.mockito.Mockito.verify;
+import static org.mockito.Mockito.times;
 
 import android.graphics.Bitmap;
 import android.graphics.Canvas;
 import android.graphics.Color;
+import android.graphics.Outline;
+import android.platform.test.annotations.DisableFlags;
+import android.view.View;
 import android.testing.TestableLooper;
 import android.testing.TestableLooper.RunWithLooper;
 
@@ -33,11 +40,19 @@ import com.android.systemui.SysuiTestCase;
 import com.android.systemui.flags.FakeFeatureFlagsClassic;
 import com.android.systemui.flags.Flags;
 import com.android.systemui.res.R;
+import com.android.systemui.power.domain.interactor.PowerInteractor;
+import com.android.systemui.statusbar.notification.NotificationActivityStarter;
+import com.android.systemui.statusbar.notification.NotificationClicker;
+import com.android.systemui.statusbar.notification.NotificationClickerLogger;
+import com.android.systemui.statusbar.notification.collection.NotificationEntry;
+import com.android.systemui.statusbar.notification.stack.SmartisanNotificationTailView;
 import com.android.systemui.statusbar.notification.headsup.PinnedStatus;
 
 import org.junit.Before;
 import org.junit.Test;
 import org.junit.runner.RunWith;
+
+import java.util.Optional;
 
 @SmallTest
 @RunWith(AndroidJUnit4.class)
@@ -95,6 +110,122 @@ public class SmartisanNotificationSurfaceTest extends SysuiTestCase {
                 row.getNotificationBackgroundResource());
         overrideResource(R.bool.config_smartisanStatusBar, false);
         assertEquals(R.drawable.notification_material_bg, row.getNotificationBackgroundResource());
+    }
+
+    @Test
+    public void childSurfacesPreserveOriginalPixelsThroughDefaultTintAndRadiusChanges() {
+        int[] resources = {R.drawable.smartisan_notification_child_material_bg,
+                R.drawable.smartisan_notification_child_material_grey_bg,
+                R.drawable.smartisan_notification_child_material_bg_dim};
+        for (int resource : resources) {
+            NotificationBackgroundView view = new NotificationBackgroundView(mContext, null);
+            view.setCustomBackground(resource);
+            view.layout(0, 0, 300, 180);
+            Bitmap original = render(view);
+            assertTrue(Color.alpha(original.getPixel(150, 90)) > 0);
+            view.setTint(Utils.getColorAttrDefaultColor(mContext,
+                    com.android.internal.R.attr.materialColorSurfaceContainerHigh));
+            view.setRadius(100f, 100f);
+            assertTrue(original.sameAs(render(view)));
+            view.setTint(Color.BLUE);
+            assertFalse(original.sameAs(render(view)));
+            view.setTint(0);
+            assertTrue(original.sameAs(render(view)));
+        }
+    }
+
+    @Test
+    @DisableFlags(android.app.Flags.FLAG_NOTIFICATIONS_REDESIGN_TEMPLATES)
+    public void groupedRowsSelectGreyAndCustomSurfacesAndRestoreAfterRemoval() throws Exception {
+        overrideResource(com.android.internal.R.bool.config_smartisanNotificationTemplatesEnabled,
+                true);
+        NotificationTestHelper helper = new NotificationTestHelper(
+                mContext, mDependency, TestableLooper.get(this));
+        helper.setDefaultInflationFlags(NotificationRowContentBinder.FLAG_CONTENT_VIEW_ALL);
+        ExpandableNotificationRow group = helper.createGroup();
+        var children = group.getChildrenContainer().getAttachedChildren();
+        for (var child : children) {
+            child.getPrivateLayout().getContractedChild().setTagInternal(
+                    com.android.internal.R.id.smartisan_notification_template, 1);
+            if (child.getPrivateLayout().getExpandedChild() != null) {
+                child.getPrivateLayout().getExpandedChild().setTagInternal(
+                        com.android.internal.R.id.smartisan_notification_template, 1);
+            }
+        }
+        group.updateChildrenAppearance();
+        assertTrue(group.isSmartisanStandardGroup());
+        int[] appClicks = {0};
+        group.setOnClickListener(view -> appClicks[0]++);
+        group.setHeadsUp(true);
+        group.performClick();
+        assertEquals(1, appClicks[0]);
+        group.setHeadsUp(false);
+        ExpandableNotificationRow first = children.get(0);
+        ExpandableNotificationRow second = children.get(1);
+        assertEquals(R.drawable.smartisan_notification_material_bg,
+                first.getNotificationBackgroundResource());
+        assertEquals(R.drawable.smartisan_notification_child_material_grey_bg,
+                second.getNotificationBackgroundResource());
+        second.setActualHeight(61, false);
+        second.getPrivateLayout().setContentHeight(61);
+        assertEquals(4, second.getPrivateLayout().getVisibleType());
+        assertEquals(View.INVISIBLE, second.getPrivateLayout().getContractedChild().getVisibility());
+        second.getPrivateLayout().getContractedChild().setTagInternal(
+                com.android.internal.R.id.smartisan_notification_template, 0);
+        second.updateBackgroundForGroupState();
+        assertEquals(R.drawable.smartisan_notification_child_material_bg,
+                second.getNotificationBackgroundResource());
+        second.setOnKeyguard(true);
+        assertEquals(R.drawable.smartisan_notification_child_material_bg_dim,
+                second.getNotificationBackgroundResource());
+        group.removeChildNotification(second);
+        assertEquals(R.drawable.smartisan_notification_material_bg_dim,
+                second.getNotificationBackgroundResource());
+        second.setOnKeyguard(false);
+        assertEquals(R.drawable.smartisan_notification_material_bg,
+                second.getNotificationBackgroundResource());
+    }
+
+    @Test
+    public void footerUsesOriginalSurfaceAndExpandedOutlineWithSmallSizeGuard() {
+        SmartisanNotificationTailView footer = new SmartisanNotificationTailView(mContext);
+        assertTrue(footer.getBackground() instanceof android.graphics.drawable.NinePatchDrawable);
+        assertTrue(footer.getOutlineProvider() == null);
+        footer.layout(0, 0, 300, 27);
+        footer.setExpanded(true);
+        Outline outline = new Outline();
+        footer.getOutlineProvider().getOutline(footer, outline);
+        assertFalse(outline.isEmpty());
+        assertEquals(.3f, outline.getAlpha(), 0f);
+        footer.layout(0, 0, 20, 9);
+        footer.getOutlineProvider().getOutline(footer, outline);
+        assertTrue(outline.isEmpty());
+        footer.setExpanded(false);
+        assertTrue(footer.getOutlineProvider() == null);
+    }
+
+    @Test
+    public void customExpandedSummaryUsesActivityStarterWhileGutsAndStandardGroupsBlockIt() {
+        NotificationActivityStarter starter = mock(NotificationActivityStarter.class);
+        NotificationClicker clicker = new NotificationClicker.Builder(
+                mock(NotificationClickerLogger.class), mock(PowerInteractor.class))
+                .build(Optional.empty(), starter);
+        ExpandableNotificationRow row = mock(ExpandableNotificationRow.class);
+        NotificationEntry entry = mock(NotificationEntry.class);
+        when(row.getEntry()).thenReturn(entry);
+        when(row.isSummaryWithChildren()).thenReturn(true);
+        when(row.areChildrenExpanded()).thenReturn(true);
+        when(row.isSmartisanGroupSummary()).thenReturn(true);
+        clicker.onClick(row);
+        verify(starter).onNotificationClicked(entry, row);
+        when(row.areGutsExposed()).thenReturn(true);
+        clicker.onClick(row);
+        when(row.areGutsExposed()).thenReturn(false);
+        when(row.isSmartisanStandardGroup()).thenReturn(true);
+        clicker.onClick(row);
+        when(row.isSmartisanGroupSummary()).thenReturn(false);
+        clicker.onClick(row);
+        verify(starter, times(1)).onNotificationClicked(entry, row);
     }
 
     private ExpandableNotificationRow createRow() throws Exception {

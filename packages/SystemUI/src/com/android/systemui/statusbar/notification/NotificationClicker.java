@@ -84,7 +84,8 @@ public final class NotificationClicker implements View.OnClickListener {
             mLogger.logParentMenuVisible(entry);
             row.getNotificationParent().animateResetTranslation();
             return;
-        } else if (row.isSummaryWithChildren() && row.areChildrenExpanded()) {
+        } else if (row.isSummaryWithChildren() && row.areChildrenExpanded()
+                && !(row.isSmartisanGroupSummary() && !row.isSmartisanStandardGroup())) {
             // We never want to open the app directly if the user clicks in between
             // the notifications.
             mLogger.logChildrenExpanded(entry);

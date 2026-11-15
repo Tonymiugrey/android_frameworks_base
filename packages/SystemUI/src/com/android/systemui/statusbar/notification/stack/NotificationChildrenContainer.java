@@ -95,6 +95,9 @@ public class NotificationChildrenContainer extends ViewGroup
     private int mSmartisanChildPadding;
     private int mSmartisanChildInterval;
     private int mSmartisanTailHeight;
+    private SmartisanNotificationTailView mSmartisanTail;
+    private boolean mUsingSmartisanGroupGeometry;
+    private final ViewState mSmartisanTailState = new ViewState();
     private int mDividerHeight;
     private float mDividerAlpha;
     private int mNotificationHeaderMargin;
@@ -163,6 +166,12 @@ public class NotificationChildrenContainer extends ViewGroup
         mHybridGroupManager = new HybridGroupManager(getContext());
         mRoundableState = new RoundableState(this, this, 0f);
         initDimens();
+        if (!notificationsRedesignTemplates() && getResources().getBoolean(
+                com.android.internal.R.bool.config_smartisanNotificationTemplatesEnabled)) {
+            mSmartisanTail = new SmartisanNotificationTailView(context);
+            mSmartisanTail.setVisibility(INVISIBLE);
+            addView(mSmartisanTail);
+        }
         setClipChildren(false);
     }
 
@@ -219,6 +228,11 @@ public class NotificationChildrenContainer extends ViewGroup
                 && !showingAsLowPriority() && !mContainingNotification.isHeadsUpState();
     }
 
+    public boolean isSmartisanStandardGroup() {
+        return usesSmartisanGroupGeometry()
+                && !mAttachedChildren.get(0).isSmartisanCustomNotification();
+    }
+
     private int getMeasuredChildCount() {
         return usesSmartisanGroupGeometry() ? mAttachedChildren.size()
                 : Math.min(mAttachedChildren.size(), NUMBER_OF_CHILDREN_WHEN_CHILDREN_EXPANDED);
@@ -230,12 +244,12 @@ public class NotificationChildrenContainer extends ViewGroup
             var layout = child.getShowingLayout();
             int contracted = layout.getContractedChild() == null ? 0
                     : layout.getContractedChild().getHeight();
-            int full = layout.isSmartisanCustomContent() && layout.getExpandedChild() != null
+            int full = child.isSmartisanCustomNotification() && layout.getExpandedChild() != null
                     ? layout.getExpandedChild().getHeight()
                     : child.isExpanded(true) ? child.getMaxExpandHeight()
                             : layout.getMinHeight(true);
             inputs.add(new SmartisanNotificationGroupGeometry.Child(
-                    layout.isSmartisanCustomContent(), contracted, full));
+                    child.isSmartisanCustomNotification(), contracted, full));
         }
         return SmartisanNotificationGroupGeometry.resolve(inputs, expanded, mHeaderHeight,
                 mSmartisanChildPadding, mSmartisanChildInterval, mSmartisanTailHeight);
@@ -276,6 +290,16 @@ public class NotificationChildrenContainer extends ViewGroup
                         ? parentState.getZTranslation() : 0);
             }
         }
+        if (mSmartisanTail != null) {
+            boolean showTail = collapsed.headerVisible && mChildrenExpanded;
+            mSmartisanTailState.initFrom(mSmartisanTail);
+            mSmartisanTailState.hidden = !showTail;
+            mSmartisanTailState.setAlpha(showTail ? 1f : 0f);
+            mSmartisanTailState.setYTranslation(
+                    Math.max(0, parentState.height - mSmartisanTailHeight));
+            mSmartisanTailState.setZTranslation(mChildrenExpanded ? parentState.getZTranslation() : 0);
+            mSmartisanTail.setExpanded(showTail);
+        }
         if (mGroupOverFlowState != null) {
             mGroupOverFlowState.setAlpha(0f);
             mGroupOverFlowState.hidden = true;
@@ -303,6 +327,10 @@ public class NotificationChildrenContainer extends ViewGroup
             // calculated correctly as they are used to calculate how many we can fit on the screen
             child.layout(0, 0, child.getMeasuredWidth(), child.getMeasuredHeight());
             mDividers.get(i).layout(0, 0, getWidth(), mDividerHeight);
+        }
+        if (mSmartisanTail != null) {
+            mSmartisanTail.layout(0, 0, mSmartisanTail.getMeasuredWidth(),
+                    mSmartisanTail.getMeasuredHeight());
         }
         if (mOverflowNumber != null) {
             boolean isRtl = getLayoutDirection() == LAYOUT_DIRECTION_RTL;
@@ -363,6 +391,10 @@ public class NotificationChildrenContainer extends ViewGroup
             height = Math.min(height, size);
         }
 
+        if (mSmartisanTail != null) {
+            mSmartisanTail.measure(widthMeasureSpec,
+                    MeasureSpec.makeMeasureSpec(mSmartisanTailHeight, MeasureSpec.EXACTLY));
+        }
         int headerHeightSpec = MeasureSpec.makeMeasureSpec(mHeaderHeight, MeasureSpec.EXACTLY);
         if (mGroupHeader != null) {
             mGroupHeader.measure(widthMeasureSpec, headerHeightSpec);
@@ -682,6 +714,7 @@ public class NotificationChildrenContainer extends ViewGroup
         if (usesSmartisanGroupGeometry()) {
             for (ExpandableNotificationRow child : mAttachedChildren) {
                 mGroupingUtil.restoreChildNotification(child);
+                child.updateBackgroundForGroupState();
             }
         } else {
             mGroupingUtil.updateChildrenAppearance();
@@ -702,7 +735,8 @@ public class NotificationChildrenContainer extends ViewGroup
         View expandButton = wrapper == null
                 ? null : wrapper.getExpandButton();
         if (expandButton instanceof NotificationExpandButton) {
-            boolean originalHeader = wrapper.getNotificationHeader().findViewById(
+            NotificationHeaderView header = wrapper.getNotificationHeader();
+            boolean originalHeader = header != null && header.findViewById(
                     com.android.internal.R.id.smartisan_notification_group_count) != null;
             ((NotificationExpandButton) expandButton).setNumber(
                     originalHeader ? 0 : mUntruncatedChildCount);
@@ -869,6 +903,14 @@ public class NotificationChildrenContainer extends ViewGroup
      * @param parentState  the state of the parent
      */
     public void updateState(ExpandableViewState parentState) {
+        boolean smartisan = usesSmartisanGroupGeometry();
+        if (mUsingSmartisanGroupGeometry != smartisan) {
+            mUsingSmartisanGroupGeometry = smartisan;
+            mContainingNotification.updateBackgroundForGroupState();
+            mContainingNotification.updateChildrenAppearance();
+        }
+        mSmartisanTailState.hidden = true;
+        mSmartisanTailState.setAlpha(0f);
         if (usesSmartisanGroupGeometry()) {
             updateSmartisanState(parentState);
             return;
@@ -1087,6 +1129,7 @@ public class NotificationChildrenContainer extends ViewGroup
         if (mHeaderViewState != null) {
             mHeaderViewState.applyToView(mGroupHeader);
         }
+        if (mSmartisanTail != null) mSmartisanTailState.applyToView(mSmartisanTail);
         updateChildrenClipping();
     }
 
@@ -1228,6 +1271,7 @@ public class NotificationChildrenContainer extends ViewGroup
         if (mGroupHeader != null) {
             mHeaderViewState.applyToView(mGroupHeader);
         }
+        if (mSmartisanTail != null) mSmartisanTailState.animateTo(mSmartisanTail, properties);
         updateChildrenClipping();
     }
 
@@ -1411,7 +1455,10 @@ public class NotificationChildrenContainer extends ViewGroup
      */
     public void updateHeaderForExpansion(boolean expanded) {
         if (mGroupHeader != null) {
-            if (expanded) {
+            if (expanded && usesSmartisanGroupGeometry()) {
+                mGroupHeader.setHeaderBackgroundDrawable(getContext().getDrawable(
+                        R.drawable.smartisan_notification_header_material_bg));
+            } else if (expanded) {
                 ColorDrawable cd = new ColorDrawable();
                 cd.setColor(mContainingNotification.calculateBgColor());
                 mGroupHeader.setHeaderBackgroundDrawable(cd);
@@ -1620,6 +1667,11 @@ public class NotificationChildrenContainer extends ViewGroup
             recreateNotificationHeader(listener, mIsConversation);
         }
         initDimens();
+        if (mSmartisanTail != null) {
+            mSmartisanTail.setBackground(getContext().getDrawable(
+                    R.drawable.smartisan_notification_child_tail_material_bg));
+            mSmartisanTail.invalidateOutline();
+        }
         for (int i = 0; i < mDividers.size(); i++) {
             View prevDivider = mDividers.get(i);
             int index = indexOfChild(prevDivider);

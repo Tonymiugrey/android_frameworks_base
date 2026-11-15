@@ -276,7 +276,10 @@ public class NotificationBackgroundView extends View implements Dumpable,
     public void setCustomBackground(int drawableResId) {
         final Drawable d = mContext.getDrawable(drawableResId);
         setCustomBackground(d, drawableResId == R.drawable.smartisan_notification_material_bg
-                || drawableResId == R.drawable.smartisan_notification_material_bg_dim);
+                || drawableResId == R.drawable.smartisan_notification_material_bg_dim
+                || drawableResId == R.drawable.smartisan_notification_child_material_bg
+                || drawableResId == R.drawable.smartisan_notification_child_material_grey_bg
+                || drawableResId == R.drawable.smartisan_notification_child_material_bg_dim);
     }
 
     private Drawable getBaseBackgroundLayer() {

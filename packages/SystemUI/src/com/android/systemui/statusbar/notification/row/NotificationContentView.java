@@ -94,6 +94,7 @@ public class NotificationContentView extends FrameLayout implements Notification
     public static final int VISIBLE_TYPE_EXPANDED = 1;
     public static final int VISIBLE_TYPE_HEADSUP = 2;
     public static final int VISIBLE_TYPE_SINGLELINE = 3;
+    private static final int VISIBLE_TYPE_SMARTISAN_EMPTY = 4;
     /**
      * Used when there is no content on the view such as when we're a public layout but don't
      * need to show.
@@ -135,6 +136,8 @@ public class NotificationContentView extends FrameLayout implements Notification
     private int mClipTopAmount;
     private int mContentHeight;
     private int mVisibleType = VISIBLE_TYPE_NONE;
+    private View mSmartisanEmptyView;
+    private NotificationViewWrapper mSmartisanEmptyWrapper;
     private boolean mAnimate;
     private boolean mIsHeadsUp;
     private boolean mLegacy;
@@ -920,6 +923,16 @@ public class NotificationContentView extends FrameLayout implements Notification
         return index instanceof Integer && (Integer) index >= 0;
     }
 
+    private void ensureSmartisanEmptyView() {
+        if (mSmartisanEmptyView != null) return;
+        mSmartisanEmptyView = new View(getContext());
+        mSmartisanEmptyView.setImportantForAccessibility(IMPORTANT_FOR_ACCESSIBILITY_NO);
+        mSmartisanEmptyView.setVisibility(INVISIBLE);
+        addView(mSmartisanEmptyView, new LayoutParams(LayoutParams.MATCH_PARENT, 0));
+        mSmartisanEmptyWrapper = NotificationViewWrapper.wrap(
+                getContext(), mSmartisanEmptyView, mContainingNotification);
+    }
+
     private boolean isInSmartisanGroup() {
         if (!mIsChildInGroup || mContainingNotification == null) return false;
         ExpandableNotificationRow parent = mContainingNotification.getNotificationParent();
@@ -930,7 +943,7 @@ public class NotificationContentView extends FrameLayout implements Notification
     public int getMinHeight(boolean likeGroupExpanded) {
         if (isInSmartisanGroup()) {
             if (!likeGroupExpanded && !isGroupExpanded()) return 0;
-            if (isSmartisanCustomContent() && mExpandedChild != null) {
+            if (mContainingNotification.isSmartisanCustomNotification() && mExpandedChild != null) {
                 return getViewHeight(VISIBLE_TYPE_EXPANDED);
             }
         }
@@ -1035,6 +1048,8 @@ public class NotificationContentView extends FrameLayout implements Notification
         forceUpdateVisibility(VISIBLE_TYPE_EXPANDED, mExpandedChild, mExpandedWrapper);
         forceUpdateVisibility(VISIBLE_TYPE_HEADSUP, mHeadsUpChild, mHeadsUpWrapper);
         forceUpdateVisibility(VISIBLE_TYPE_SINGLELINE, mSingleLineView, mSingleLineView);
+        forceUpdateVisibility(VISIBLE_TYPE_SMARTISAN_EMPTY, mSmartisanEmptyView,
+                mSmartisanEmptyWrapper);
         updateShownWrapper(mVisibleType);
         fireExpandedVisibleListenerIfVisible();
         // forceUpdateVisibilities cancels outstanding animations without updating the
@@ -1118,6 +1133,8 @@ public class NotificationContentView extends FrameLayout implements Notification
                 mHeadsUpChild, mHeadsUpWrapper);
         updateViewVisibility(visibleType, VISIBLE_TYPE_SINGLELINE,
                 mSingleLineView, mSingleLineView);
+        updateViewVisibility(visibleType, VISIBLE_TYPE_SMARTISAN_EMPTY,
+                mSmartisanEmptyView, mSmartisanEmptyWrapper);
         updateShownWrapper(visibleType);
         fireExpandedVisibleListenerIfVisible();
         // updateViewVisibilities cancels outstanding animations without updating the
@@ -1216,6 +1233,9 @@ public class NotificationContentView extends FrameLayout implements Notification
      */
     private TransformableView getTransformableViewForVisibleType(int visibleType) {
         switch (visibleType) {
+            case VISIBLE_TYPE_SMARTISAN_EMPTY:
+                ensureSmartisanEmptyView();
+                return mSmartisanEmptyWrapper;
             case VISIBLE_TYPE_EXPANDED:
                 return mExpandedWrapper;
             case VISIBLE_TYPE_HEADSUP:
@@ -1233,6 +1253,9 @@ public class NotificationContentView extends FrameLayout implements Notification
      */
     private View getViewForVisibleType(int visibleType) {
         switch (visibleType) {
+            case VISIBLE_TYPE_SMARTISAN_EMPTY:
+                ensureSmartisanEmptyView();
+                return mSmartisanEmptyView;
             case VISIBLE_TYPE_EXPANDED:
                 return mExpandedChild;
             case VISIBLE_TYPE_HEADSUP:
@@ -1249,7 +1272,7 @@ public class NotificationContentView extends FrameLayout implements Notification
                 mContractedChild,
                 mHeadsUpChild,
                 mExpandedChild,
-                mSingleLineView };
+                mSingleLineView, mSmartisanEmptyView };
     }
 
     public NotificationViewWrapper getVisibleWrapper() {
@@ -1258,6 +1281,9 @@ public class NotificationContentView extends FrameLayout implements Notification
 
     public NotificationViewWrapper getVisibleWrapper(int visibleType) {
         switch (visibleType) {
+            case VISIBLE_TYPE_SMARTISAN_EMPTY:
+                ensureSmartisanEmptyView();
+                return mSmartisanEmptyWrapper;
             case VISIBLE_TYPE_EXPANDED:
                 return mExpandedWrapper;
             case VISIBLE_TYPE_HEADSUP:
@@ -1300,8 +1326,16 @@ public class NotificationContentView extends FrameLayout implements Notification
 
     private int getVisualTypeForHeight(float viewHeight) {
         if (isInSmartisanGroup()) {
-            if (!mUserExpanding && !isGroupExpanded()) return VISIBLE_TYPE_CONTRACTED;
-            if (isSmartisanCustomContent() && mExpandedChild != null) return VISIBLE_TYPE_EXPANDED;
+            if (!mUserExpanding && !isGroupExpanded()) {
+                var children = mContainingNotification.getNotificationParent()
+                        .getChildrenContainer().getAttachedChildren();
+                return !mContainingNotification.isSmartisanCustomNotification()
+                        && children.get(0) == mContainingNotification
+                        ? VISIBLE_TYPE_CONTRACTED : VISIBLE_TYPE_SMARTISAN_EMPTY;
+            }
+            if (mContainingNotification.isSmartisanCustomNotification() && mExpandedChild != null) {
+                return VISIBLE_TYPE_EXPANDED;
+            }
         }
         boolean noExpandedChild = mExpandedChild == null;
         if (!noExpandedChild && viewHeight == getViewHeight(VISIBLE_TYPE_EXPANDED)) {

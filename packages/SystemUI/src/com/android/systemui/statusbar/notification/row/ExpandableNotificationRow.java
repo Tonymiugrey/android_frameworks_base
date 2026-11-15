@@ -336,6 +336,17 @@ public class ExpandableNotificationRow extends ActivatableNotificationView
      */
     private boolean mIgnoreLockscreenConstraints;
 
+    private final OnClickListener mSmartisanGroupClickListener = new OnClickListener() {
+        @Override
+        public void onClick(View view) {
+            if (isSmartisanStandardGroup()) {
+                toggleExpansionState(view, /* shouldLogExpandClickMetric= */ true);
+            } else if (mOnClickListener != null) {
+                mOnClickListener.onClick(view);
+            }
+        }
+    };
+
     private final OnClickListener mExpandClickListener = new OnClickListener() {
         @Override
         public void onClick(View v) {
@@ -351,6 +362,19 @@ public class ExpandableNotificationRow extends ActivatableNotificationView
     }
 
     private void toggleExpansionState(View v, boolean shouldLogExpandClickMetric) {
+        if (isSmartisanStandardGroup()) {
+            if (areGutsExposed()) return;
+            if (getProvider() != null && getProvider().isMenuVisible()) {
+                animateResetTranslation();
+                return;
+            }
+            if (areChildrenExpanded()) return;
+        }
+        if (isChildInGroup() && !isGroupExpanded()
+                && mNotificationParent.isSmartisanStandardGroup()) {
+            mNotificationParent.toggleExpansionState(v, shouldLogExpandClickMetric);
+            return;
+        }
         if (!shouldShowPublic() && (!mIsMinimized || isExpanded())
                 && mGroupMembershipManager.isGroupSummary(mEntry)) {
             mGroupExpansionChanging = true;
@@ -404,6 +428,7 @@ public class ExpandableNotificationRow extends ActivatableNotificationView
             };
 
     private OnClickListener mOnClickListener;
+    private int mAppliedNotificationBackground;
     @Nullable
     private OnClickListener mBubbleClickListener;
     private OnDragSuccessListener mOnDragSuccessListener;
@@ -868,6 +893,25 @@ public class ExpandableNotificationRow extends ActivatableNotificationView
         return mIsHeadsUp;
     }
 
+    public boolean isSmartisanCustomNotification() {
+        return mPrivateLayout != null && mPrivateLayout.isSmartisanCustomContent();
+    }
+
+    public boolean isSmartisanGroupSummary() {
+        return mIsSummaryWithChildren && !mShowingPublic && mChildrenContainer != null
+                && mChildrenContainer.usesSmartisanGroupGeometry();
+    }
+
+    public boolean isSmartisanStandardGroup() {
+        return isSmartisanGroupSummary() && mChildrenContainer.isSmartisanStandardGroup();
+    }
+
+    @Override
+    protected void initBackground() {
+        super.initBackground();
+        mAppliedNotificationBackground = getNotificationBackgroundResource();
+    }
+
     private boolean usesSmartisanNotificationSurface() {
         return getResources().getBoolean(R.bool.config_smartisanStatusBar)
                 && !isPinned() && !isHeadsUpAnimatingAway();
@@ -885,6 +929,17 @@ public class ExpandableNotificationRow extends ActivatableNotificationView
     @Override
     protected int getNotificationBackgroundResource() {
         if (usesSmartisanNotificationSurface()) {
+            if (isChildInGroup() && mNotificationParent.getChildrenContainer() != null
+                    && mNotificationParent.getChildrenContainer().usesSmartisanGroupGeometry()) {
+                if (mOnKeyguard) return R.drawable.smartisan_notification_child_material_bg_dim;
+                if (isSmartisanCustomNotification()) {
+                    return R.drawable.smartisan_notification_child_material_bg;
+                }
+                if (!isGroupExpanded() && mNotificationParent.getChildrenContainer()
+                        .getAttachedChildren().indexOf(this) > 0) {
+                    return R.drawable.smartisan_notification_child_material_grey_bg;
+                }
+            }
             return mOnKeyguard ? R.drawable.smartisan_notification_material_bg_dim
                     : R.drawable.smartisan_notification_material_bg;
         }
@@ -1436,7 +1491,10 @@ public class ExpandableNotificationRow extends ActivatableNotificationView
 
     private void updateClickAndFocus() {
         boolean normalChild = !isChildInGroup() || isGroupExpanded();
-        boolean clickable = mOnClickListener != null && normalChild;
+        OnClickListener listener = isSmartisanStandardGroup()
+                ? mSmartisanGroupClickListener : mOnClickListener;
+        super.setOnClickListener(listener);
+        boolean clickable = listener != null && normalChild;
         if (isFocusable() != normalChild) {
             setFocusable(normalChild);
         }
@@ -2631,6 +2689,7 @@ public class ExpandableNotificationRow extends ActivatableNotificationView
         }
         // The limits might have changed if the view suddenly became a group or vice versa
         updateLimits();
+        updateClickAndFocus();
     }
 
     @Override
@@ -3039,6 +3098,7 @@ public class ExpandableNotificationRow extends ActivatableNotificationView
     public void updateChildrenAppearance() {
         if (mIsSummaryWithChildren) {
             mChildrenContainer.updateChildrenAppearance();
+            updateClickAndFocus();
         }
     }
 
@@ -3650,8 +3710,7 @@ public class ExpandableNotificationRow extends ActivatableNotificationView
             // Only when the group has finished expanding do we hide its background.
             if (mChildrenContainer.usesSmartisanGroupGeometry()) {
                 List<ExpandableNotificationRow> children = mChildrenContainer.getAttachedChildren();
-                boolean custom = children.get(children.size() - 1).getShowingLayout()
-                        .isSmartisanCustomContent();
+                boolean custom = children.get(children.size() - 1).isSmartisanCustomNotification();
                 mShowNoBackground = !mShowingPublic && (!custom || (isGroupExpanded()
                         && !isGroupExpansionChanging() && !isUserLocked()));
             } else {
@@ -3670,13 +3729,18 @@ public class ExpandableNotificationRow extends ActivatableNotificationView
             final boolean showBackground = isGroupExpanded()
                     || (mNotificationParent.getChildrenContainer() != null
                     && mNotificationParent.getChildrenContainer().usesSmartisanGroupGeometry()
-                    && !getShowingLayout().isSmartisanCustomContent())
+                    && !isSmartisanCustomNotification())
                     || ((mNotificationParent.isGroupExpansionChanging()
                     || mNotificationParent.isUserLocked()) && childColor != 0);
             mShowNoBackground = !showBackground;
         } else {
             // Only children or parents ever need no background.
             mShowNoBackground = false;
+        }
+        if (mBackgroundNormal != null
+                && mAppliedNotificationBackground != getNotificationBackgroundResource()) {
+            initBackground();
+            super.updateBackgroundTint();
         }
         updateOutline();
         updateBackground();
