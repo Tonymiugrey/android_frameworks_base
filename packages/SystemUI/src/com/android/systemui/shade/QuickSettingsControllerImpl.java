@@ -1359,7 +1359,13 @@ public class QuickSettingsControllerImpl implements QuickSettingsController, Dum
         // Increase the height of the notifications scrim when not in split shade
         // (e.g. portrait tablet) so the rounded corners are not visible at the bottom,
         // in this case they are rendered off-screen
-        final int notificationsScrimBottom = mSplitShadeEnabled ? bottom : bottom + radius;
+        // The SOS notification page has rectangular bounds. Keep QS's own clipping above.
+        final boolean useSmartisanNotificationBounds =
+                mResources.getBoolean(R.bool.config_smartisanStatusBar)
+                        && !mSplitShadeEnabled && mBarState != KEYGUARD && !getExpanded();
+        final int notificationRadius = useSmartisanNotificationBounds ? 0 : radius;
+        final int notificationsScrimBottom =
+                mSplitShadeEnabled ? bottom : bottom + notificationRadius;
         mScrimController.setNotificationsBounds(left, top, right, notificationsScrimBottom);
 
         if (mApplyClippingImmediatelyListener != null) {
@@ -1367,7 +1373,7 @@ public class QuickSettingsControllerImpl implements QuickSettingsController, Dum
                     mLastClipBounds, top, isQsFragmentCreated(), mVisible);
         }
 
-        mScrimController.setScrimCornerRadius(radius);
+        mScrimController.setScrimCornerRadius(notificationRadius);
 
         if (!SceneContainerFlag.isEnabled()) {
             // Convert global clipping coordinates to local ones,
@@ -1379,7 +1385,8 @@ public class QuickSettingsControllerImpl implements QuickSettingsController, Dum
             int bottomRadius = mSplitShadeEnabled ? radius : 0;
             // TODO (b/265193930): remove dependency on NPVC
             int topRadius = mSplitShadeEnabled
-                    && mPanelViewControllerLazy.get().isExpandingFromHeadsUp() ? 0 : radius;
+                    && mPanelViewControllerLazy.get().isExpandingFromHeadsUp()
+                    ? 0 : notificationRadius;
             mNotificationStackScrollLayoutController.setRoundedClippingBounds(
                     nsslLeft, nsslTop, nsslRight, nsslBottom, topRadius, bottomRadius);
         }

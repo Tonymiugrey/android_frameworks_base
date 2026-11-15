@@ -158,7 +158,8 @@ public class FooterView extends StackScrollerDecorView {
         mFixedClearAllButton = button;
         if (button != null) {
             setSecondaryVisible(false, false, null);
-            mClearAllButton.setVisibility(GONE);
+            // The existing footer can still show the filtered-notifications message.
+            ((View) mClearAllButton.getParent()).setVisibility(GONE);
             button.setOnClickListener(v -> mClearAllButton.performClick());
             updateFixedClearAllButton();
         }
@@ -368,9 +369,7 @@ public class FooterView extends StackScrollerDecorView {
                 mSeenNotifsFooterTextView.setVisibility(View.VISIBLE);
             } else {
                 mManageOrHistoryButton.setVisibility(View.VISIBLE);
-                if (mFixedClearAllButton == null) {
-                    mClearAllButton.setVisibility(View.VISIBLE);
-                }
+                mClearAllButton.setVisibility(View.VISIBLE);
                 mSeenNotifsFooterTextView.setVisibility(View.GONE);
             }
         }

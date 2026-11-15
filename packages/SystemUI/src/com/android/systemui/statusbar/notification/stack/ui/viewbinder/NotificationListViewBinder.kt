@@ -70,6 +70,7 @@ import kotlinx.coroutines.coroutineScope
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.collectLatest
 import kotlinx.coroutines.flow.combine
+import kotlinx.coroutines.flow.flowOf
 import kotlinx.coroutines.flow.flowOn
 import kotlinx.coroutines.flow.stateIn
 
@@ -275,11 +276,28 @@ constructor(
             }
         }
         launch {
-            viewModel.shouldShowEmptyShadeViewAnimated.collect { shouldShow ->
-                emptyShadeView.setVisible(shouldShow.value, shouldShow.isAnimating) {
-                    shouldShow.stopAnimating()
+            val showPolicyMessage =
+                if (emptyShadeView.resources.getBoolean(R.bool.config_smartisanStatusBar)) {
+                    combine(
+                        emptyShadeViewModel.areNotificationsHiddenInShade,
+                        emptyShadeViewModel.hasFilteredOutSeenNotifications,
+                    ) { hiddenByPolicy, hasFilteredNotifications ->
+                        hiddenByPolicy || hasFilteredNotifications
+                    }
+                } else {
+                    flowOf(true)
                 }
-            }
+            combine(viewModel.shouldShowEmptyShadeViewAnimated, showPolicyMessage, ::Pair)
+                .collect { (shouldShow, showMessage) ->
+                    if (showMessage) {
+                        emptyShadeView.setVisible(shouldShow.value, shouldShow.isAnimating) {
+                            shouldShow.stopAnimating()
+                        }
+                    } else {
+                        emptyShadeView.setVisible(false, false)
+                        shouldShow.stopAnimating()
+                    }
+                }
         }
     }
 

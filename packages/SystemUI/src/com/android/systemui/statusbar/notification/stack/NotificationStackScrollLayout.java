@@ -4946,7 +4946,10 @@ public class NotificationStackScrollLayout
             boolean hasFilteredOutSeenNotifications) {
         ModesEmptyShadeFix.assertInLegacyMode();
 
-        mEmptyShadeView.setVisible(visible, mIsExpanded && mAnimationsEnabled);
+        // SOS shows no card for an ordinary empty shade. Keep policy explanations visible.
+        boolean showEmptyCard = !getResources().getBoolean(R.bool.config_smartisanStatusBar)
+                || areNotificationsHiddenInShade || hasFilteredOutSeenNotifications;
+        mEmptyShadeView.setVisible(visible && showEmptyCard, mIsExpanded && mAnimationsEnabled);
 
         if (areNotificationsHiddenInShade) {
             updateEmptyShadeViewResources(R.string.dnd_suppressing_shade_text, 0, 0);
