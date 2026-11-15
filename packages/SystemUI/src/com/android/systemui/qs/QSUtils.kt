@@ -32,7 +32,16 @@ object QSUtils {
         view: ComposeView,
         viewModel: FooterActionsViewModel,
         qsVisibilityLifecycleOwner: LifecycleOwner,
+        showSettingsAndPower: Boolean,
     ) {
-        view.setContent { PlatformTheme { FooterActions(viewModel, qsVisibilityLifecycleOwner) } }
+        view.setContent {
+            PlatformTheme {
+                FooterActions(
+                    viewModel,
+                    qsVisibilityLifecycleOwner,
+                    showSettingsAndPower = showSettingsAndPower,
+                )
+            }
+        }
     }
 }

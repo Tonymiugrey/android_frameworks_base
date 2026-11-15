@@ -34,6 +34,7 @@ import android.util.IndentingPrintWriter;
 import android.util.Log;
 import android.view.View;
 import android.view.ViewGroup;
+import android.widget.FrameLayout;
 
 import androidx.annotation.FloatRange;
 import androidx.annotation.Nullable;
@@ -290,8 +291,23 @@ public class QSImpl implements QS, CommandQueue.Callbacks, StatusBarStateControl
 
     private void bindFooterActionsView(View root) {
         mFooterActionsView = root.findViewById(R.id.qs_footer_actions);
-        QSUtils.setFooterActionsViewContent(mFooterActionsView,
-                mQSFooterActionsViewModel, mListeningAndVisibilityLifecycleOwner);
+        updateFooterActionsPresentation();
+    }
+
+    private void updateFooterActionsPresentation() {
+        if (mFooterActionsView == null) return;
+        boolean useSmartisanFooter = mRootView.getResources()
+                .getBoolean(R.bool.config_smartisanStatusBar) && !mInSplitShade;
+        FrameLayout.LayoutParams params =
+                (FrameLayout.LayoutParams) mFooterActionsView.getLayoutParams();
+        params.bottomMargin = useSmartisanFooter
+                ? mRootView.getResources().getDimensionPixelSize(R.dimen.smartisan_shade_settings_size)
+                + mRootView.getResources().getDimensionPixelSize(
+                        R.dimen.smartisan_shade_settings_bottom_margin)
+                : 0;
+        mFooterActionsView.setLayoutParams(params);
+        QSUtils.setFooterActionsViewContent(mFooterActionsView, mQSFooterActionsViewModel,
+                mListeningAndVisibilityLifecycleOwner, !useSmartisanFooter);
     }
 
     @Override
@@ -604,7 +620,9 @@ public class QSImpl implements QS, CommandQueue.Callbacks, StatusBarStateControl
 
     @Override
     public void setInSplitShade(boolean inSplitShade) {
+        boolean splitShadeChanged = mInSplitShade != inSplitShade;
         mInSplitShade = inSplitShade;
+        if (splitShadeChanged) updateFooterActionsPresentation();
         updateShowCollapsedOnKeyguard();
         updateQsState();
     }

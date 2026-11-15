@@ -96,6 +96,7 @@ import android.widget.FrameLayout;
 import androidx.constraintlayout.widget.ConstraintLayout;
 
 import com.android.app.animation.Interpolators;
+import com.android.systemui.animation.Expandable;
 import com.android.internal.annotations.VisibleForTesting;
 import com.android.internal.logging.MetricsLogger;
 import com.android.internal.logging.nano.MetricsProto.MetricsEvent;
@@ -160,6 +161,7 @@ import com.android.systemui.navigationbar.NavigationBarController;
 import com.android.systemui.navigationbar.NavigationModeController;
 import com.android.systemui.navigationbar.views.NavigationBarView;
 import com.android.systemui.plugins.ActivityStarter;
+import com.android.systemui.qs.footer.domain.interactor.FooterActionsInteractor;
 import com.android.systemui.plugins.FalsingManager;
 import com.android.systemui.plugins.FalsingManager.FalsingTapListener;
 import com.android.systemui.plugins.qs.QS;
@@ -325,6 +327,7 @@ public final class NotificationPanelViewController implements ShadeSurface, Dump
     private final NotificationPanelView mView;
     private final SmartisanClearAllButton mFixedClearAllButton;
     private final SmartisanShadePageSwitch mSmartisanPageSwitch;
+    private final View mSmartisanSettings;
     private final VibratorHelper mVibratorHelper;
     private final MSDLPlayer mMSDLPlayer;
     private final MetricsLogger mMetricsLogger;
@@ -765,6 +768,7 @@ public final class NotificationPanelViewController implements ShadeSurface, Dump
             KeyguardTouchHandlingViewModel keyguardTouchHandlingViewModel,
             KeyguardInteractor keyguardInteractor,
             ActivityStarter activityStarter,
+            FooterActionsInteractor footerActionsInteractor,
             SharedNotificationContainerInteractor sharedNotificationContainerInteractor,
             ActiveNotificationsInteractor activeNotificationsInteractor,
             ShadeAnimationInteractor shadeAnimationInteractor,
@@ -790,6 +794,8 @@ public final class NotificationPanelViewController implements ShadeSurface, Dump
         mFixedClearAllButton = useSmartisanShade ? view.findViewById(R.id.smartisan_clear_all) : null;
         mSmartisanPageSwitch = useSmartisanShade
                 ? view.findViewById(R.id.smartisan_shade_page_switch) : null;
+        mSmartisanSettings = useSmartisanShade
+                ? view.findViewById(R.id.smartisan_shade_settings) : null;
         mStatusBarKeyguardViewManager = statusBarKeyguardViewManager;
         mLockscreenGestureLogger = lockscreenGestureLogger;
         mShadeExpansionStateManager = shadeExpansionStateManager;
@@ -1002,6 +1008,13 @@ public final class NotificationPanelViewController implements ShadeSurface, Dump
                 },
                 mFalsingManager);
         mActivityStarter = activityStarter;
+        if (mSmartisanSettings != null) {
+            mSmartisanSettings.setOnClickListener(button -> {
+                if (!mFalsingManager.isFalseTap(FalsingManager.LOW_PENALTY)) {
+                    footerActionsInteractor.showSettings(Expandable.fromView(button));
+                }
+            });
+        }
         mBrightnessMirrorShowingInteractor = brightnessMirrorShowingInteractor;
         onFinishInflate();
         keyguardUnlockAnimationController.addKeyguardUnlockAnimationListener(
@@ -4072,6 +4085,7 @@ public final class NotificationPanelViewController implements ShadeSurface, Dump
                 mSmartisanPageSwitch.setShadeExpansion(mExpandedFraction,
                         mBarState != KEYGUARD && !mSplitShadeEnabled);
             }
+            updateSmartisanSettings();
             mShadeRepository.setLegacyShadeExpansion(mExpandedFraction);
             mQsController.setShadeExpansion(mExpandedHeight, mExpandedFraction);
             mExpansionDragDownAmountPx = h;
@@ -4372,7 +4386,16 @@ public final class NotificationPanelViewController implements ShadeSurface, Dump
         return mShadeExpansionStateManager;
     }
 
+    private void updateSmartisanSettings() {
+        if (mSmartisanSettings == null) return;
+        boolean visible = mExpandedFraction > 0 && mBarState != KEYGUARD && !mSplitShadeEnabled
+                && mQsController.getExpanded() && !mQsController.isCustomizing();
+        mSmartisanSettings.setVisibility(visible ? View.VISIBLE : View.GONE);
+        mSmartisanSettings.setTranslationY((mExpandedFraction - 1f) * mView.getHeight());
+    }
+
     void onQsExpansionChanged(boolean expanded) {
+        updateSmartisanSettings();
         if (mSmartisanPageSwitch != null) {
             mSmartisanPageSwitch.setQuickSettingsSelected(expanded);
         }
@@ -4390,6 +4413,7 @@ public final class NotificationPanelViewController implements ShadeSurface, Dump
 
     @VisibleForTesting
     void onQsSetExpansionHeightCalled(boolean qsFullyExpanded) {
+        updateSmartisanSettings();
         requestScrollerTopPaddingUpdate(false);
         mKeyguardStatusBarViewController.updateViewState();
         int barState = getBarState();
@@ -4620,6 +4644,7 @@ public final class NotificationPanelViewController implements ShadeSurface, Dump
                         mBarState != KEYGUARD && !mSplitShadeEnabled);
             }
             mQsController.setBarState(statusBarState);
+            updateSmartisanSettings();
 
             boolean fromShadeToKeyguard = statusBarState == KEYGUARD
                     && (oldState == SHADE || oldState == SHADE_LOCKED);

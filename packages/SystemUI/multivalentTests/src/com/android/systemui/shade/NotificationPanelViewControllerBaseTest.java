@@ -122,6 +122,7 @@ import com.android.systemui.model.SysUiState;
 import com.android.systemui.navigationbar.NavigationBarController;
 import com.android.systemui.navigationbar.NavigationModeController;
 import com.android.systemui.plugins.ActivityStarter;
+import com.android.systemui.qs.footer.domain.interactor.FooterActionsInteractor;
 import com.android.systemui.plugins.FalsingManager;
 import com.android.systemui.plugins.qs.QS;
 import com.android.systemui.power.domain.interactor.PowerInteractor;
@@ -342,6 +343,7 @@ public class NotificationPanelViewControllerBaseTest extends SysuiTestCase {
     protected ArgumentCaptor<NotificationStackScrollLayout.OnEmptySpaceClickListener>
             mEmptySpaceClickListenerCaptor;
     @Mock protected ActivityStarter mActivityStarter;
+    @Mock protected FooterActionsInteractor mFooterActionsInteractor;
     @Mock protected DeviceEntryFaceAuthInteractor mDeviceEntryFaceAuthInteractor;
     @Mock private JavaAdapter mJavaAdapter;
     @Mock private CastController mCastController;
@@ -760,6 +762,7 @@ public class NotificationPanelViewControllerBaseTest extends SysuiTestCase {
                 mKeyuardTouchHandlingViewModel,
                 mKeyguardInteractor,
                 mActivityStarter,
+                mFooterActionsInteractor,
                 mSharedNotificationContainerInteractor,
                 mActiveNotificationsInteractor,
                 mShadeAnimationInteractor,

@@ -145,5 +145,15 @@
         android:padding="0dp"
         android:src="@drawable/smartisan_clear_all"
         android:visibility="gone" />
+    <com.android.systemui.animation.view.LaunchableImageView
+        android:id="@+id/smartisan_shade_settings"
+        android:focusable="true"
+        android:layout_width="@dimen/smartisan_shade_settings_size"
+        android:layout_height="@dimen/smartisan_shade_settings_size"
+        android:layout_gravity="bottom|center_horizontal"
+        android:layout_marginBottom="@dimen/smartisan_shade_settings_bottom_margin"
+        android:background="@drawable/smartisan_shade_settings"
+        android:contentDescription="@string/accessibility_quick_settings_settings"
+        android:visibility="gone" />
     <include layout="@layout/smartisan_shade_page_switch" />
 </com.android.systemui.shade.NotificationPanelView>

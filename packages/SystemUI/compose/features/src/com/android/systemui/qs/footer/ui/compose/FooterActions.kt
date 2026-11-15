@@ -129,6 +129,7 @@ fun FooterActions(
     viewModel: FooterActionsViewModel,
     qsVisibilityLifecycleOwner: LifecycleOwner,
     modifier: Modifier = Modifier,
+    showSettingsAndPower: Boolean = true,
 ) {
     val context = LocalContext.current
 
@@ -162,6 +163,9 @@ fun FooterActions(
             launch { viewModel.userSwitcher.collect { userSwitcher = it } }
         }
     }
+
+    if (!showSettingsAndPower && security == null && foregroundServices == null
+        && userSwitcher == null) return
 
     val backgroundColor = colorAttr(R.attr.underSurface)
     val contentColor = MaterialTheme.colorScheme.onSurface
@@ -216,8 +220,10 @@ fun FooterActions(
             security?.let { SecurityButton(it, Modifier.weight(1f)) }
             foregroundServices?.let { ForegroundServicesButton(it) }
             userSwitcher?.let { IconButton(it, Modifier.sysuiResTag("multi_user_switch")) }
-            IconButton(viewModel.settings, Modifier.sysuiResTag("settings_button_container"))
-            viewModel.power?.let { IconButton(it, Modifier.sysuiResTag("pm_lite")) }
+            if (showSettingsAndPower) {
+                IconButton(viewModel.settings, Modifier.sysuiResTag("settings_button_container"))
+                viewModel.power?.let { IconButton(it, Modifier.sysuiResTag("pm_lite")) }
+            }
         }
     }
 }
