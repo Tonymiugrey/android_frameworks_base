@@ -44,6 +44,8 @@ constructor(
         context: Context,
         attrs: AttributeSet
     ): View? {
+        SmartisanNotificationInflationCompatibility.createReplacement(name, context, attrs)
+            ?.let { return it }
         var handledFactory: NotifRemoteViewsFactory? = null
         var result: View? = null
         for (layoutFactory in notifRemoteViewsFactoryContainer.factories) {

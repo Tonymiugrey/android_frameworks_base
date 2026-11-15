@@ -3,6 +3,8 @@ package com.android.systemui.statusbar.pipeline.mobile.ui.viewmodel
 
 import android.os.Handler
 import android.os.Looper
+import android.telephony.SubscriptionInfo
+import android.telephony.SubscriptionManager
 import android.telephony.TelephonyManager
 import android.testing.AndroidTestingRunner
 import android.testing.TestableLooper.RunWithLooper
@@ -111,6 +113,29 @@ class SmartisanMobileStateFactoryTest : SysuiTestCase() {
         runCurrent()
         assertFalse(states.value.radio.available)
         subscriptions.value = emptyList()
+        runCurrent()
+        assertFalse(states.value.radio.available)
+    }
+
+    @Test fun subscriptionRefreshRepairsInvalidatedBootRecordForSameSlot() = scope.runTest {
+        val info = mock<SubscriptionInfo>()
+        whenever(info.subscriptionId).thenReturn(1)
+        whenever(info.simSlotIndex).thenReturn(1)
+        whenever(keyguard.getSubscriptionInfo(false)).thenReturn(listOf(info))
+        whenever(keyguard.getSimState(1)).thenReturn(TelephonyManager.SIM_STATE_READY)
+        val states = requireNotNull(factory().create(1, interactor, backgroundScope))
+        runCurrent()
+        assertTrue(states.value.radio.available)
+        // Keyguard removes the old invalid-subscription record after refreshing the valid one.
+        callback.onSimStateChanged(SubscriptionManager.INVALID_SUBSCRIPTION_ID, 1,
+            TelephonyManager.SIM_STATE_NOT_READY)
+        runCurrent()
+        assertFalse(states.value.radio.available)
+        callback.onRefreshCarrierInfo()
+        runCurrent()
+        assertTrue(states.value.radio.available)
+        whenever(keyguard.getSubscriptionInfo(false)).thenReturn(emptyList())
+        callback.onRefreshCarrierInfo()
         runCurrent()
         assertFalse(states.value.radio.available)
     }

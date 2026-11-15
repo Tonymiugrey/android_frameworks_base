@@ -62,6 +62,8 @@ class ModernStatusBarMobileView(
         smartisanConfiguration.value++
     }
 
+    internal var smartisanStateDescription: (() -> String)? = null
+
     var subId: Int = -1
 
     override fun toString(): String {
@@ -69,6 +71,7 @@ class ModernStatusBarMobileView(
             "slot='$slot', " +
             "subId=$subId, " +
             "isCollecting=${binding.isCollecting()}, " +
+            "smartisan=${smartisanStateDescription?.invoke()}, " +
             "visibleState=${getVisibleStateString(visibleState)}); " +
             "viewString=${super.toString()}"
     }

@@ -21,6 +21,13 @@ import android.telephony.ServiceState;
 import android.telephony.SubscriptionInfo;
 import android.telephony.TelephonyManager;
 import android.view.View;
+import android.text.TextUtils;
+
+import com.android.systemui.res.R;
+
+import java.util.ArrayList;
+import java.util.Comparator;
+import java.util.List;
 
 import com.android.keyguard.KeyguardUpdateMonitor;
 import com.android.keyguard.KeyguardUpdateMonitorCallback;
@@ -93,6 +100,10 @@ public class OperatorNameViewController extends ViewController<OperatorNameView>
     }
 
     private void update() {
+        if (mView.getResources().getBoolean(R.bool.config_smartisanStatusBar)) {
+            updateSmartisanCarriers();
+            return;
+        }
         SubInfo defaultSubInfo = getDefaultSubInfo();
         boolean showOperatorName =
                 mCarrierConfigTracker
@@ -104,6 +115,50 @@ public class OperatorNameViewController extends ViewController<OperatorNameView>
                 mAirplaneModeInteractor.isAirplaneMode().getValue(),
                 getDefaultSubInfo()
         );
+    }
+
+    private void updateSmartisanCarriers() {
+        List<Integer> icons = new ArrayList<>();
+        StringBuilder names = new StringBuilder();
+        if (mTelephonyManager.isDataCapable()
+                && !mAirplaneModeInteractor.isAirplaneMode().getValue()) {
+            List<SubscriptionInfo> subscriptions = new ArrayList<>(
+                    mKeyguardUpdateMonitor.getFilteredSubscriptionInfo());
+            subscriptions.sort(Comparator.comparingInt(SubscriptionInfo::getSimSlotIndex));
+            if (subscriptions.isEmpty()) {
+                icons.add(R.drawable.smartisan_original_network_no_sim);
+                names.append(mView.getContext().getString(
+                        R.string.keyguard_missing_sim_message_short));
+            }
+            for (SubscriptionInfo info : subscriptions) {
+                int state = mKeyguardUpdateMonitor.getSimState(info.getSubscriptionId());
+                int icon = 0;
+                if (state == TelephonyManager.SIM_STATE_PIN_REQUIRED
+                        || state == TelephonyManager.SIM_STATE_PUK_REQUIRED) {
+                    icon = R.drawable.smartisan_original_network_sim_pin_lock;
+                } else if (state == TelephonyManager.SIM_STATE_READY) {
+                    ServiceState service = mKeyguardUpdateMonitor.getServiceState(
+                            info.getSubscriptionId());
+                    if (service == null || (service.getState() != ServiceState.STATE_IN_SERVICE
+                            && service.getDataRegistrationState() != ServiceState.STATE_IN_SERVICE)) {
+                        icon = R.drawable.smartisan_original_network_sim_no_active;
+                    } else {
+                        String numeric = service.getOperatorNumeric();
+                        if (TextUtils.isEmpty(numeric)
+                                && info.getMccString() != null && info.getMncString() != null) {
+                            numeric = info.getMccString() + info.getMncString();
+                        }
+                        icon = OperatorNameView.smartisanCarrierIcon(numeric);
+                    }
+                }
+                if (icon != 0) icons.add(icon);
+                if (!TextUtils.isEmpty(info.getCarrierName())) {
+                    if (names.length() > 0) names.append(" / ");
+                    names.append(info.getCarrierName());
+                }
+            }
+        }
+        mView.setSmartisanCarriers(icons, names);
     }
 
     private SubInfo getDefaultSubInfo() {
@@ -172,7 +227,7 @@ public class OperatorNameViewController extends ViewController<OperatorNameView>
 
     private final DarkIconDispatcher.DarkReceiver mDarkReceiver =
             (area, darkIntensity, tint) ->
-                    mView.setTextColor(DarkIconDispatcher.getTint(area, mView, tint));
+                    mView.setCarrierTint(DarkIconDispatcher.getTint(area, mView, tint));
 
     private final TunerService.Tunable mTunable = (key, newValue) -> update();
 
@@ -181,7 +236,11 @@ public class OperatorNameViewController extends ViewController<OperatorNameView>
             new KeyguardUpdateMonitorCallback() {
         @Override
         public void onRefreshCarrierInfo() {
-            mView.updateText(getDefaultSubInfo());
+            if (mView.getResources().getBoolean(R.bool.config_smartisanStatusBar)) {
+                updateSmartisanCarriers();
+            } else {
+                mView.updateText(getDefaultSubInfo());
+            }
         }
     };
 

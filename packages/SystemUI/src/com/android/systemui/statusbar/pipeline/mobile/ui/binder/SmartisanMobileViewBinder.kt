@@ -40,6 +40,7 @@ internal object SmartisanMobileViewBinder {
         logger: MobileViewLogger,
     ): ModernStatusBarViewBinding {
         val states = requireNotNull(model.smartisanMobileState)
+        view.smartisanStateDescription = { "visible=${model.isVisible.value}, state=${states.value}" }
         val group = view.requireViewById<ViewGroup>(R.id.mobile_group)
         val signal = view.requireViewById<ImageView>(R.id.mobile_signal)
         val type = view.requireViewById<ImageView>(R.id.mobile_type)

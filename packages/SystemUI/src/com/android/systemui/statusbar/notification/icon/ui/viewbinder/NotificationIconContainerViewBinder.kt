@@ -28,9 +28,10 @@ import com.android.app.tracing.traceSection
 import com.android.internal.R as RInternal
 import com.android.internal.statusbar.StatusBarIcon
 import com.android.internal.util.ContrastColorUtil
+import com.android.systemui.statusbar.OperatorNameView
+import com.android.systemui.res.R
 import com.android.systemui.common.ui.ConfigurationState
 import com.android.systemui.lifecycle.repeatWhenAttached
-import com.android.systemui.res.R
 import com.android.systemui.statusbar.StatusBarIconView
 import com.android.systemui.statusbar.notification.collection.NotifCollection
 import com.android.systemui.statusbar.notification.icon.IconPack
@@ -74,7 +75,15 @@ object NotificationIconContainerViewBinder {
                 viewModel.iconColors(displayId).stateIn(this)
             val icons = viewModel.icons.stateIn(this)
             if (view is SmartisanNotificationIconContainer) {
-                launch { icons.collect { view.setNotificationCount(it.smartisanHiddenCount) } }
+                launch {
+                    icons.collect {
+                        view.setNotificationCount(it.smartisanHiddenCount)
+                        view.rootView.findViewById<OperatorNameView>(R.id.operator_name)
+                            ?.setSmartisanNotificationsPresent(
+                                it.visibleIcons.isNotEmpty() || it.smartisanHiddenCount > 0
+                            )
+                    }
+                }
                 launch {
                     iconColors.collect { colors ->
                         view.setNotificationCountTint(

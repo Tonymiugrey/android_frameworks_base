@@ -175,6 +175,18 @@ class SmartisanMobileStateFactory @Inject constructor(
                 }
                 publish()
             }
+            override fun onRefreshCarrierInfo() {
+                // Subscription refresh can replay an invalidated record after READY for its slot.
+                // Reconcile with the monitor's final snapshot after that refresh completes.
+                slots.clear()
+                subscriptions.clear()
+                for (info in keyguard.getSubscriptionInfo(false)) {
+                    val state = keyguard.getSimState(info.subscriptionId)
+                    slots[info.simSlotIndex] = state
+                    subscriptions[info.subscriptionId] = state
+                }
+                publish()
+            }
             override fun onPhoneStateChanged(phoneState: Int) {
                 inCall = phoneState != TelephonyManager.CALL_STATE_IDLE
                 publish()

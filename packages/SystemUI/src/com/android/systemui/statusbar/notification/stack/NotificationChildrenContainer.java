@@ -54,6 +54,7 @@ import com.android.systemui.statusbar.notification.Roundable;
 import com.android.systemui.statusbar.notification.RoundableState;
 import com.android.systemui.statusbar.notification.SourceType;
 import com.android.systemui.statusbar.notification.row.ExpandableNotificationRow;
+import com.android.systemui.statusbar.notification.row.SmartisanNotificationInflationCompatibility;
 import com.android.systemui.statusbar.notification.row.ExpandableView;
 import com.android.systemui.statusbar.notification.row.HybridGroupManager;
 import com.android.systemui.statusbar.notification.row.HybridNotificationView;
@@ -534,6 +535,7 @@ public class NotificationChildrenContainer extends ViewGroup
                 notification.getNotification());
         Trace.beginSection("recreateHeader#makeNotificationGroupHeader");
         RemoteViews header = builder.makeNotificationGroupHeader();
+        SmartisanNotificationInflationCompatibility.install(header);
         Trace.endSection();
         if (mGroupHeader == null) {
             Trace.beginSection("recreateHeader#apply");
@@ -680,6 +682,7 @@ public class NotificationChildrenContainer extends ViewGroup
                         notification.getNotification());
             }
             header = builder.makeLowPriorityContentView(true /* useRegularSubtext */);
+            SmartisanNotificationInflationCompatibility.install(header);
             if (mMinimizedGroupHeader == null) {
                 mMinimizedGroupHeader = (NotificationHeaderView) header.apply(getContext(),
                         this);

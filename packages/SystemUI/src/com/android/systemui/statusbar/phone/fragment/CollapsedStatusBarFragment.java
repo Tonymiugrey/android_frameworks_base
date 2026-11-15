@@ -574,6 +574,9 @@ public class CollapsedStatusBarFragment extends Fragment implements CommandQueue
                     }
                     mHasPrimaryOngoingActivity = hasPrimaryOngoingActivity;
                     mHasSecondaryOngoingActivity = hasSecondaryOngoingActivity;
+                    OperatorNameView carrier = mStatusBar.findViewById(R.id.operator_name);
+                    carrier.setSmartisanOngoingActivityPresent(
+                            hasPrimaryOngoingActivity || hasSecondaryOngoingActivity);
                     updateStatusBarVisibilities(shouldAnimate);
                 }
 
@@ -995,7 +998,18 @@ public class CollapsedStatusBarFragment extends Fragment implements CommandQueue
 
     private void initOperatorName() {
         int subId = SubscriptionManager.getDefaultDataSubscriptionId();
-        if (mCarrierConfigTracker.getShowOperatorNameInStatusBarConfig(subId)) {
+        boolean smartisan = getResources().getBoolean(R.bool.config_smartisanStatusBar);
+        if (smartisan || mCarrierConfigTracker.getShowOperatorNameInStatusBarConfig(subId)) {
+            if (smartisan) {
+                View frame = mStatusBar.findViewById(R.id.operator_name_frame);
+                ViewGroup parent = (ViewGroup) frame.getParent();
+                View clock = mStatusBar.findViewById(R.id.clock);
+                if (parent == clock.getParent()) {
+                    parent.removeView(frame);
+                    parent.addView(frame, parent.indexOfChild(clock) + 1);
+                }
+                frame.setVisibility(View.VISIBLE);
+            }
             View view = mStatusBar.findViewById(R.id.operator_name);
             mOperatorNameViewController =
                     mOperatorNameViewControllerFactory.create(
