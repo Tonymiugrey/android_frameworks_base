@@ -1124,6 +1124,9 @@ public class QuickSettingsControllerImpl implements QuickSettingsController, Dum
         float shadeExpandedFraction = mBarState == KEYGUARD
                 ? getLockscreenShadeDragProgress()
                 : mShadeExpandedFraction;
+        mShadeHeaderController.setUseSmartisanDateTime(!SceneContainerFlag.isEnabled()
+                && !mSplitShadeEnabled && mBarState != KEYGUARD
+                && mResources.getBoolean(R.bool.config_smartisanStatusBar));
         mShadeHeaderController.setShadeExpandedFraction(shadeExpandedFraction);
         mShadeHeaderController.setQsExpandedFraction(qsExpansionFraction);
         mShadeHeaderController.setQsVisible(mVisible);

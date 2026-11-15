@@ -485,6 +485,9 @@ public class QSImpl implements QS, CommandQueue.Callbacks, StatusBarStateControl
                 || mHeaderAnimating;
         mQSPanelController.setExpanded(mQsExpanded);
         boolean keyguardShowing = isKeyguardState();
+        mHeader.setUseSmartisanHeader(!SceneContainerFlag.isEnabled() && !mInSplitShade
+                && !keyguardShowing && mRootView.getResources()
+                        .getBoolean(R.bool.config_smartisanStatusBar));
         mHeader.setVisibility((mQsExpanded || !keyguardShowing || mHeaderAnimating
                 || mShowCollapsedOnKeyguard)
                 ? View.VISIBLE

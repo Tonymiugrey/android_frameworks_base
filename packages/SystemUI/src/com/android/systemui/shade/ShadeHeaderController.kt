@@ -146,6 +146,7 @@ constructor(
     private var lastInsets: WindowInsets? = null
     private var nextAlarmIntent: PendingIntent? = null
 
+    private var useSmartisanDateTime = false
     private var qsDisabled = false
     private var visible = false
         set(value) {
@@ -414,6 +415,25 @@ constructor(
         header
             .getConstraintSet(LARGE_SCREEN_HEADER_CONSTRAINT)
             .load(context, resources.getXml(R.xml.large_screen_shade_header))
+        if (useSmartisanDateTime) updateDateTimeVisibility()
+    }
+
+    fun setUseSmartisanDateTime(enabled: Boolean) {
+        if (useSmartisanDateTime == enabled) return
+        useSmartisanDateTime = enabled
+        updateDateTimeVisibility()
+    }
+
+    private fun updateDateTimeVisibility() {
+        val visibility = if (useSmartisanDateTime) View.INVISIBLE else View.VISIBLE
+        for (state in listOf(QQS_HEADER_CONSTRAINT, QS_HEADER_CONSTRAINT)) {
+            header.updateConstraints(state) {
+                setVisibility(R.id.clock, visibility)
+                setVisibility(R.id.date, visibility)
+            }
+        }
+        clock.visibility = visibility
+        date.visibility = visibility
     }
 
     private fun updateCarrierGroupPadding() {

@@ -45,4 +45,6 @@
         android:importantForAccessibility="no">
     </com.android.systemui.qs.QuickQSPanel>
 
+    <include layout="@layout/smartisan_shade_header" />
+
 </com.android.systemui.qs.QuickStatusBarHeader>

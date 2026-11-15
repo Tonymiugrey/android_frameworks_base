@@ -38,6 +38,8 @@ public class QuickQSPanel extends QSPanel {
     public static final int TUNER_MAX_TILES_FALLBACK = 6;
 
     private boolean mDisabledByPolicy;
+    private boolean mReplacedBySmartisanHeader;
+    private int mRequestedVisibility = View.VISIBLE;
     private int mMaxTiles;
 
     public QuickQSPanel(Context context, AttributeSet attrs) {
@@ -120,21 +122,17 @@ public class QuickQSPanel extends QSPanel {
         }
     }
 
-    /**
-     * Sets the visibility of this {@link QuickQSPanel}. This method has no effect when this panel
-     * is disabled by policy through {@link #setDisabledByPolicy(boolean)}, and in this case the
-     * visibility will always be {@link View#GONE}. This method is called externally by
-     * {@link QSAnimator} only.
-     */
+    void setReplacedBySmartisanHeader(boolean replaced) {
+        if (mReplacedBySmartisanHeader == replaced) return;
+        mReplacedBySmartisanHeader = replaced;
+        setVisibility(mRequestedVisibility);
+    }
+
     @Override
     public void setVisibility(int visibility) {
-        if (mDisabledByPolicy) {
-            if (getVisibility() == View.GONE) {
-                return;
-            }
-            visibility = View.GONE;
-        }
-        super.setVisibility(visibility);
+        mRequestedVisibility = visibility;
+        super.setVisibility(mDisabledByPolicy || mReplacedBySmartisanHeader
+                ? View.GONE : visibility);
     }
 
     @Override
