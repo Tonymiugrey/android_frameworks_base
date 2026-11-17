@@ -1338,6 +1338,24 @@ public class DisplayPolicy {
         return mNotificationShade;
     }
 
+    /** R1 combines its notification panel and status bar without hosting keyguard. */
+    boolean isLegacyNotificationPanel(@Nullable InsetsControlTarget target) {
+        return target != null && target == mStatusBar
+                && mStatusBar.mOwnerCanAddInternalSystemWindow
+                && mStatusBar.mAttrs.isEatHomeKey;
+    }
+
+    @Nullable WindowState getFocusableNotificationPanel() {
+        if (isLegacyNotificationPanel(mFocusedWindow) && mFocusedWindow.canReceiveKeys()) {
+            return mFocusedWindow;
+        }
+        if (mNotificationShade != null && mNotificationShade.canReceiveKeys()) {
+            return mNotificationShade;
+        }
+        return isLegacyNotificationPanel(mStatusBar) && mStatusBar.canReceiveKeys()
+                ? mStatusBar : null;
+    }
+
     WindowState getNavigationBar() {
         return mNavigationBar;
     }
@@ -2289,8 +2307,9 @@ public class DisplayPolicy {
         final InsetsControlTarget controlTarget = provider != null
                 ? provider.getControlTarget() : null;
 
-        if (controlTarget == null || controlTarget == getNotificationShade()) {
-            // No transient mode on lockscreen (in notification shade window).
+        if (controlTarget == null || controlTarget == getNotificationShade()
+                || isLegacyNotificationPanel(controlTarget)) {
+            // No transient mode while keyguard or a notification panel controls the bars.
             return;
         }
 
@@ -2392,9 +2411,10 @@ public class DisplayPolicy {
         // it will unhide the navigation bar and hide itself.
         if ((winCandidate.getAttrs().privateFlags
                 & PRIVATE_FLAG_IMMERSIVE_CONFIRMATION_WINDOW) != 0) {
-            if (mNotificationShade != null && mNotificationShade.canReceiveKeys()) {
-                // Let notification shade control the system bar visibility.
-                winCandidate = mNotificationShade;
+            final WindowState notificationPanel = getFocusableNotificationPanel();
+            if (notificationPanel != null) {
+                // Let the focused notification panel control the system bar visibility.
+                winCandidate = notificationPanel;
             } else if (mLastFocusedWindow != null && mLastFocusedWindow.canReceiveKeys()) {
                 // Immersive mode confirmation took the focus from mLastFocusedWindow which was
                 // controlling the system bar visibility. Let it keep controlling the visibility.
@@ -2550,7 +2570,8 @@ public class DisplayPolicy {
 
         // If the top app is not fullscreen, only the default rotation animation is allowed.
         mTopIsFullscreen = topAppHidesStatusBar
-                && (mNotificationShade == null || !mNotificationShade.isVisible());
+                && (mNotificationShade == null || !mNotificationShade.isVisible())
+                && (!isLegacyNotificationPanel(mStatusBar) || !mStatusBar.canReceiveKeys());
 
         int appearance = APPEARANCE_OPAQUE_NAVIGATION_BARS | APPEARANCE_OPAQUE_STATUS_BARS;
         appearance = configureStatusBarOpacity(appearance);

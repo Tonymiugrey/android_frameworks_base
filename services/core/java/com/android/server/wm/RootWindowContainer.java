@@ -3322,6 +3322,7 @@ class RootWindowContainer extends WindowContainer<DisplayContent>
      * Returns {@code true} if {@code uid} has a visible window that's above the window of type
      * {@link WindowManager.LayoutParams#TYPE_NOTIFICATION_SHADE} and {@code uid} is not owner of
      * the window of type {@link WindowManager.LayoutParams#TYPE_NOTIFICATION_SHADE}.
+     * A privileged R1 combined status-bar/panel window provides the same boundary.
      *
      * If there is no window with type {@link WindowManager.LayoutParams#TYPE_NOTIFICATION_SHADE},
      * it returns {@code false}.
@@ -3335,7 +3336,8 @@ class RootWindowContainer extends WindowContainer<DisplayContent>
             if (w.mOwnerUid == uid && w.isVisible()) {
                 visibleWindowFound[0] = true;
             }
-            if (w.mAttrs.type == TYPE_NOTIFICATION_SHADE) {
+            if (w.mAttrs.type == TYPE_NOTIFICATION_SHADE
+                    || w.getDisplayContent().getDisplayPolicy().isLegacyNotificationPanel(w)) {
                 return visibleWindowFound[0] && w.mOwnerUid != uid;
             }
             return false;

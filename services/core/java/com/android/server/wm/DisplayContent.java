@@ -6022,7 +6022,9 @@ class DisplayContent extends RootDisplayArea implements WindowManagerPolicy.Disp
                 !win.isRequestedVisible(navigationBars())
                         && win.mAttrs.insetsFlags.behavior == BEHAVIOR_SHOW_TRANSIENT_BARS_BY_SWIPE;
         return (!stickyHideNav || ignoreRequest) && type != TYPE_INPUT_METHOD
-                && type != TYPE_NOTIFICATION_SHADE && win.getActivityType() != ACTIVITY_TYPE_HOME
+                && type != TYPE_NOTIFICATION_SHADE
+                && !win.getDisplayContent().getDisplayPolicy().isLegacyNotificationPanel(win)
+                && win.getActivityType() != ACTIVITY_TYPE_HOME
                 && (privateFlags & PRIVATE_FLAG_UNRESTRICTED_GESTURE_EXCLUSION) == 0;
     }
 

@@ -20,6 +20,7 @@ import static android.app.WindowConfiguration.ACTIVITY_TYPE_STANDARD;
 import static android.app.WindowConfiguration.WINDOWING_MODE_FREEFORM;
 import static android.app.WindowConfiguration.WINDOWING_MODE_MULTI_WINDOW;
 import static android.view.InsetsSource.ID_IME;
+import static android.view.ViewGroup.LayoutParams.MATCH_PARENT;
 import static android.view.ViewGroup.LayoutParams.WRAP_CONTENT;
 import static android.view.WindowInsets.Type.ime;
 import static android.view.WindowInsets.Type.navigationBars;
@@ -184,6 +185,54 @@ public class InsetsPolicyTest extends WindowTestsBase {
         // The app controls the navigation bar.
         assertNotNull(controls);
         assertEquals(1, controls.length);
+    }
+
+    @Test
+    public void testControlsForDispatch_r1CombinedPanelControlsBothBarsWithoutBecomingKeyguard() {
+        final WindowState panel = createWindow(null, TYPE_STATUS_BAR, mDisplayContent,
+                "r1CombinedPanel", true /* ownerCanAddInternalSystemWindow */);
+        panel.mAttrs.isEatHomeKey = true;
+        panel.mAttrs.forciblyShownTypes = statusBars() | navigationBars();
+        final Binder owner = new Binder();
+        panel.mAttrs.providedInsets = new InsetsFrameProvider[] {
+                new InsetsFrameProvider(owner, 0, statusBars())
+        };
+        panel.setHasSurface(true);
+        final DisplayPolicy policy = mDisplayContent.getDisplayPolicy();
+        policy.addWindowLw(panel, panel.mAttrs);
+        addNavigationBar();
+
+        assertTrue(policy.isLegacyNotificationPanel(panel));
+        panel.mAttrs.height = MATCH_PARENT;
+        assertFalse(AsyncRotationController.canBeAsync(panel.mToken));
+        panel.mAttrs.height = 72;
+        assertTrue(AsyncRotationController.canBeAsync(panel.mToken));
+        panel.mAttrs.height = MATCH_PARENT;
+        assertEquals(panel, policy.getFocusableNotificationPanel());
+        assertNull(policy.getNotificationShade());
+        final InsetsSourceControl[] controls = addWindowAndGetControlsForDispatch(panel);
+        assertNotNull(controls);
+        assertEquals(2, controls.length);
+        assertEquals(statusBars() | navigationBars(), controls[0].getType() | controls[1].getType());
+
+        // Collapsing keeps the window visible but removes the expanded panel's focus role.
+        panel.mAttrs.flags |= FLAG_NOT_FOCUSABLE;
+        assertNull(policy.getFocusableNotificationPanel());
+        final WindowState keyguard = addWindow(TYPE_NOTIFICATION_SHADE, "independentKeyguard");
+        policy.removeWindowLw(panel);
+        assertFalse(policy.isLegacyNotificationPanel(panel));
+        assertEquals(keyguard, policy.getNotificationShade());
+    }
+
+    @Test
+    public void testR1CombinedPanel_requiresInternalWindowPermission() {
+        final WindowState panel = createWindow(null, TYPE_STATUS_BAR, mDisplayContent,
+                "unprivilegedPanel", false /* ownerCanAddInternalSystemWindow */);
+        panel.mAttrs.isEatHomeKey = true;
+        panel.setHasSurface(true);
+        mDisplayContent.getDisplayPolicy().addWindowLw(panel, panel.mAttrs);
+        assertFalse(mDisplayContent.getDisplayPolicy().isLegacyNotificationPanel(panel));
+        assertNull(mDisplayContent.getDisplayPolicy().getFocusableNotificationPanel());
     }
 
     @Test

@@ -119,14 +119,16 @@ class InsetsPolicy {
                 getStatusControlTarget(focusedWin, false /* fake */);
         mFakeStatusControlTarget = statusControlTarget == mTransientControlTarget
                 ? getStatusControlTarget(focusedWin, true /* fake */)
-                : statusControlTarget == notificationShade
+                : (statusControlTarget == notificationShade
+                        || mPolicy.isLegacyNotificationPanel(statusControlTarget))
                         ? getStatusControlTarget(topApp, true /* fake */)
                         : null;
         final InsetsControlTarget navControlTarget =
                 getNavControlTarget(focusedWin, false /* fake */);
         mFakeNavControlTarget = navControlTarget == mTransientControlTarget
                 ? getNavControlTarget(focusedWin, true /* fake */)
-                : navControlTarget == notificationShade
+                : (navControlTarget == notificationShade
+                        || mPolicy.isLegacyNotificationPanel(navControlTarget))
                         ? getNavControlTarget(topApp, true /* fake */)
                         : null;
         mStateController.onBarControlTargetChanged(
@@ -515,7 +517,7 @@ class InsetsPolicy {
             return mTransientControlTarget;
         }
         final WindowState notificationShade = mPolicy.getNotificationShade();
-        if (focusedWin == notificationShade) {
+        if (focusedWin == notificationShade || mPolicy.isLegacyNotificationPanel(focusedWin)) {
             // Notification shade has control anyways, no reason to force anything.
             return focusedWin;
         }
@@ -532,7 +534,7 @@ class InsetsPolicy {
         }
         if (!canBeTopFullscreenOpaqueWindow(focusedWin)
                 && mPolicy.topAppHidesSystemBar(Type.statusBars())
-                && (notificationShade == null || !notificationShade.canReceiveKeys())) {
+                && mPolicy.getFocusableNotificationPanel() == null) {
             // Non-fullscreen focused window should not break the state that the top-fullscreen-app
             // window hides status bar, unless the notification shade can receive keys.
             if (remoteInsetsControllerControlsSystemBars(
@@ -571,7 +573,8 @@ class InsetsPolicy {
         if (!fake && isTransient(Type.navigationBars())) {
             return mTransientControlTarget;
         }
-        if (focusedWin == mPolicy.getNotificationShade()) {
+        if (focusedWin == mPolicy.getNotificationShade()
+                || mPolicy.isLegacyNotificationPanel(focusedWin)) {
             // Notification shade has control anyways, no reason to force anything.
             return focusedWin;
         }
@@ -593,10 +596,9 @@ class InsetsPolicy {
             // fake control to the client, so that it can re-show the bar during this scenario.
             return mTransientControlTarget;
         }
-        final WindowState notificationShade = mPolicy.getNotificationShade();
         if (!canBeTopFullscreenOpaqueWindow(focusedWin)
                 && mPolicy.topAppHidesSystemBar(Type.navigationBars())
-                && (notificationShade == null || !notificationShade.canReceiveKeys())) {
+                && mPolicy.getFocusableNotificationPanel() == null) {
             // Non-fullscreen focused window should not break the state that the top-fullscreen-app
             // window hides navigation bar, unless the notification shade can receive keys.
             if (remoteInsetsControllerControlsSystemBars(

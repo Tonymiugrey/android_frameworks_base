@@ -190,7 +190,12 @@ class AsyncRotationController extends FadeAnimationController implements Consume
     /** Returns {@code true} if the window token can update rotation independently. */
     static boolean canBeAsync(WindowToken token) {
         final int type = token.windowType;
-        return type > WindowManager.LayoutParams.LAST_APPLICATION_WINDOW
+        final WindowState window = token.getTopChild();
+        final boolean expandedLegacyPanel = window != null
+                && window.mAttrs.height == WindowManager.LayoutParams.MATCH_PARENT
+                && window.getDisplayContent() != null
+                && window.getDisplayContent().getDisplayPolicy().isLegacyNotificationPanel(window);
+        return !expandedLegacyPanel && type > WindowManager.LayoutParams.LAST_APPLICATION_WINDOW
                 && type != WindowManager.LayoutParams.TYPE_INPUT_METHOD
                 && type != WindowManager.LayoutParams.TYPE_WALLPAPER
                 && type != WindowManager.LayoutParams.TYPE_NOTIFICATION_SHADE;
