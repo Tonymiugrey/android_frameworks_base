@@ -7467,6 +7467,22 @@ public class NotificationManagerServiceTest extends UiServiceTestCase {
     }
 
     @Test
+    public void testClearNotification_staleKeyKeepsOtherNotification() throws Exception {
+        final NotificationRecord other = generateNotificationRecord(
+                mTestNotificationChannel, 0, null, null, false);
+        mService.addNotification(other);
+
+        final String staleKey = "stale-key";
+        mService.mNotificationDelegate.onNotificationClear(mUid, 0, mPkg, other.getUserId(),
+                staleKey, NotificationStats.DISMISSAL_SHADE,
+                NotificationStats.DISMISS_SENTIMENT_NEUTRAL,
+                NotificationVisibility.obtain(staleKey, 0, 1, true));
+        waitForIdle();
+
+        assertEquals(other, mService.getNotificationRecord(other.getKey()));
+    }
+
+    @Test
     public void testStats_dismissalSurface() throws Exception {
         final NotificationRecord r = generateNotificationRecord(mTestNotificationChannel);
         r.getSbn().setInstanceId(mNotificationInstanceIdSequence.newInstanceId());

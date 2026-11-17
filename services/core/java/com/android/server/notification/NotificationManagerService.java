@@ -1428,7 +1428,8 @@ public class NotificationManagerService extends SystemService {
                                     -1 /*=rank*/,
                                     -1 /*=count*/,
                                     null /*=listener*/,
-                                    SystemClock.elapsedRealtime()),
+                                    SystemClock.elapsedRealtime(),
+                                    null /*=key*/),
                             200);
                 }
             }
@@ -1440,25 +1441,24 @@ public class NotificationManagerService extends SystemService {
                 @NotificationStats.DismissalSurface int dismissalSurface,
                 @NotificationStats.DismissalSentiment int dismissalSentiment,
                 NotificationVisibility nv) {
-            String tag = null;
-            int id = 0;
-            synchronized (mNotificationLock) {
-                NotificationRecord r = mNotificationsByKey.get(key);
-                if (r != null) {
+            try {
+                synchronized (mNotificationLock) {
+                    NotificationRecord r = mNotificationsByKey.get(key);
+                    if (r == null || r.getUserId() != userId
+                            || !r.getSbn().getPackageName().equals(pkg)) {
+                        return;
+                    }
                     r.recordDismissalSurface(dismissalSurface);
                     r.recordDismissalSentiment(dismissalSentiment);
-                    tag = r.getSbn().getTag();
-                    id = r.getSbn().getId();
+                    mHandler.scheduleCancelNotification(new CancelNotificationRunnable(
+                            callingUid, callingPid, pkg, r.getSbn().getTag(), r.getSbn().getId(),
+                            0 /* mustHaveFlags */, FLAG_NO_DISMISS, true /* sendDelete */,
+                            userId, REASON_CANCEL, nv.rank, nv.count, null /* listener */,
+                            SystemClock.elapsedRealtime(), key), 0);
                 }
+            } finally {
+                nv.recycle();
             }
-
-            int mustNotHaveFlags = FLAG_NO_DISMISS;
-            cancelNotification(callingUid, callingPid, pkg, tag, id,
-                    /* mustHaveFlags= */ 0,
-                    /* mustNotHaveFlags= */ mustNotHaveFlags,
-                    /* sendDelete= */ true,
-                    userId, REASON_CANCEL, nv.rank, nv.count, /* listener= */ null);
-            nv.recycle();
         }
 
         @Override
@@ -9018,13 +9018,14 @@ public class NotificationManagerService extends SystemService {
         private final int mCount;
         private final ManagedServiceInfo mListener;
         private final long mCancellationElapsedTimeMs;
+        private final @Nullable String mKey;
 
         CancelNotificationRunnable(final int callingUid, final int callingPid,
                 final String pkg, final String tag, final int id,
                 final int mustHaveFlags, final int mustNotHaveFlags, final boolean sendDelete,
                 final int userId, final int reason, int rank, int count,
                 final ManagedServiceInfo listener,
-                @ElapsedRealtimeLong long cancellationElapsedTimeMs) {
+                @ElapsedRealtimeLong long cancellationElapsedTimeMs, @Nullable String key) {
             this.mCallingUid = callingUid;
             this.mCallingPid = callingPid;
             this.mPkg = pkg;
@@ -9039,6 +9040,7 @@ public class NotificationManagerService extends SystemService {
             this.mCount = count;
             this.mListener = listener;
             this.mCancellationElapsedTimeMs = cancellationElapsedTimeMs;
+            this.mKey = key;
         }
 
         @Override
@@ -9054,7 +9056,8 @@ public class NotificationManagerService extends SystemService {
             }
             synchronized (mNotificationLock) {
                 // Look for the notification, searching both the posted and enqueued lists.
-                NotificationRecord r = findNotificationLocked(mPkg, mTag, mId, mUserId);
+                NotificationRecord r = mKey != null ? findNotificationByKeyLocked(mKey)
+                        : findNotificationLocked(mPkg, mTag, mId, mUserId);
 
                 if (r != null) {
                     // The notification was found, check if it should be removed.
@@ -10791,7 +10794,7 @@ public class NotificationManagerService extends SystemService {
         // remove notification call ends up in not removing the notification.
         mHandler.scheduleCancelNotification(new CancelNotificationRunnable(callingUid, callingPid,
                 pkg, tag, id, mustHaveFlags, mustNotHaveFlags, sendDelete, userId, reason, rank,
-                count, listener, SystemClock.elapsedRealtime()), 0);
+                count, listener, SystemClock.elapsedRealtime(), null /* key */), 0);
     }
 
     /**
