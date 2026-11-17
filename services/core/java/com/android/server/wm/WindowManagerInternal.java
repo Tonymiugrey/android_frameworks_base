@@ -500,6 +500,9 @@ public abstract class WindowManagerInternal {
      */
     public abstract IBinder getFocusedWindowTokenFromWindowStates();
 
+    /** Whether the focused, privileged Smartisan window consumes HOME on this display. */
+    public abstract boolean isFocusedWindowEatingHomeKey(int displayId);
+
     /**
      * Moves the given display to the top.
      */

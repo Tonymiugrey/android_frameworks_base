@@ -3742,6 +3742,20 @@ public interface WindowManager extends ViewManager {
         public int privateFlags;
 
         /**
+         * Original Smartisan window contract: HOME closes this system window before going home.
+         * Honored only for sessions allowed to add internal system windows.
+         * @hide
+         */
+        public boolean isEatHomeKey;
+
+        /**
+         * Original Smartisan flags, kept separate from Android privateFlags.
+         * In particular, 0x400 disables IdeaPills; it is not an Android keyguard flag.
+         * @hide
+         */
+        public int smPrivateFlags;
+
+        /**
          * Given a particular set of window manager flags, determine whether
          * such a window may be a target for an input method when it has
          * focus.  In particular, this checks the
@@ -5344,6 +5358,8 @@ public interface WindowManager extends ViewManager {
                 out.writeBoolean(mFrameRateBoostOnTouch);
                 out.writeBoolean(mIsFrameRatePowerSavingsBalanced);
             }
+            out.writeBoolean(isEatHomeKey);
+            out.writeInt(smPrivateFlags);
         }
 
         public static final @android.annotation.NonNull Parcelable.Creator<LayoutParams> CREATOR
@@ -5420,6 +5436,8 @@ public interface WindowManager extends ViewManager {
                 mFrameRateBoostOnTouch = in.readBoolean();
                 mIsFrameRatePowerSavingsBalanced = in.readBoolean();
             }
+            isEatHomeKey = in.readBoolean();
+            smPrivateFlags = in.readInt();
         }
 
         @SuppressWarnings({"PointlessBitwiseExpression"})
@@ -5528,6 +5546,11 @@ public interface WindowManager extends ViewManager {
             }
             if (privateFlags != o.privateFlags) {
                 privateFlags = o.privateFlags;
+                changes |= PRIVATE_FLAGS_CHANGED;
+            }
+            if (isEatHomeKey != o.isEatHomeKey || smPrivateFlags != o.smPrivateFlags) {
+                isEatHomeKey = o.isEatHomeKey;
+                smPrivateFlags = o.smPrivateFlags;
                 changes |= PRIVATE_FLAGS_CHANGED;
             }
             if (softInputMode != o.softInputMode) {

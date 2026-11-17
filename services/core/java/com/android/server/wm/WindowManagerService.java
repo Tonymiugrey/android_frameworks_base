@@ -7986,6 +7986,17 @@ public class WindowManagerService extends IWindowManager.Stub
         }
 
         @Override
+        public boolean isFocusedWindowEatingHomeKey(int displayId) {
+            synchronized (mGlobalLock) {
+                final DisplayContent display = mRoot.getDisplayContent(displayId);
+                final WindowState focused = display != null ? display.mCurrentFocus : null;
+                return focused != null && focused.isVisible()
+                        && focused.mSession.mCanAddInternalSystemWindow
+                        && focused.getAttrs().isEatHomeKey;
+            }
+        }
+
+        @Override
         public void moveDisplayToTopIfAllowed(int displayId) {
             WindowManagerService.this.moveDisplayToTopIfAllowed(displayId);
         }

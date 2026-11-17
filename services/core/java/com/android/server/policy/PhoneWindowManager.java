@@ -2098,6 +2098,12 @@ public class PhoneWindowManager implements WindowManagerPolicy {
             hdmiControl.turnOnTv();
         }
 
+        // R1 closes its focused system panel without leaving the foreground application.
+        if (mWindowManagerInternal.isFocusedWindowEatingHomeKey(displayId)) {
+            sendCloseSystemWindows("eathomekey");
+            return;
+        }
+
         // If there's a dream running then use home to escape the dream
         // but don't actually go home.
         final DreamManagerInternal dreamManagerInternal = getDreamManagerInternal();
@@ -5488,7 +5494,14 @@ public class PhoneWindowManager implements WindowManagerPolicy {
         mPreloadedRecentApps = false; // preloading no longer needs to be canceled
         StatusBarManagerInternal statusbar = getStatusBarManagerInternal();
         if (statusbar != null) {
-            statusbar.toggleRecentApps();
+            if (mWindowManagerInternal.isFocusedWindowEatingHomeKey(
+                    mWindowManagerInternal.getTopFocusedDisplayId())) {
+                // R1 lets the current panel finish closing before opening recents.
+                sendCloseSystemWindows("recentapps");
+                mHandler.postDelayed(statusbar::toggleRecentApps, 300);
+            } else {
+                statusbar.toggleRecentApps();
+            }
         }
     }
 
