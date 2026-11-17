@@ -271,4 +271,8 @@ interface INotificationManager
     void setAssistantAdjustmentKeyTypeState(int type, boolean enabled);
     String[] getTypeAdjustmentDeniedPackages();
     void setTypeAdjustmentForPackageState(String pkg, boolean enabled);
+
+    // Smartisan per-package lockscreen privacy, independent of channel visibility.
+    void setNotificationsVisibilityForPackage(String pkg, int uid, int visibility);
+    int getNotificationsVisibilityForPackage(String pkg, int uid);
 }

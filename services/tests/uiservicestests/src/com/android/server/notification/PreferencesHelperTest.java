@@ -544,6 +544,23 @@ public class PreferencesHelperTest extends UiServiceTestCase {
     }
 
     @Test
+    public void testSmartisanPackageVisibilityPersistsByUid() throws Exception {
+        String pkg = "test.package.privacy";
+        int uid = 10001;
+        int otherUid = 1010001;
+        setUpPackageWithUid(pkg, uid);
+        mHelper.setSmtPackageVisibility(pkg, uid, Notification.VISIBILITY_PRIVATE);
+        assertEquals(NotificationManager.VISIBILITY_NO_OVERRIDE,
+                mHelper.getSmtPackageVisibility(pkg, otherUid));
+        ByteArrayOutputStream xml = writeXmlAndPurge(pkg, uid, false, USER_SYSTEM);
+        loadStreamXml(xml, false, UserHandle.USER_ALL);
+        assertEquals(Notification.VISIBILITY_PRIVATE,
+                mXmlHelper.getSmtPackageVisibility(pkg, uid));
+        assertEquals(NotificationManager.VISIBILITY_NO_OVERRIDE,
+                mXmlHelper.getSmtPackageVisibility(pkg, otherUid));
+    }
+
+    @Test
     public void testWriteXml_onlyBackupsTargetUser() throws Exception {
         // Setup package notifications.
         String package0 = "test.package.user0";

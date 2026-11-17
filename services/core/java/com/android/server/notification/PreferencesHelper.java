@@ -162,6 +162,7 @@ public class PreferencesHelper implements RankingConfig {
     private static final String ATT_ALLOW_BUBBLE = "allow_bubble";
     private static final String ATT_PRIORITY = "priority";
     private static final String ATT_VISIBILITY = "visibility";
+    private static final String ATT_PACKAGE_VISIBILITY = "packageVisibility";
     private static final String ATT_IMPORTANCE = "importance";
     private static final String ATT_SHOW_BADGE = "show_badge";
     private static final String ATT_APP_USER_LOCKED_FIELDS = "app_user_locked_fields";
@@ -359,6 +360,8 @@ public class PreferencesHelper implements RankingConfig {
             r.bubblePreference = bubblePref;
             r.priority = parser.getAttributeInt(null, ATT_PRIORITY, DEFAULT_PRIORITY);
             r.visibility = parser.getAttributeInt(null, ATT_VISIBILITY, DEFAULT_VISIBILITY);
+            r.packageVisibility = parser.getAttributeInt(
+                    null, ATT_PACKAGE_VISIBILITY, DEFAULT_VISIBILITY);
             r.showBadge = parser.getAttributeBoolean(null, ATT_SHOW_BADGE, DEFAULT_SHOW_BADGE);
             r.lockedAppFields = parser.getAttributeInt(null,
                     ATT_APP_USER_LOCKED_FIELDS, DEFAULT_LOCKED_APP_FIELDS);
@@ -763,6 +766,9 @@ public class PreferencesHelper implements RankingConfig {
         if (r.visibility != DEFAULT_VISIBILITY) {
             out.attributeInt(null, ATT_VISIBILITY, r.visibility);
         }
+        if (r.packageVisibility != DEFAULT_VISIBILITY) {
+            out.attributeInt(null, ATT_PACKAGE_VISIBILITY, r.packageVisibility);
+        }
         if (r.bubblePreference != DEFAULT_BUBBLE_PREFERENCE) {
             out.attributeInt(null, ATT_ALLOW_BUBBLE, r.bubblePreference);
         }
@@ -858,6 +864,25 @@ public class PreferencesHelper implements RankingConfig {
         synchronized (mLock) {
             PackagePreferences p = getPackagePreferencesLocked(pkg, uid);
             return p != null ? p.lockedAppFields : DEFAULT_LOCKED_APP_FIELDS;
+        }
+    }
+
+    public int getSmtPackageVisibility(String packageName, int uid) {
+        synchronized (mLock) {
+            PackagePreferences preferences = getPackagePreferencesLocked(packageName, uid);
+            return preferences == null ? DEFAULT_VISIBILITY : preferences.packageVisibility;
+        }
+    }
+
+    public void setSmtPackageVisibility(String packageName, int uid, int visibility) {
+        boolean changed;
+        synchronized (mLock) {
+            PackagePreferences preferences = getOrCreatePackagePreferencesLocked(packageName, uid);
+            changed = preferences.packageVisibility != visibility;
+            preferences.packageVisibility = visibility;
+        }
+        if (changed) {
+            updateConfig();
         }
     }
 
@@ -3184,6 +3209,7 @@ public class PreferencesHelper implements RankingConfig {
         int importance = DEFAULT_IMPORTANCE;
         int priority = DEFAULT_PRIORITY;
         int visibility = DEFAULT_VISIBILITY;
+        int packageVisibility = DEFAULT_VISIBILITY;
         boolean showBadge = DEFAULT_SHOW_BADGE;
         int bubblePreference = DEFAULT_BUBBLE_PREFERENCE;
         int lockedAppFields = DEFAULT_LOCKED_APP_FIELDS;

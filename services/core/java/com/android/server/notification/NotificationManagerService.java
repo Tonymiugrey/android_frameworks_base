@@ -4160,6 +4160,34 @@ public class NotificationManagerService extends SystemService {
         }
 
         @Override
+        public void setNotificationsVisibilityForPackage(String pkg, int uid, int visibility) {
+            if (!isCallerSystemOrSystemUi()) {
+                throw new SecurityException("Only system or SystemUI may set package visibility");
+            }
+            if (visibility != NotificationManager.VISIBILITY_NO_OVERRIDE
+                    && visibility != Notification.VISIBILITY_PRIVATE
+                    && visibility != Notification.VISIBILITY_PUBLIC
+                    && visibility != Notification.VISIBILITY_SECRET) {
+                throw new IllegalArgumentException("Invalid notification visibility " + visibility);
+            }
+            mPreferencesHelper.setSmtPackageVisibility(pkg, uid, visibility);
+            handleSavePolicyFile();
+        }
+
+        @Override
+        public int getNotificationsVisibilityForPackage(String pkg, int uid) {
+            if (!isCallerSystemOrSystemUi()) {
+                checkCallerIsSameApp(pkg);
+            }
+            if (UserHandle.getCallingUserId() != UserHandle.getUserId(uid)) {
+                getContext().enforceCallingPermission(
+                        android.Manifest.permission.INTERACT_ACROSS_USERS,
+                        "Reading notification privacy for another user");
+            }
+            return mPreferencesHelper.getSmtPackageVisibility(pkg, uid);
+        }
+
+        @Override
         public void setShowBadge(String pkg, int uid, boolean showBadge) {
             checkCallerIsSystem();
             mPreferencesHelper.setShowBadge(pkg, uid, showBadge);
@@ -11550,6 +11578,8 @@ public class NotificationManagerService extends SystemService {
                     record.getProposedImportance(),
                     record.hasSensitiveContent()
             );
+            ranking.setPackageVisibility(mPreferencesHelper.getSmtPackageVisibility(
+                    record.getSbn().getPackageName(), record.getUid()));
             rankings.add(ranking);
         }
 

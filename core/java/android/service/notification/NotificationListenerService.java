@@ -1825,7 +1825,9 @@ public abstract class NotificationListenerService extends Service {
         // Sensitive info detected by the notification assistant
         private boolean mSensitiveContent;
 
-        private static final int PARCEL_VERSION = 2;
+        private int mPackageVisibility = VISIBILITY_NO_OVERRIDE;
+
+        private static final int PARCEL_VERSION = 3;
 
         public Ranking() {
         }
@@ -1864,6 +1866,7 @@ public abstract class NotificationListenerService extends Service {
             out.writeBoolean(mIsBubble);
             out.writeInt(mProposedImportance);
             out.writeBoolean(mSensitiveContent);
+            out.writeInt(mPackageVisibility);
         }
 
         /** @hide */
@@ -1872,7 +1875,7 @@ public abstract class NotificationListenerService extends Service {
             final ClassLoader cl = getClass().getClassLoader();
 
             final int version = in.readInt();
-            if (version != PARCEL_VERSION) {
+            if (version != 2 && version != PARCEL_VERSION) {
                 throw new IllegalArgumentException("malformed Ranking parcel: " + in + " version "
                         + version + ", expected " + PARCEL_VERSION);
             }
@@ -1904,6 +1907,7 @@ public abstract class NotificationListenerService extends Service {
             mIsBubble = in.readBoolean();
             mProposedImportance = in.readInt();
             mSensitiveContent = in.readBoolean();
+            mPackageVisibility = version >= 3 ? in.readInt() : VISIBILITY_NO_OVERRIDE;
         }
 
 
@@ -1930,6 +1934,16 @@ public abstract class NotificationListenerService extends Service {
          */
         public boolean isAmbient() {
             return mIsAmbient;
+        }
+
+        /** @hide */
+        public int getPackageVisibility() {
+            return mPackageVisibility;
+        }
+
+        /** @hide */
+        public void setPackageVisibility(int visibility) {
+            mPackageVisibility = visibility;
         }
 
         /**
@@ -2207,6 +2221,7 @@ public abstract class NotificationListenerService extends Service {
             mIsAmbient = importance < NotificationManager.IMPORTANCE_LOW;
             mMatchesInterruptionFilter = matchesInterruptionFilter;
             mVisibilityOverride = visibilityOverride;
+            mPackageVisibility = VISIBILITY_NO_OVERRIDE;
             mSuppressedVisualEffects = suppressedVisualEffects;
             mImportance = importance;
             mImportanceExplanation = explanation;
@@ -2272,6 +2287,7 @@ public abstract class NotificationListenerService extends Service {
                     other.mIsBubble,
                     other.mProposedImportance,
                     other.mSensitiveContent);
+            mPackageVisibility = other.mPackageVisibility;
         }
 
         /**
@@ -2307,6 +2323,7 @@ public abstract class NotificationListenerService extends Service {
                     && Objects.equals(mRank, other.mRank)
                     && Objects.equals(mMatchesInterruptionFilter, other.mMatchesInterruptionFilter)
                     && Objects.equals(mVisibilityOverride, other.mVisibilityOverride)
+                    && mPackageVisibility == other.mPackageVisibility
                     && Objects.equals(mSuppressedVisualEffects, other.mSuppressedVisualEffects)
                     && Objects.equals(mImportance, other.mImportance)
                     && Objects.equals(mImportanceExplanation, other.mImportanceExplanation)
