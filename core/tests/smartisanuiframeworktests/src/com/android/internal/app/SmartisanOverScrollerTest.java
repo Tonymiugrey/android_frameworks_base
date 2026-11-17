@@ -120,12 +120,12 @@ public class SmartisanOverScrollerTest {
     public void springbackUsesOriginalQuarticReturn() {
         OverScroller scroller = new OverScroller(context(true));
         assertTrue(scroller.springBack(0, 100, 0, 0, 0, 0));
-        assertEquals(158, scroller.getDuration());
-        advance(79);
+        assertEquals(658, scroller.getDuration());
+        advance(329);
         scroller.computeScrollOffset();
         assertEquals(6, scroller.getCurrY());
         assertTrue(Float.isFinite(scroller.getCurrVelocity()));
-        advance(159);
+        advance(659);
         scroller.computeScrollOffset();
         assertEquals(0, scroller.getCurrY());
         assertTrue(scroller.isFinished());

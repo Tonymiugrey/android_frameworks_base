@@ -603,6 +603,7 @@ public class OverScroller {
 
         private static final int SPLINE = 0;
         private static final int CUBIC = 1;
+        private static final int SMARTISAN_EDGE_RETURN_VELOCITY = 5000;
         private static final int BALLISTIC = 2;
 
         static {
@@ -739,10 +740,12 @@ public class OverScroller {
             mStartTime = AnimationUtils.currentAnimationTimeMillis();
             mDuration = 0;
 
+            final int edgeReturnVelocity = mUseSmartisanPhysics
+                    ? SMARTISAN_EDGE_RETURN_VELOCITY : 0;
             if (start < min) {
-                startSpringback(start, min, 0);
+                startSpringback(start, min, edgeReturnVelocity);
             } else if (start > max) {
-                startSpringback(start, max, 0);
+                startSpringback(start, max, edgeReturnVelocity);
             }
 
             return !mFinished;
@@ -935,7 +938,8 @@ public class OverScroller {
                 case BALLISTIC:
                     mStartTime += mDuration;
                     // SOS adds abs(velocity) / 10 to the return duration.
-                    startSpringback(mFinal, mStart, mUseSmartisanPhysics ? 5000 : 0);
+                    startSpringback(mFinal, mStart,
+                            mUseSmartisanPhysics ? SMARTISAN_EDGE_RETURN_VELOCITY : 0);
                     break;
                 case CUBIC:
                     return false;
