@@ -6537,7 +6537,7 @@ public class PreferencesHelperTest extends UiServiceTestCase {
 
     @Test
     public void testRestoredWithoutUid_threadSafety() throws Exception {
-        when(mPm.getPackageUidAsUser(anyString(), anyInt())).thenReturn(UNKNOWN_UID);
+        when(mPm.getPackageUidAsUser(anyString(), anyInt())).thenReturn(INVALID_UID);
         when(mPm.getApplicationInfoAsUser(anyString(), anyInt(), anyInt())).thenThrow(
                 new PackageManager.NameNotFoundException());
         when(mClock.millis()).thenReturn(System.currentTimeMillis());
@@ -6560,7 +6560,7 @@ public class PreferencesHelperTest extends UiServiceTestCase {
 
             // trigger a removal from the list
             mXmlHelper.onPackagesChanged(true, USER_SYSTEM, new String[]{PKG_P},
-                    new int[]{UNKNOWN_UID});
+                    new int[]{INVALID_UID});
         }, 20, 50);
     }
 
