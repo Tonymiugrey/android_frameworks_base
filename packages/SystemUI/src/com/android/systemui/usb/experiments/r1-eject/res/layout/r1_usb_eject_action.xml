@@ -1,0 +1,10 @@
+<?xml version="1.0" encoding="utf-8"?>
+<ImageButton xmlns:android="http://schemas.android.com/apk/res/android"
+    android:id="@+id/r1_usb_eject_button"
+    android:layout_width="51dp"
+    android:layout_height="51dp"
+    android:layout_gravity="end|center_vertical"
+    android:background="@drawable/storage_unmount"
+    android:contentDescription="@string/r1_usb_eject_description"
+    android:focusable="true"
+    android:importantForAccessibility="yes" />
