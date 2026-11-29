@@ -1,0 +1,15 @@
+<?xml version="1.0" encoding="utf-8"?>
+  <set xmlns:android="http://schemas.android.com/apk/res/android" android:background="#00000000" android:shareInterpolator="false" android:zAdjustment="top">
+      <alpha android:duration="200" android:fillBefore="true" android:fillAfter="true" android:startOffset="180" android:fromAlpha="0.000000" android:toAlpha="1" android:fillEnabled="true">
+      </alpha>
+      <scale android:interpolator="@android:interpolator/accelerate_decelerate" android:duration="600" android:pivotX="50.000000%p" android:pivotY="50.000000%p" android:fillBefore="false" android:fillAfter="true" android:fromXScale="0.5" android:toXScale="1" android:fromYScale="0.5" android:toYScale="1" android:fillEnabled="true">
+      </scale>
+      <set android:duration="300">
+          <translate android:interpolator="@android:interpolator/accelerate_quad" android:fillBefore="false" android:fillAfter="true" android:fromXDelta="0.000000%p" android:toXDelta="40.000000%p" android:fillEnabled="true">
+          </translate>
+      </set>
+      <set android:duration="300" android:startOffset="300">
+          <translate android:interpolator="@android:interpolator/decelerate_quad" android:fillBefore="false" android:fillAfter="true" android:fromXDelta="0.000000%p" android:toXDelta="-40.0%p" android:fillEnabled="true">
+          </translate>
+      </set>
+  </set>

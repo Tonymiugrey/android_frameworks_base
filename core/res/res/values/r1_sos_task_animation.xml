@@ -1,0 +1,14 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- Selected by the R1 product overlay for the matching SystemUI. -->
+    <bool name="config_r1SosDefaultTaskAnimation">false</bool>
+    <java-symbol type="bool" name="config_r1SosDefaultTaskAnimation" />
+    <java-symbol type="anim" name="r1_sos_smartisan_activity_open_enter" />
+    <java-symbol type="anim" name="r1_sos_smartisan_activity_open_exit" />
+    <java-symbol type="anim" name="r1_sos_smartisan_activity_close_enter" />
+    <java-symbol type="anim" name="r1_sos_smartisan_activity_close_exit" />
+    <java-symbol type="anim" name="r1_sos_task_open_enter" />
+    <java-symbol type="anim" name="r1_sos_task_open_exit" />
+    <java-symbol type="anim" name="r1_sos_task_close_enter" />
+    <java-symbol type="anim" name="r1_sos_task_close_exit" />
+</resources>
