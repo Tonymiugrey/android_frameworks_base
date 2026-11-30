@@ -1,0 +1,296 @@
+diff --git a/services/core/java/com/android/server/input/KeyGestureController.java b/services/core/java/com/android/server/input/KeyGestureController.java
+--- a/services/core/java/com/android/server/input/KeyGestureController.java
++++ b/services/core/java/com/android/server/input/KeyGestureController.java
+@@ -251,6 +251,25 @@
+                                     KeyGestureEvent.ACTION_GESTURE_COMPLETE,
+                                     KeyGestureEvent.FLAG_CANCELLED);
+                         }
++
++                        @Override
++                        public boolean preserveMatchedKeyRepeat() {
++                            return android.os.Build.DEVICE.equals("trident")
++                                    && android.os.SystemProperties.getBoolean(
++                                            "ro.sos.r1_screenshot_chord", false);
++                        }
++
++                        @Override
++                        public void onTriggeredRelease() {
++                            if (!preserveMatchedKeyRepeat()) {
++                                cancel();
++                                return;
++                            }
++                            handleMultiKeyGesture(
++                                    new int[]{KeyEvent.KEYCODE_VOLUME_DOWN, KeyEvent.KEYCODE_POWER},
++                                    KeyGestureEvent.KEY_GESTURE_TYPE_SCREENSHOT_CHORD,
++                                    KeyGestureEvent.ACTION_GESTURE_COMPLETE, 0);
++                        }
+                     });
+
+             if (mHasFeatureWatch) {
+diff --git a/services/core/java/com/android/server/policy/KeyCombinationManager.java b/services/core/java/com/android/server/policy/KeyCombinationManager.java
+--- a/services/core/java/com/android/server/policy/KeyCombinationManager.java
++++ b/services/core/java/com/android/server/policy/KeyCombinationManager.java
+@@ -101,6 +101,10 @@
+         public abstract void execute();
+         public abstract void cancel();
+
++        public void onTriggeredRelease() { cancel(); }
++
++        public boolean preserveMatchedKeyRepeat() { return false; }
++
+         @Override
+         public String toString() {
+             return KeyEvent.keyCodeToString(mKeyCode1) + " + "
+@@ -161,6 +165,14 @@
+         final long eventTime = event.getEventTime();
+
+         if (interactive && down) {
++            final long initial = mDownTimes.get(keyCode);
++            if (initial != 0 && event.getDownTime() == initial && mTriggeredRule != null
++                    && mActiveRules.contains(mTriggeredRule)
++                    && mTriggeredRule.shouldInterceptKey(keyCode)
++                    && mTriggeredRule.preserveMatchedKeyRepeat()) {
++                // A duplicate DOWN from the same held physical key is not a new chord attempt.
++                return false;
++            }
+             if (mDownTimes.size() > 0) {
+                 if (count > 0
+                         && eventTime > mDownTimes.valueAt(0) + COMBINE_KEY_DELAY_MILLIS) {
+@@ -215,7 +227,12 @@
+             for (int index = count - 1; index >= 0; index--) {
+                 final TwoKeysCombinationRule rule = mActiveRules.get(index);
+                 if (rule.shouldInterceptKey(keyCode)) {
+-                    mHandler.post(rule::cancel);
++                    if (rule == mTriggeredRule && interactive
++                            && event.getAction() == KeyEvent.ACTION_UP && !event.isCanceled()) {
++                        mHandler.post(rule::onTriggeredRelease);
++                    } else {
++                        mHandler.post(rule::cancel);
++                    }
+                     mActiveRules.remove(index);
+                 }
+             }
+diff --git a/services/core/java/com/android/server/policy/PhoneWindowManager.java b/services/core/java/com/android/server/policy/PhoneWindowManager.java
+--- a/services/core/java/com/android/server/policy/PhoneWindowManager.java
++++ b/services/core/java/com/android/server/policy/PhoneWindowManager.java
+@@ -1955,6 +1955,68 @@
+                 || defaultShortPressOnStemPrimaryBehavior != SHORT_PRESS_PRIMARY_NOTHING;
+     }
+
++    private R1ScreenshotChord mR1ScreenshotChord;
++    volatile int mR1ScreenshotDispatchEpoch;
++    private static boolean usesR1ScreenshotChord() {
++        return android.os.Build.DEVICE.equals("trident") && android.os.SystemProperties.getBoolean(
++                "ro.sos.r1_screenshot_chord", false);
++    }
++    private void beginR1ScreenshotChord() {
++        if (mR1ScreenshotChord == null) {
++            mR1ScreenshotChord = new R1ScreenshotChord(new R1ScreenshotTimer(mHandler),
++                    new R1ScreenshotAllowed(this), new R1ScreenshotRequest(this),
++                    new R1ScreenshotOwner(this));
++        }
++        mR1ScreenshotChord.start(ViewConfiguration.get(mContext).getDeviceGlobalActionKeyTimeout());
++    }
++    private void finishR1ScreenshotChord(boolean realRelease) {
++        if (mR1ScreenshotChord != null) mR1ScreenshotChord.finish(realRelease);
++    }
++
++    private static final class R1ScreenshotTimer implements R1ScreenshotChord.Timer {
++        private final Handler h;
++        R1ScreenshotTimer(Handler h) { this.h=h; }
++        public void post(Runnable r, long ms) { h.postDelayed(r, ms); }
++        public void remove(Runnable r) { h.removeCallbacks(r); }
++    }
++    private static final class R1ScreenshotAllowed implements java.util.function.BooleanSupplier {
++        private final PhoneWindowManager policy;
++        R1ScreenshotAllowed(PhoneWindowManager p) { policy=p; }
++        public boolean getAsBoolean() {
++            return policy.mPowerManager.isInteractive() && !policy.keyguardOn()
++                    && !policy.isKeyguardLocked() && !policy.mRequestedOrSleepingDefaultDisplay
++                    && policy.isUserSetupComplete();
++        }
++    }
++    private static final class R1ScreenshotRequest implements java.util.function.ObjIntConsumer<Long> {
++        private final PhoneWindowManager policy;
++        R1ScreenshotRequest(PhoneWindowManager p) { policy=p; }
++        public void accept(Long accepted, int type) {
++            policy.mDefaultDisplayPolicy.takeR1OwnerBoundScreenshot(type,SCREENSHOT_KEY_CHORD,
++                    accepted,new R1ScreenshotOwner(policy));
++        }
++    }
++    private static final class R1ScreenshotOwner implements java.util.function.LongSupplier {
++        private final PhoneWindowManager policy;
++        R1ScreenshotOwner(PhoneWindowManager p) { policy=p; }
++        public long getAsLong() {
++            try {
++                final int user = android.app.ActivityManager.getCurrentUser();
++                if (user<0) return Long.MIN_VALUE;
++                return ((long)user << 32) | (policy.mR1ScreenshotDispatchEpoch & 0xffffffffL);
++            } catch (RuntimeException unavailable) { return Long.MIN_VALUE; }
++        }
++    }
++    private static final class R1ScreenshotAction implements Runnable {
++        private final PhoneWindowManager policy;
++        private final int action;
++        R1ScreenshotAction(PhoneWindowManager p,int action) {policy=p;this.action=action;}
++        public void run() {
++            if(action==0) policy.beginR1ScreenshotChord();
++            else policy.finishR1ScreenshotChord(action==1);
++        }
++    }
++
+     private void interceptScreenshotChord(int source, long pressDelay) {
+         interceptScreenshotChord(TAKE_SCREENSHOT_FULLSCREEN, source, pressDelay);
+     }
+@@ -2811,12 +2873,24 @@
+                         @Override
+                         public void execute() {
+                             mPowerKeyHandled = true;
+-                            interceptScreenshotChord(
++                            if (usesR1ScreenshotChord()) beginR1ScreenshotChord();
++                            else interceptScreenshotChord(
+                                     SCREENSHOT_KEY_CHORD, getScreenshotChordLongPressDelay());
+                         }
+                         @Override
+                         public void cancel() {
+-                            cancelPendingScreenshotChordAction();
++                            if (usesR1ScreenshotChord()) finishR1ScreenshotChord(false);
++                            else cancelPendingScreenshotChordAction();
++                        }
++                        @Override
++                        public void onTriggeredRelease() {
++                            if (usesR1ScreenshotChord()) finishR1ScreenshotChord(true);
++                            else cancel();
++                        }
++
++                        @Override
++                        public boolean preserveMatchedKeyRepeat() {
++                            return usesR1ScreenshotChord();
+                         }
+                     });
+
+@@ -4831,6 +4905,17 @@
+                 }
+                 return true;
+             case KeyGestureEvent.KEY_GESTURE_TYPE_SCREENSHOT_CHORD:
++                final int[] screenshotKeys = event.getKeycodes();
++                if (usesR1ScreenshotChord() && displayId == DEFAULT_DISPLAY
++                        && screenshotKeys.length == 2
++                        && ((screenshotKeys[0] == KEYCODE_POWER
++                                && screenshotKeys[1] == KEYCODE_VOLUME_DOWN)
++                            || (screenshotKeys[1] == KEYCODE_POWER
++                                && screenshotKeys[0] == KEYCODE_VOLUME_DOWN))) {
++                    if (start) mHandler.post(new R1ScreenshotAction(this,0));
++                    else mHandler.post(new R1ScreenshotAction(this,complete?1:2));
++                    return true;
++                }
+                 if (start) {
+                     // Screenshot chord is pressed: Wait for long press delay before taking
+                     // screenshot
+@@ -6812,6 +6897,7 @@
+         @Override
+         public void onReceive(Context context, Intent intent) {
+             if (Intent.ACTION_USER_SWITCHED.equals(intent.getAction())) {
++                if (usesR1ScreenshotChord()) mHandler.post(new R1ScreenshotAction(PhoneWindowManager.this,2));
+                 // tickle the settings observer: this first ensures that we're
+                 // observing the relevant settings for the newly-active user,
+                 // and then updates our own bookkeeping based on the now-
+@@ -7151,6 +7237,7 @@
+         }
+
+         mRequestedOrSleepingDefaultDisplay = true;
++        if (usesR1ScreenshotChord()) mHandler.post(new R1ScreenshotAction(PhoneWindowManager.this,2));
+         synchronized (mLock) {
+             if (mKeyguardDelegate != null) {
+                 mKeyguardDelegate.onScreenTurningOff();
+@@ -7887,6 +7974,7 @@
+
+     @Override
+     public void setCurrentUserLw(int newUserId) {
++        if (usesR1ScreenshotChord()) ++mR1ScreenshotDispatchEpoch;
+         mCurrentUserId = newUserId;
+         if (mKeyguardDelegate != null) {
+             mKeyguardDelegate.setCurrentUser(newUserId);
+diff --git a/services/core/java/com/android/server/policy/R1ScreenshotChord.java b/services/core/java/com/android/server/policy/R1ScreenshotChord.java
+new file mode 100644
+--- /dev/null
++++ b/services/core/java/com/android/server/policy/R1ScreenshotChord.java
+@@ -0,0 +1,55 @@
++package com.android.server.policy;
++
++import java.util.function.BooleanSupplier;
++import java.util.function.ObjIntConsumer;
++import java.util.function.LongSupplier;
++
++/** State for a recognized, trusted screenshot chord. All calls on policy Handler. */
++final class R1ScreenshotChord {
++    interface Timer {
++        void post(Runnable callback, long delayMs);
++        void remove(Runnable callback);
++    }
++
++    private final Timer timer;
++    private final BooleanSupplier allowed;
++    private final ObjIntConsumer<Long> request;
++    private final LongSupplier owner;
++    private long acceptedOwner;
++    private Runnable held;
++
++    R1ScreenshotChord(Timer timer, BooleanSupplier allowed, ObjIntConsumer<Long> request, LongSupplier owner) {
++        this.timer = timer;
++        this.allowed = allowed;
++        this.request = request;
++        this.owner = owner;
++    }
++
++    void start(long holdMs) {
++        if (held != null || !allowed.getAsBoolean()) return;
++        acceptedOwner = owner.getAsLong();
++        if (acceptedOwner == Long.MIN_VALUE) return;
++        held = new Runnable() {
++            @Override public void run() {
++                if (held != this) return;
++                held = null;
++                if (owner.getAsLong() == acceptedOwner && allowed.getAsBoolean()
++                        && owner.getAsLong() == acceptedOwner) request.accept(acceptedOwner,2);
++            }
++        };
++        timer.post(held, holdMs);
++    }
++
++    void finish(boolean realRelease) {
++        if (held == null) return;
++        cancel();
++        if (realRelease && owner.getAsLong() == acceptedOwner && allowed.getAsBoolean()
++                && owner.getAsLong() == acceptedOwner) request.accept(acceptedOwner,1);
++    }
++
++    void cancel() {
++        if (held == null) return;
++        timer.remove(held);
++        held = null;
++    }
++}
+diff --git a/services/core/java/com/android/server/wm/DisplayPolicy.java b/services/core/java/com/android/server/wm/DisplayPolicy.java
+--- a/services/core/java/com/android/server/wm/DisplayPolicy.java
++++ b/services/core/java/com/android/server/wm/DisplayPolicy.java
+@@ -2901,6 +2901,19 @@
+         }
+     }
+
++    /** Privileged R1 chord only. Do not re-read the foreground account as request owner. */
++    public void takeR1OwnerBoundScreenshot(int type, int source, long stamp,
++            java.util.function.LongSupplier ownerNow) {
++        if (mScreenshotHelper == null) return;
++        final int user = com.android.internal.util.R1ScreenshotOwnerProof.user(stamp);
++        if (user < 0 || !com.android.internal.util.R1ScreenshotOwnerProof.matches(stamp, ownerNow)) {
++            return;
++        }
++        final ScreenshotRequest request = new ScreenshotRequest.Builder(type, source)
++                .setUserId(user).build();
++        mScreenshotHelper.takeR1OwnerBoundScreenshot(request, mHandler, stamp, ownerNow);
++    }
++
+     RefreshRatePolicy getRefreshRatePolicy() {
+         return mRefreshRatePolicy;
+     }

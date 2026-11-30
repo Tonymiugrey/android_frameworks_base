@@ -1,0 +1,363 @@
+diff --git a/core/java/com/android/internal/util/ScreenshotHelper.java b/core/java/com/android/internal/util/ScreenshotHelper.java
+--- a/core/java/com/android/internal/util/ScreenshotHelper.java
++++ b/core/java/com/android/internal/util/ScreenshotHelper.java
+@@ -31,12 +31,17 @@
+     public static final int SCREENSHOT_MSG_URI = 1;
+     public static final int SCREENSHOT_MSG_PROCESS_COMPLETE = 2;
+
++    private static final int SOS_REVIEW_REQUEST = 0x534f5331;
++    private static final int SOS_REVIEW_READY = 3;
++    private static final long SOS_REVIEW_TIMEOUT_MS = 125_000L;
++
+     private static final String TAG = "ScreenshotHelper";
+
+     // Time until we give up on the screenshot & show an error instead.
+     private final int SCREENSHOT_TIMEOUT_MS = 10000;
+
+     private final Object mScreenshotLock = new Object();
++    private SosReview mSosReview;
+     private IBinder mScreenshotService = null;
+     private ServiceConnection mScreenshotConnection = null;
+     private final Context mContext;
+@@ -124,6 +129,12 @@
+     public void takeScreenshotInternal(ScreenshotRequest request, @NonNull Handler handler,
+             @Nullable Consumer<Uri> completionConsumer, long timeoutMs) {
+         synchronized (mScreenshotLock) {
++            if (mSosReview != null) {
++                handler.post(() -> {
++                    if (completionConsumer != null) completionConsumer.accept(null);
++                });
++                return;
++            }
+             mContext.registerReceiver(mBroadcastReceiver,
+                 new IntentFilter(ACTION_USER_SWITCHED), Context.RECEIVER_EXPORTED);
+
+@@ -229,6 +240,180 @@
+                 }
+                 handler.postDelayed(mScreenshotTimeout, timeoutMs);
+             }
++        }
++    }
++
++    // Isolated transaction: don't share a long crop's timeout with ordinary screenshots.
++    /** @hide Privileged same-lane original input identity. All ordinary requests are unchanged. */
++    public void takeR1OwnerBoundScreenshot(ScreenshotRequest request, Handler handler,
++            long originalStamp, java.util.function.LongSupplier ownerNow) {
++        takeSosReview(request, handler, null, SCREENSHOT_TIMEOUT_MS, originalStamp, ownerNow);
++    }
++
++    private void takeSosReview(ScreenshotRequest request, Handler handler,
++            Consumer<Uri> consumer, long timeoutMs, long originalStamp,
++            java.util.function.LongSupplier ownerNow) {
++        final int user = R1ScreenshotOwnerProof.user(originalStamp);
++        if (user < 0 || request.getUserId() != user
++                || request.getSource() != android.view.WindowManager.ScreenshotSource.SCREENSHOT_KEY_CHORD
++                || !android.os.Build.DEVICE.equals("trident")
++                || !android.os.SystemProperties.getBoolean("ro.sos.r1_screenshot_chord", false)
++                || !R1ScreenshotOwnerProof.matches(originalStamp, ownerNow)) return;
++        final int receiverUid;
++        try {
++            receiverUid = mContext.getPackageManager().getPackageUidAsUser(
++                    "com.android.systemui", user);
++        } catch (android.content.pm.PackageManager.NameNotFoundException | RuntimeException denied) {
++            return;
++        }
++        final R1ScreenshotOwnerProof.Grant proof = R1ScreenshotOwnerProof.issue(
++                originalStamp, receiverUid, ownerNow, timeoutMs);
++        if (proof == null) return;
++        synchronized (mScreenshotLock) {
++            if (mSosReview != null || mScreenshotConnection != null) {
++                proof.revoke();
++                handler.post(() -> { if (consumer != null) consumer.accept(null); });
++                return;
++            }
++            SosReview review = new SosReview(request, handler, consumer, proof, originalStamp, ownerNow);
++            mSosReview = review;
++            review.start(timeoutMs);
++        }
++    }
++
++    private final class SosReview implements ServiceConnection {
++        final ScreenshotRequest request;
++        final Handler handler;
++        final Consumer<Uri> consumer;
++        final R1ScreenshotOwnerProof.Grant proof;
++        final long originalStamp;
++        final java.util.function.LongSupplier ownerNow;
++        final boolean wantsCrop;
++        boolean bound, receiverRegistered, extended, replied, sent;
++        final Runnable expire = () -> { synchronized (mScreenshotLock) { finish(); } };
++        final BroadcastReceiver stop = new BroadcastReceiver() {
++            @Override public void onReceive(Context c, Intent intent) {
++                if (!ACTION_USER_SWITCHED.equals(intent.getAction())) return;
++                synchronized (mScreenshotLock) { finish(); }
++            }
++        };
++
++        SosReview(ScreenshotRequest request, Handler handler, Consumer<Uri> consumer, R1ScreenshotOwnerProof.Grant proof,
++                long originalStamp, java.util.function.LongSupplier ownerNow) {
++            this.request = request;
++            this.handler = handler;
++            this.consumer = consumer;
++            this.proof = proof;
++            this.originalStamp = originalStamp;
++            this.ownerNow = ownerNow;
++            this.wantsCrop = request.getType()
++                    == android.view.WindowManager.TAKE_SCREENSHOT_SELECTED_REGION;
++        }
++
++        void start(long timeoutMs) {
++            try {
++                mContext.registerReceiver(stop, new IntentFilter(ACTION_USER_SWITCHED),
++                        Context.RECEIVER_EXPORTED);
++                receiverRegistered = true;
++                Intent i = new Intent().setComponent(ComponentName.unflattenFromString(
++                        mContext.getResources().getString(
++                                com.android.internal.R.string.config_screenshotServiceComponent)));
++                if (!proof.live()) {
++                    finish();
++                    return;
++                }
++                if (!"com.android.systemui".equals(i.getComponent().getPackageName())) {
++                    finish();
++                    return;
++                }
++                bound = mContext.bindServiceAsUser(i, this,
++                        Context.BIND_AUTO_CREATE | Context.BIND_FOREGROUND_SERVICE,
++                        UserHandle.of(request.getUserId()));
++                if (bound && handler.postDelayed(expire, timeoutMs)) return;
++            } catch (RuntimeException e) {
++                Log.w(TAG, "Could not bind SOS screenshot review", e);
++            }
++            finish();
++        }
++
++        @Override public void onServiceConnected(ComponentName name, IBinder service) {
++            synchronized (mScreenshotLock) {
++                if (mSosReview != this || sent) return;
++                if (!proof.live()) {
++                    finish();
++                    return;
++                }
++                sent = true;
++                Message requestMessage = Message.obtain(null, 0, request);
++                R1ScreenshotOwnerProof.attach(requestMessage, proof);
++                requestMessage.replyTo = new Messenger(new Handler(handler.getLooper()) {
++                    @Override public void handleMessage(Message msg) {
++                        synchronized (mScreenshotLock) {
++                            if (mSosReview != SosReview.this || !sent) return;
++                            if (msg.what == SCREENSHOT_MSG_PROCESS_COMPLETE) {
++                                finish();
++                                return;
++                            }
++                            if (replied) return;
++                            if (!proof.live()) { finish(); return; }
++                            if (msg.what == SOS_REVIEW_READY) {
++                                if (!wantsCrop || extended || replied || msg.obj != null) return;
++                                if (!proof.extendIfLive(SOS_REVIEW_TIMEOUT_MS)) { finish(); return; }
++                                extended = true;
++                                handler.removeCallbacks(expire);
++                                if (!handler.postDelayed(expire, SOS_REVIEW_TIMEOUT_MS)) finish();
++                            } else if (msg.what == SCREENSHOT_MSG_URI) {
++                                if ((msg.obj == null || msg.obj instanceof Uri)
++                                        && (!wantsCrop || extended || msg.obj == null)) {
++                                    // Terminal commit/failure result; keep only the cleanup slot.
++                                    proof.revoke();
++                                    reply((Uri) msg.obj);
++                                }
++                            }
++                        }
++                    }
++                });
++                try {
++                    new Messenger(service).send(requestMessage);
++                } catch (RemoteException | RuntimeException e) {
++                    finish();
++                }
++            }
++        }
++
++        @Override public void onServiceDisconnected(ComponentName name) {
++            synchronized (mScreenshotLock) { finish(); }
++        }
++
++        @Override public void onBindingDied(ComponentName name) {
++            synchronized (mScreenshotLock) { finish(); }
++        }
++
++        @Override public void onNullBinding(ComponentName name) {
++            synchronized (mScreenshotLock) { finish(); }
++        }
++
++        void reply(Uri uri) {
++            if (replied) return;
++            replied = true;
++            if (consumer != null) handler.post(() -> consumer.accept(uri));
++        }
++
++        void finish() {
++            if (mSosReview != this) return;
++            // Revoke synchronously before clearing owner or any remote unbind/cleanup.
++            proof.revoke();
++            mSosReview = null;
++            handler.removeCallbacks(expire);
++            if (bound) {
++                try { mContext.unbindService(this); }
++                catch (IllegalArgumentException e) { Log.w(TAG, "Unbind SOS review", e); }
++            }
++            if (receiverRegistered) {
++                try { mContext.unregisterReceiver(stop); }
++                catch (IllegalArgumentException e) { Log.w(TAG, "Unregister SOS review", e); }
++            }
++            reply(null);
+         }
+     }
+
+diff --git a/core/java/com/android/internal/util/R1ScreenshotOwnerProof.java b/core/java/com/android/internal/util/R1ScreenshotOwnerProof.java
+new file mode 100644
+--- /dev/null
++++ b/core/java/com/android/internal/util/R1ScreenshotOwnerProof.java
+@@ -0,0 +1,143 @@
++package com.android.internal.util;
++
++import android.os.Binder;
++import android.os.Bundle;
++import android.os.IBinder;
++import android.os.Message;
++import android.os.Parcel;
++import android.os.RemoteException;
++import android.os.UserHandle;
++import java.util.function.LongSupplier;
++
++/** @hide One binder capability for one explicitly user-bound OEM screenshot request. */
++public final class R1ScreenshotOwnerProof {
++    private static final String DESCRIPTOR = "com.android.internal.util.R1ScreenshotOwnerProof";
++    private static final String KEY = "com.android.internal.util.R1_SCREENSHOT_OWNER";
++    private static final int TRANSACTION_CHECK = IBinder.FIRST_CALL_TRANSACTION;
++    public static final int MARKER = 0x52415331;
++    private R1ScreenshotOwnerProof() {}
++
++    public static long makeStamp(int uid, int epoch) {
++        if (uid < 0) return Long.MIN_VALUE;
++        return (long) uid << 32 | Integer.toUnsignedLong(epoch);
++    }
++    public static int user(long stamp) { return (int) (stamp >> 32); }
++    public static boolean matches(long accepted, LongSupplier current) {
++        try { return accepted != Long.MIN_VALUE && current.getAsLong() == accepted; }
++        catch (RuntimeException unavailable) { return false; }
++    }
++
++    public static Grant issue(long accepted, int serviceUid, LongSupplier current, long lifetime) {
++        if (lifetime <= 0 || accepted == Long.MIN_VALUE || serviceUid < 0
++                || UserHandle.getUserId(serviceUid) != user(accepted)
++                || !matches(accepted, current)) return null;
++        return new Grant(accepted, serviceUid, current, lifetime);
++    }
++
++    /** The authority process alone can revoke or extend this individual capability. */
++    public static final class Grant extends Binder {
++        private static final long DEAD = -1;
++        private final long accepted;
++        private final int serviceUid;
++        private final LongSupplier current;
++        private final Object deadlineLock = new Object();
++        private long deadline;
++
++        private Grant(long accepted, int serviceUid, LongSupplier current, long lifetime) {
++            this.accepted = accepted; this.serviceUid = serviceUid; this.current = current;
++            deadline = end(android.os.SystemClock.elapsedRealtime(), lifetime);
++        }
++
++        private static long end(long now, long interval) {
++            return now + Math.min(interval, Long.MAX_VALUE - now);
++        }
++
++        public boolean live() {
++            synchronized (deadlineLock) {
++                if (deadline <= android.os.SystemClock.elapsedRealtime()) return false;
++            }
++            // Never hold the timing lock across authoritative user lookup.
++            if (!matches(accepted, current)) return false;
++            synchronized (deadlineLock) {
++                return deadline > android.os.SystemClock.elapsedRealtime();
++            }
++        }
++
++        public boolean extendIfLive(long lifetime) {
++            if (lifetime <= 0) return false;
++            final long old;
++            synchronized (deadlineLock) {
++                old = deadline;
++                if (old <= android.os.SystemClock.elapsedRealtime()) return false;
++            }
++            if (!matches(accepted, current)) return false;
++            synchronized (deadlineLock) {
++                // Authoritative user lookup can outlast the ORIGINAL deadline.
++                // No validation can observe a tentative extension while this lock is held.
++                final long now = android.os.SystemClock.elapsedRealtime();
++                if (deadline != old || now >= old) return false;
++                deadline = Math.max(old, end(now, lifetime));
++                if (android.os.SystemClock.elapsedRealtime() >= old) {
++                    deadline = DEAD;
++                    return false;
++                }
++                return true;
++            }
++        }
++
++        public void revoke() {
++            synchronized (deadlineLock) { deadline = DEAD; }
++        }
++
++        @Override protected boolean onTransact(int code, Parcel data, Parcel reply, int flags)
++                throws RemoteException {
++            if (code != TRANSACTION_CHECK) return super.onTransact(code, data, reply, flags);
++            if (reply == null || Binder.getCallingUid() != serviceUid) return false;
++            try {
++                data.enforceInterface(DESCRIPTOR);
++                final int receivingUser = data.readInt();
++                data.enforceNoDataAvail();
++                final long identity = Binder.clearCallingIdentity();
++                final boolean ok;
++                try { ok = receivingUser == user(accepted) && live(); }
++                finally { Binder.restoreCallingIdentity(identity); }
++                reply.writeNoException();
++                reply.writeBoolean(ok);
++                return true;
++            } catch (RuntimeException denied) { return false; }
++        }
++    }
++
++    public static void attach(Message message, IBinder proof) {
++        if (proof == null) throw new IllegalArgumentException("unowned screenshot");
++        final Bundle data = new Bundle();
++        data.putBinder(KEY, proof);
++        message.setData(data);
++        message.arg2 = MARKER;
++    }
++
++    public static IBinder read(Message message) {
++        try {
++            final Bundle data = message.peekData();
++            return message.arg2 == MARKER && data != null ? data.getBinder(KEY) : null;
++        } catch (RuntimeException invalid) { return null; }
++    }
++
++    public static boolean valid(IBinder proof, int requestedUser, int boundServiceUser) {
++        if (proof == null || requestedUser < 0 || requestedUser != boundServiceUser) return false;
++        final Parcel data = Parcel.obtain();
++        final Parcel result = Parcel.obtain();
++        try {
++            data.writeInterfaceToken(DESCRIPTOR);
++            data.writeInt(boundServiceUser);
++            if (!proof.transact(TRANSACTION_CHECK, data, result, 0)) return false;
++            result.readException();
++            return result.readBoolean();
++        } catch (RemoteException | RuntimeException invalid) {
++            return false;
++        } finally {
++            result.recycle();
++            data.recycle();
++        }
++    }
++}
