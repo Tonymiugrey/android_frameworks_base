@@ -1131,4 +1131,7 @@ interface IWindowManager
     @EnforcePermission("STATUS_BAR")
     void dispatchOnStatusBarClick(int displayId);
 
+    /** Exact source, caller and safe chrome lease for R1 long screenshot. @hide */
+    android.view.IR1ScrollCaptureLease requestR1ScrollCapture(int displayId,
+            int ownerUserId,IBinder chromeContextToken,IScrollCaptureResponseListener listener);
 }

@@ -3949,6 +3949,7 @@ class DisplayContent extends RootDisplayArea implements WindowManagerPolicy.Disp
         ProtoLog.d(WM_DEBUG_FOCUS_LIGHT, "Changing focus from %s to %s displayId=%d Callers=%s",
                 mCurrentFocus, newFocus, getDisplayId(), Debug.getCallers(4));
         final WindowState oldFocus = mCurrentFocus;
+        R1WindowLeaseFactory.focusChanged(this,newFocus);
         mCurrentFocus = newFocus;
 
         if (newFocus != null) {

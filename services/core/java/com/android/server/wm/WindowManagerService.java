@@ -1831,6 +1831,7 @@ public class WindowManagerService extends IWindowManager.Stub
 
             win.mSession.onWindowAdded(win);
             mWindowMap.put(client.asBinder(), win);
+            if (win.isSecureLocked()) R1WindowLeaseFactory.secureTransition(displayContent,win);
             win.initAppOpsState();
 
             final boolean suspended = mPmInternal.isPackageSuspended(win.getOwningPackage(),
@@ -7641,6 +7642,14 @@ public class WindowManagerService extends IWindowManager.Stub
         } finally {
             Binder.restoreCallingIdentity(token);
         }
+    }
+
+    @Override
+    public android.view.IR1ScrollCaptureLease requestR1ScrollCapture(int displayId,
+            int ownerUserId,IBinder chromeContextToken,IScrollCaptureResponseListener listener)
+            throws RemoteException {
+        return R1WindowLeaseFactory.requestR1ScrollCapture(this,displayId,
+                ownerUserId,chromeContextToken,listener);
     }
 
     @Override

@@ -6221,6 +6221,7 @@ class WindowState extends WindowContainer<WindowState> implements WindowManagerP
     }
 
     void setSecureLocked(boolean isSecure) {
+        if (isSecure) R1WindowLeaseFactory.secureTransition(getDisplayContent(),this);
         ProtoLog.i(WM_SHOW_TRANSACTIONS, "SURFACE isSecure=%b: %s", isSecure, getName());
         if (mSurfaceControl == null) {
             return;
