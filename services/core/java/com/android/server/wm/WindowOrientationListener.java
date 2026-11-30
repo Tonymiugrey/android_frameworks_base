@@ -203,6 +203,7 @@ public abstract class WindowOrientationListener {
      * Disables the WindowOrientationListener.
      */
     public void disable() {
+        boolean withdrew = false;
         synchronized (mLock) {
             if (mSensor == null) {
                 Slog.w(TAG, "Cannot detect sensors. Invalid disable");
@@ -212,10 +213,12 @@ public abstract class WindowOrientationListener {
                 if (LOG) {
                     Slog.d(TAG, "WindowOrientationListener disabled");
                 }
+                withdrew = mOrientationJudge.getProposedRotationLocked() >= 0;
                 mSensorManager.unregisterListener(mOrientationJudge);
                 mEnabled = false;
             }
         }
+        if (withdrew) onProposedRotationWithdrawn();
     }
 
     public void onTouchStart() {
@@ -299,6 +302,9 @@ public abstract class WindowOrientationListener {
      * @see android.view.Surface
      */
     public abstract void onProposedRotationChanged(int rotation);
+
+    /** Local withdrawal hook. Never forward an undefined rotation to a listener of proposals. */
+    void onProposedRotationWithdrawn() {}
 
     /**
      * Whether the device is in the lock screen.
@@ -688,6 +694,8 @@ public abstract class WindowOrientationListener {
             int oldProposedRotation;
 
             synchronized (mLock) {
+                // Capture before resetLocked can clear mProposedRotation on a dropped sample.
+                oldProposedRotation = mProposedRotation;
                 // The vector given in the SensorEvent points straight up (towards the sky) under
                 // ideal conditions (the phone is not accelerating).  I'll call this up vector
                 // elsewhere.
@@ -839,7 +847,6 @@ public abstract class WindowOrientationListener {
                 mAccelerating = isAccelerating;
 
                 // Determine new proposed rotation.
-                oldProposedRotation = mProposedRotation;
                 if (mPredictedRotation < 0 || isPredictedRotationAcceptableLocked(now)) {
                     mProposedRotation = mPredictedRotation;
                 }
@@ -876,6 +883,8 @@ public abstract class WindowOrientationListener {
                             + ", oldProposedRotation=" + oldProposedRotation);
                 }
                 onProposedRotationChanged(proposedRotation);
+            } else if (oldProposedRotation >= 0 && proposedRotation < 0) {
+                onProposedRotationWithdrawn();
             }
         }
 

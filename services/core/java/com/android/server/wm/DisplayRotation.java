@@ -75,6 +75,7 @@ import android.util.proto.ProtoOutputStream;
 import android.view.DisplayAddress;
 import android.view.IWindowManager;
 import android.view.Surface;
+import android.view.SurfaceControl;
 import android.window.TransitionRequestInfo;
 import android.window.WindowContainerTransaction;
 
@@ -121,6 +122,7 @@ public class DisplayRotation {
     private final DisplayWindowSettings mDisplayWindowSettings;
     private final Context mContext;
     private final Object mLock;
+    private final R1RotationController mR1Rotation;
     @Nullable
     private final DisplayRotationImmersiveAppCompatPolicy mCompatPolicyForImmersiveApps;
 
@@ -272,6 +274,8 @@ public class DisplayRotation {
         mDisplayWindowSettings = displayWindowSettings;
         mContext = context;
         mLock = lock;
+        mR1Rotation = displayContent.isDefaultDisplay
+                ? new R1RotationController(displayContent, this, service) : null;
         mDeviceStateController = deviceStateController;
         isDefaultDisplay = displayContent.isDefaultDisplay;
         mCompatPolicyForImmersiveApps = initImmersiveAppCompatPolicy(service, displayContent);
@@ -574,6 +578,7 @@ public class DisplayRotation {
         final int oldRotation = mRotation;
         @ScreenOrientation
         final int lastOrientation = mLastOrientation;
+        if (mR1Rotation != null) mR1Rotation.beginRotationDecision();
         @Surface.Rotation
         int rotation = rotationForOrientation(lastOrientation, oldRotation);
         // Use the saved rotation for tabletop mode, if set.
@@ -607,6 +612,7 @@ public class DisplayRotation {
                 ActivityInfo.screenOrientationToString(lastOrientation), lastOrientation,
                 Surface.rotationToString(rotation), rotation);
 
+        if (mR1Rotation != null) mR1Rotation.endRotationDecision(oldRotation, rotation);
         if (oldRotation == rotation) {
             // No change.
             return false;
@@ -1366,7 +1372,8 @@ public class DisplayRotation {
             // to avoid leaving the rotation to the reverse of it which has the compatible
             // orientation, but isn't what app wants, when the user rotation is the reverse of the
             // preferred rotation.
-            preferredRotation = mUserRotation;
+            preferredRotation = mR1Rotation == null || !Thread.holdsLock(mLock) ? mUserRotation
+                    : mR1Rotation.preferred(mUserRotation, orientation);
         } else {
             // No overriding preference.
             // We will do exactly what the application asked us to do.
@@ -1565,6 +1572,62 @@ public class DisplayRotation {
         return false;
     }
 
+    SurfaceControl[] r1AcquireCueLayersForRotationCapture() {
+        return mR1Rotation == null ? null : mR1Rotation.acquireLayersForRotationCapture();
+    }
+
+    void r1ObservePointer(android.view.MotionEvent event) {
+        if (mR1Rotation != null) mR1Rotation.onPointerEvent(event);
+    }
+
+    void r1InvalidateFocusedRotation() {
+        if (mR1Rotation != null) mR1Rotation.invalidate();
+    }
+
+    void r1OnFocusChanged() {
+        if (mR1Rotation != null) mR1Rotation.focusChanged();
+    }
+
+    void r1BeginConfigurationDispatch() {
+        if (mR1Rotation != null) mR1Rotation.beginConfigurationDispatch();
+    }
+
+    void r1EndConfigurationDispatch() {
+        if (mR1Rotation != null) mR1Rotation.endConfigurationDispatch();
+    }
+
+    void r1OnRelaunchStarted(ActivityRecord activity) {
+        if (mR1Rotation != null) mR1Rotation.relaunchStarted(activity);
+    }
+
+    void r1OnRotationRelaunch(ActivityRecord activity, int from, int to) {
+        if (mR1Rotation != null) mR1Rotation.rotationRelaunch(activity, from, to);
+    }
+
+    void r1OnSurfaceRotation(int from, int to, android.view.SurfaceControl.Transaction t) {
+        if (mR1Rotation != null) mR1Rotation.surfaceRotation(from, to, t);
+    }
+
+    boolean r1OrientationMatches(int orientation) {
+        return orientation == mCurrentAppOrientation;
+    }
+
+    boolean r1CanUseTemporaryRotation(int to) {
+        return mUserRotationMode == WindowManagerPolicy.USER_ROTATION_LOCKED
+                && mShowRotationSuggestions == Settings.Secure.SHOW_ROTATION_SUGGESTIONS_ENABLED
+                && isRotationChoiceAllowed(to) && isValidRotationChoice(to);
+    }
+
+    /** Native effective orientation; independent of display config and the authorized target. */
+    int r1ReadNativeGrip() {
+        return mOrientationListener == null ? ROTATION_UNDEFINED
+                : mOrientationListener.getProposedRotation();
+    }
+
+    boolean r1ProposalIsStillValid(int to) {
+        return r1ReadNativeGrip() == to && r1CanUseTemporaryRotation(to);
+    }
+
     /** Notify the StatusBar that system rotation suggestion has changed. */
     private void sendProposedRotationChangeToStatusBarInternal(int rotation, boolean isValid) {
         final StatusBarManagerInternal bar = mDisplayPolicy.getStatusBarManagerInternal();
@@ -1653,6 +1716,9 @@ public class DisplayRotation {
                 shouldUpdateRotation = true;
             }
 
+            if (mR1Rotation != null && (shouldUpdateOrientationListener || shouldUpdateRotation)) {
+                mR1Rotation.invalidate();
+            }
             if (shouldUpdateOrientationListener) {
                 updateOrientationListenerLw(); // Enable or disable the orientation listener.
             }
@@ -2135,11 +2201,29 @@ public class DisplayRotation {
 
 
         @Override
+        void onProposedRotationWithdrawn() {
+            if (mR1Rotation == null) return;
+            synchronized (mLock) {
+                // Ignore a stale withdrawal if the native producer has already recovered.
+                if (getProposedRotation() < 0) {
+                    mR1Rotation.proposal(ROTATION_UNDEFINED, false,
+                            android.os.SystemClock.elapsedRealtime());
+                }
+            }
+        }
+
+        @Override
         public void onProposedRotationChanged(@Surface.Rotation int rotation) {
             ProtoLog.v(WM_DEBUG_ORIENTATION, "onProposedRotationChanged, rotation=%d", rotation);
             // Send interaction power boost to improve redraw performance.
             mService.mPowerManagerInternal.setPowerBoost(Boost.INTERACTION, 0);
             dispatchProposedRotation(rotation);
+            if (mR1Rotation != null) {
+                synchronized (mLock) {
+                    mR1Rotation.proposal(rotation, r1ProposalIsStillValid(rotation),
+                            android.os.SystemClock.elapsedRealtime());
+                }
+            }
             if (isRotationChoiceAllowed(rotation)) {
                 mRotationChoiceShownToUserForConfirmation = rotation;
                 final boolean isValid = isValidRotationChoice(rotation);

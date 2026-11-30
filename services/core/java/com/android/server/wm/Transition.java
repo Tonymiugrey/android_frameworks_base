@@ -4163,15 +4163,27 @@ class Transition implements BLASTSyncEngine.TransactionReadyListener {
             cropBounds.offsetTo(0, 0);
             final boolean isDisplayRotation = wc.asDisplayContent() != null
                     && wc.asDisplayContent().isRotationChanging();
-            ScreenCapture.LayerCaptureArgs captureArgs =
-                    new ScreenCapture.LayerCaptureArgs.Builder(wc.getSurfaceControl())
-                            .setSourceCrop(cropBounds)
-                            .setCaptureSecureLayers(true)
-                            .setAllowProtected(true)
-                            .setHintForSeamlessTransition(isDisplayRotation)
-                            .build();
-            ScreenCapture.ScreenshotHardwareBuffer screenshotBuffer =
-                    ScreenCapture.captureLayers(captureArgs);
+            // Only this display-rotation snapshot omits the live cue; app and user
+            // screenshots, other transitions and normal display capture keep their policy.
+            final SurfaceControl[] r1RotationExclusion = isDisplayRotation
+                    ? wc.asDisplayContent().getDisplayRotation().r1AcquireCueLayersForRotationCapture()
+                    : null;
+            ScreenCapture.ScreenshotHardwareBuffer screenshotBuffer;
+            try {
+                final ScreenCapture.LayerCaptureArgs captureArgs =
+                        new ScreenCapture.LayerCaptureArgs.Builder(wc.getSurfaceControl())
+                                .setSourceCrop(cropBounds)
+                                .setCaptureSecureLayers(true)
+                                .setAllowProtected(true)
+                                .setHintForSeamlessTransition(isDisplayRotation)
+                                .setExcludeLayers(r1RotationExclusion)
+                                .build();
+                screenshotBuffer = ScreenCapture.captureLayers(captureArgs);
+            } finally {
+                if (r1RotationExclusion != null) {
+                    for (final SurfaceControl layer : r1RotationExclusion) layer.release();
+                }
+            }
             final HardwareBuffer buffer = screenshotBuffer == null ? null
                     : screenshotBuffer.getHardwareBuffer();
             if (buffer == null || buffer.getWidth() <= 1 || buffer.getHeight() <= 1) {

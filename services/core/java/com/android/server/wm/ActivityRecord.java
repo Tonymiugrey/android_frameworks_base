@@ -4266,8 +4266,13 @@ final class ActivityRecord extends WindowToken implements WindowManagerService.A
         return mPendingRelaunchCount > 0;
     }
 
+    // WM-lock sequence, advanced for EVERY relaunch, including ones unrelated to rotation.
+    long mR1RelaunchSequence;
     @VisibleForTesting
     void startRelaunching() {
+        mR1RelaunchSequence++;
+        if (mDisplayContent != null)
+            mDisplayContent.getDisplayRotation().r1OnRelaunchStarted(this);
         if (mPendingRelaunchCount == 0) {
             mRelaunchStartTime = SystemClock.elapsedRealtime();
             if (mVisibleRequested) {
@@ -9553,7 +9558,19 @@ final class ActivityRecord extends WindowToken implements WindowManagerService.A
                 ProtoLog.v(WM_DEBUG_STATES, "Config is relaunching invisible "
                         + "activity %s called by %s", this, Debug.getCallers(4));
             }
-            relaunchActivityLocked(preserveWindow, changes);
+            final int rotationConfigChanges = CONFIG_SCREEN_SIZE | CONFIG_SMALLEST_SCREEN_SIZE
+                    | CONFIG_ORIENTATION | CONFIG_SCREEN_LAYOUT;
+            final boolean r1RotationOnly = !displayChanged && !preserveWindow
+                    && ((changes & CONFIG_ORIENTATION) != 0
+                        || ((changes & rotationConfigChanges) != 0
+                            && mTmpConfig.windowConfiguration.getDisplayRotation()
+                                    == getWindowConfiguration().getDisplayRotation()))
+                    && (changes & ~rotationConfigChanges) == 0;
+            relaunchActivityLocked(preserveWindow, changes,
+                    r1RotationOnly ? mTmpConfig.windowConfiguration.getDisplayRotation()
+                            : ROTATION_UNDEFINED,
+                    r1RotationOnly ? getWindowConfiguration().getDisplayRotation()
+                            : ROTATION_UNDEFINED);
 
             // All done...  tell the caller we weren't able to keep this activity around.
             return false;
@@ -9704,6 +9721,12 @@ final class ActivityRecord extends WindowToken implements WindowManagerService.A
     }
 
     void relaunchActivityLocked(boolean preserveWindow, int configChangeFlags) {
+        relaunchActivityLocked(preserveWindow, configChangeFlags,
+                ROTATION_UNDEFINED, ROTATION_UNDEFINED);
+    }
+
+    private void relaunchActivityLocked(boolean preserveWindow, int configChangeFlags,
+            int r1From, int r1To) {
         if (mAtmService.mSuppressResizeConfigChanges && preserveWindow) {
             return;
         }
@@ -9758,6 +9781,11 @@ final class ActivityRecord extends WindowToken implements WindowManagerService.A
             mAtmService.getLifecycleManager().scheduleTransactionItems(
                     app.getThread(), callbackItem, lifecycleItem);
             startRelaunching();
+            if (andResume && r1From != ROTATION_UNDEFINED && r1To != ROTATION_UNDEFINED
+                    && mDisplayContent != null) {
+                // Only the successful scheduling of this precise native relaunch can mark a move.
+                mDisplayContent.getDisplayRotation().r1OnRotationRelaunch(this, r1From, r1To);
+            }
             // Note: don't need to call pauseIfSleepingLocked() here, because the caller will only
             // request resume if this activity is currently resumed, which implies we aren't
             // sleeping.

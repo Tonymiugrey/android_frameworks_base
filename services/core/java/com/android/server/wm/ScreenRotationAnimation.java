@@ -164,6 +164,9 @@ class ScreenRotationAnimation {
         boolean isSecure = displayContent.hasSecureWindowOnScreen();
         final int displayId = displayContent.getDisplayId();
         final SurfaceControl.Transaction t = mService.mTransactionFactory.get();
+        // Do not bake a physically anchored live cue into this rotating display snapshot.
+        final SurfaceControl[] r1RotationExclusion =
+                displayContent.getDisplayRotation().r1AcquireCueLayersForRotationCapture();
 
         try {
             final ScreenCapture.ScreenshotHardwareBuffer screenshotBuffer;
@@ -178,6 +181,7 @@ class ScreenRotationAnimation {
                                 .setAllowProtected(true)
                                 .setSourceCrop(new Rect(0, 0, width, height))
                                 .setHintForSeamlessTransition(true)
+                                .setExcludeLayers(r1RotationExclusion)
                                 .build();
                 screenshotBuffer = ScreenCapture.captureLayers(captureArgs);
             } else {
@@ -188,6 +192,7 @@ class ScreenRotationAnimation {
                                 .setAllowProtected(true)
                                 .setSourceCrop(new Rect(0, 0, width, height))
                                 .setHintForSeamlessTransition(true)
+                                .setExcludeLayers(r1RotationExclusion)
                                 .build();
                 screenshotBuffer = ScreenCapture.captureLayers(captureArgs);
             }
@@ -261,6 +266,10 @@ class ScreenRotationAnimation {
 
         } catch (OutOfResourcesException e) {
             Slog.w(TAG, "Unable to allocate freeze surface", e);
+        } finally {
+            if (r1RotationExclusion != null) {
+                for (final SurfaceControl layer : r1RotationExclusion) layer.release();
+            }
         }
 
         // If display size is changed with the same orientation, map the bounds of screenshot to

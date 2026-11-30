@@ -1182,6 +1182,7 @@ class DisplayContent extends RootDisplayArea implements WindowManagerPolicy.Disp
         mDisplayPolicy = new DisplayPolicy(mWmService, this);
         mDisplayRotation = new DisplayRotation(mWmService, this, mDisplayInfo.address,
                 mDeviceStateController, root.getDisplayRotationCoordinator());
+        if (isDefaultDisplay) registerPointerEventListener(mDisplayRotation::r1ObservePointer);
 
         mDeviceStateConsumer =
                 (@NonNull DeviceStateController.DeviceState newFoldState) -> {
@@ -2293,6 +2294,7 @@ class DisplayContent extends RootDisplayArea implements WindowManagerPolicy.Disp
         }
         scheduleAnimation();
 
+        mDisplayRotation.r1OnSurfaceRotation(oldRotation, rotation, transaction);
         mWmService.mRotationWatcherController.dispatchDisplayRotationChange(mDisplayId, rotation);
     }
 
@@ -3391,6 +3393,7 @@ class DisplayContent extends RootDisplayArea implements WindowManagerPolicy.Disp
             mA11yOverlayLayer.release();
             mInputMonitor.onDisplayRemoved();
             mWmService.mDisplayNotificationController.dispatchDisplayRemoved(this);
+            mDisplayRotation.r1InvalidateFocusedRotation();
             mDisplayRotation.onDisplayRemoved();
             mWmService.mAccessibilityController.onDisplayRemoved(mDisplayId);
             mRootWindowContainer.mTaskSupervisor
@@ -3951,6 +3954,7 @@ class DisplayContent extends RootDisplayArea implements WindowManagerPolicy.Disp
         final WindowState oldFocus = mCurrentFocus;
         R1WindowLeaseFactory.focusChanged(this,newFocus);
         mCurrentFocus = newFocus;
+        mDisplayRotation.r1OnFocusChanged();
 
         if (newFocus != null) {
             mWinAddedSinceNullFocus.clear();
@@ -6358,6 +6362,7 @@ class DisplayContent extends RootDisplayArea implements WindowManagerPolicy.Disp
         boolean kept = true;
 
         mAtmService.deferWindowLayout();
+        mDisplayRotation.r1BeginConfigurationDispatch();
         try {
             if (values != null) {
                 if (mDisplayId == DEFAULT_DISPLAY) {
@@ -6378,6 +6383,8 @@ class DisplayContent extends RootDisplayArea implements WindowManagerPolicy.Disp
                 kept = mAtmService.ensureConfigAndVisibilityAfterUpdate(starting, changes);
             }
         } finally {
+            // Do not infer provenance for a later unrelated configuration or focus change.
+            mDisplayRotation.r1EndConfigurationDispatch();
             mAtmService.mTmpUpdateConfigurationResult.mIsUpdating = false;
             mAtmService.continueWindowLayout();
         }
